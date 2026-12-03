@@ -2,6 +2,7 @@
 //   #/           … 定跡帳のタブ（研究手順の一覧。アプリを開くといつもここ。段階11-1）
 //   #/practice   … 稽古のタブ（段階19。前の「復習」のタブ #/reviews もここへ）
 //   #/practice/play[/<研究手順の id>] … 稽古（今日の稽古を続けて／その 1 本）。#/practice/group/<定跡帳の key> … そのグループの稽古
+//   #/next-move  … 次の一手のタブ（v0.62.0）。#/next-move/play〔まだ解いていない問題を続けて〕・#/next-move/retry〔解き直しを続けて〕・#/next-move/stats〔成績〕
 //   #/games      … 実戦のタブ（実戦の一覧。段階18）
 //   #/game/<id>  … 実戦 1 局の照らし合わせの結果（段階18）
 //   #/book/<グループの key>[/<研究手順の id>/<手数>] … 定跡帳として見る（そのグループの研究手順をつないだツリー。段階9-2）。
@@ -24,6 +25,9 @@ export type Route =
   | { name: 'home' }
   | { name: 'practice' }
   | { name: 'practice-play'; study?: string; group?: string }
+  | { name: 'next-move' }
+  | { name: 'next-move-play'; mode: 'play' | 'retry' }
+  | { name: 'next-move-stats' }
   | { name: 'games' }
   | { name: 'game'; id: string }
   | { name: 'settings'; page?: SettingsPage }
@@ -43,6 +47,10 @@ function parse(hash: string): Route {
   if (play) return { name: 'practice-play', study: play[1] };
   const playGroup = /^\/practice\/group\/([^/]+)$/.exec(path);
   if (playGroup) return { name: 'practice-play', group: safeDecode(playGroup[1]) };
+  if (path === '/next-move') return { name: 'next-move' };
+  if (path === '/next-move/play') return { name: 'next-move-play', mode: 'play' };
+  if (path === '/next-move/retry') return { name: 'next-move-play', mode: 'retry' };
+  if (path === '/next-move/stats') return { name: 'next-move-stats' };
   if (path === '/games') return { name: 'games' };
   const game = /^\/game\/([\w-]+)$/.exec(path);
   if (game) return { name: 'game', id: game[1] };
@@ -127,12 +135,14 @@ export function bookLinePath(key: string, line: readonly string[]): string {
   return `/book/${encodeURIComponent(key)}/m/${line.join('.')}`;
 }
 
-/** 画面の下のタブ（段階11-1。段階18 から 定跡帳／復習／実戦／設定）。一覧の画面にだけ出す */
-export type TabName = 'home' | 'practice' | 'games' | 'settings';
-export const TAB_PATHS: Record<TabName, string> = { home: '/', practice: '/practice', games: '/games', settings: '/settings' };
+/** 画面の下のタブ（段階11-1。v0.62.0 から 定跡帳／稽古／次の一手／実戦／設定）。一覧の画面にだけ出す */
+export type TabName = 'home' | 'practice' | 'next-move' | 'games' | 'settings';
+export const TAB_PATHS: Record<TabName, string> = { home: '/', practice: '/practice', 'next-move': '/next-move', games: '/games', settings: '/settings' };
 
 /** その画面がタブの画面なら、そのタブ（盤のある画面は null） */
 export function tabOf(r: Route): TabName | null {
+  // 次の一手は、タブと成績の画面に出す（解く画面には出さない）
+  if (r.name === 'next-move' || r.name === 'next-move-stats') return 'next-move';
   return r.name === 'home' || r.name === 'practice' || r.name === 'games' || r.name === 'settings' ? r.name : null;
 }
 

@@ -1,0 +1,221 @@
+// 次の一手のタブ（#/next-move）と成績の画面（#/next-move/stats）。v0.62.0、持ち主と決めたこと 2026-12-03。
+// - タブ：集計（解いた問題・正答率・解き直し）、［問題を解く］［まちがえた問題を解き直す］、最近 20問の ◯×、苦手な種類、成績へ
+// - 成績：解いた数・正答率・平均の時間、解き直しで正解、種類別・戦型別・難易度別の正答率、外した問題
+// 計算は src/next-move/records.ts、問題と記録の読み込みは ./nextMove.ts
+
+import { useEffect, useState } from 'preact/hooks';
+import { percent, stateOf, statsOf, timeText, weakestKind, type RateRow } from '../next-move/records';
+import { ensureNextMove, ensureProblems, nextMoveRecords, problemSet, setHidden } from './nextMove';
+import { backTo, go } from './router';
+
+/** 問題と記録を読む（読み終えるまでは null） */
+function useNextMoveData() {
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
+    ensureProblems().catch(fail);
+    ensureNextMove().catch(fail);
+  }, []);
+  const set = problemSet.value;
+  const records = nextMoveRecords.value;
+  return { error, set, records };
+}
+
+export function NextMoveScreen() {
+  const { error, set, records } = useNextMoveData();
+  if (error) return <p class="status-ng">{error}</p>;
+  if (!set || !records) return <p class="muted">読み込み中…</p>;
+  const stats = statsOf(set.problems, records);
+  const weak = weakestKind(stats);
+
+  return (
+    <>
+      <div class="screen-header list-header">
+        <h1 class="page-title">次の一手</h1>
+        {set.sample && (
+          <span class="muted nm-sample" data-testid="nm-sample">
+            見本の問題です
+          </span>
+        )}
+        <span class="spacer" />
+      </div>
+
+      <div class="card book-summary nm-summary" data-testid="nm-summary">
+        <div class="book-summary-cell">
+          <span class="book-summary-label">解いた問題</span>
+          <span class="book-summary-value num" data-testid="nm-summary-solved">
+            {stats.solved}
+            <small>／{stats.total}</small>
+          </span>
+        </div>
+        <div class="book-summary-cell">
+          <span class="book-summary-label">正答率</span>
+          <span class="book-summary-value num" data-testid="nm-summary-rate">
+            {stats.rate === null ? '−' : stats.rate}
+            <small>%</small>
+          </span>
+        </div>
+        <div class="book-summary-cell">
+          <span class="book-summary-label">解き直し</span>
+          <span class="book-summary-value num" data-testid="nm-summary-retry">
+            {stats.retryCount}
+            <small>問</small>
+          </span>
+        </div>
+      </div>
+
+      <div class="btn-row nm-buttons">
+        <button type="button" class="btn btn-primary btn-wide" data-testid="nm-start" disabled={stats.unsolvedCount === 0} onClick={() => go('/next-move/play')}>
+          {stats.unsolvedCount > 0 ? `問題を解く（まだ ${stats.unsolvedCount}問）` : '全部の問題を解きました'}
+        </button>
+        <button type="button" class="btn btn-wide" data-testid="nm-retry" disabled={stats.retryCount === 0} onClick={() => go('/next-move/retry')}>
+          まちがえた問題を解き直す（{stats.retryCount}問）
+        </button>
+      </div>
+
+      <div class="practice-section">
+        <h2>最近 20問</h2>
+        {stats.recent.length > 0 && (
+          <span class="muted num">
+            {stats.recent.filter(Boolean).length}／{stats.recent.length} 正解
+          </span>
+        )}
+      </div>
+      {stats.recent.length === 0 ? (
+        <p class="muted" data-testid="nm-recent-empty">
+          まだ解いていません。
+        </p>
+      ) : (
+        <div class="nm-recent" data-testid="nm-recent" aria-label="最近 20問（左が古い）">
+          {stats.recent.map((ok, i) => (
+            <span key={i} class={ok ? 'nm-chip ok' : 'nm-chip ng'} data-testid="nm-recent-chip" data-ok={ok ? '1' : '0'}>
+              {ok ? '◯' : '×'}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div class="card nm-weak">
+        {weak ? (
+          <p data-testid="nm-weak">
+            苦手な種類：<strong>{weak.name}</strong>
+            <span class="muted num">
+              （{percent(weak.ok, weak.total)}%・{weak.total}問）
+            </span>
+          </p>
+        ) : (
+          <p class="muted" data-testid="nm-weak-none">
+            苦手な種類は、同じ種類を 5 問解くと出ます。
+          </p>
+        )}
+        <button type="button" class="nm-link" data-testid="nm-stats-link" onClick={() => go('/next-move/stats')}>
+          成績をくわしく見る ›
+        </button>
+      </div>
+      {set.skipped > 0 && <p class="muted">形のおかしい問題が {set.skipped}問 あったので、出していません。</p>}
+    </>
+  );
+}
+
+export function NextMoveStatsScreen() {
+  const { error, set, records } = useNextMoveData();
+  const [busy, setBusy] = useState(false);
+  const header = (
+    <div class="screen-header list-header settings-sub-header">
+      <button type="button" class="btn btn-ghost btn-back btn-back-labeled" aria-label="‹ 次の一手" data-testid="nm-stats-back" onClick={() => backTo('/next-move')}>
+        ‹<span class="back-text"> 次の一手</span>
+      </button>
+      <h1>成績</h1>
+    </div>
+  );
+  if (error) return <p class="status-ng">{error}</p>;
+  if (!set || !records) return <p class="muted">読み込み中…</p>;
+  const stats = statsOf(set.problems, records);
+  const hidden = stateOf(set.problems, records).hidden;
+
+  async function showAll() {
+    setBusy(true);
+    try {
+      for (const p of hidden) await setHidden(p.id, false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      {header}
+      <div class="card book-summary nm-summary" data-testid="nm-stats-summary">
+        <div class="book-summary-cell">
+          <span class="book-summary-label">解いた数</span>
+          <span class="book-summary-value num" data-testid="nm-stats-solved">
+            {stats.solved}
+            <small>／{stats.total}問</small>
+          </span>
+        </div>
+        <div class="book-summary-cell">
+          <span class="book-summary-label">正答率</span>
+          <span class="book-summary-value num" data-testid="nm-stats-rate">
+            {stats.rate === null ? '−' : stats.rate}
+            <small>%</small>
+          </span>
+        </div>
+        <div class="book-summary-cell">
+          <span class="book-summary-label">平均の時間</span>
+          <span class="book-summary-value num" data-testid="nm-stats-time">
+            {stats.avgMs === null ? '−' : timeText(stats.avgMs)}
+          </span>
+        </div>
+      </div>
+      <p class="muted nm-note num" data-testid="nm-stats-retry">
+        正答率は、その問題を初めて解いたときの答えで数えます。解き直しで正解 {stats.retryOk}／{stats.retryTotal}
+      </p>
+
+      <RateCard title="種類別" rows={stats.byKind} testId="nm-by-kind" />
+      <RateCard title="戦型別" rows={stats.byOpening} testId="nm-by-opening" />
+      <RateCard title="難易度別" rows={stats.byLevel} testId="nm-by-level" />
+
+      {hidden.length > 0 && (
+        <div class="card nm-hidden" data-testid="nm-hidden">
+          <p>
+            外した問題 <span class="num">{hidden.length}</span>問（出題せず、成績にも数えません）
+          </p>
+          <button type="button" class="btn" data-testid="nm-hidden-restore" disabled={busy} onClick={() => void showAll()}>
+            全部戻す
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** 正答率のカード：名前｜棒｜「64%（14問）」 */
+function RateCard({ title, rows, testId }: { title: string; rows: RateRow[]; testId: string }) {
+  return (
+    <>
+      <div class="practice-section">
+        <h2>{title}</h2>
+      </div>
+      <div class="card nm-rates" data-testid={testId}>
+        {rows.length === 0 ? (
+          <p class="muted">まだありません。</p>
+        ) : (
+          rows.map((r) => {
+            const pct = percent(r.ok, r.total);
+            return (
+              <div key={r.name} class="nm-rate-row" data-testid="nm-rate-row">
+                <span class="nm-rate-name">{r.name}</span>
+                <span class="nm-rate-bar" aria-hidden="true">
+                  <span class="nm-rate-fill" style={{ width: `${pct}%` }} />
+                </span>
+                <span class="nm-rate-num num">
+                  {pct}%<small>（{r.total}問）</small>
+                </span>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </>
+  );
+}

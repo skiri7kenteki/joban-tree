@@ -1,0 +1,155 @@
+{
+ "sample": true,
+ "note": "見本の問題。本物の問題ができたら入れかえる（.claude/rules/next-move.md）",
+ "problems": [
+  {
+   "id": "p-1w1t8vh1pey9ru",
+   "sfen": "lnsgk1snl/6gb1/p1pppp2p/6R2/9/1rP6/P2PPPP1P/1BG6/LNS1KGSNL w 3P2p 16",
+   "last": "2d3d",
+   "answer": "2b3c",
+   "answerEval": 80,
+   "pv": [
+    "2b3c",
+    "3d3f",
+    "8f8d",
+    "3f2f",
+    "3a2b",
+    "P*8g"
+   ],
+   "miss": {
+    "move": "8f8h+",
+    "eval": -950,
+    "pv": [
+     "8f8h+",
+     "7i8h"
+    ]
+   },
+   "kind": "当たりに置く",
+   "opening": "横歩取り",
+   "level": "やさしい",
+   "source": "見本（手で作った局面。手と点数は見本）"
+  },
+  {
+   "id": "p-1adibwk1g66vyz",
+   "sfen": "lnsgk1snl/6g2/p1ppppb1p/6R2/9/1rP6/P2PPPP1P/1BG6/LNS1KGSNL b 3P2p 17",
+   "last": "2b3c",
+   "answer": "3d3f",
+   "alt": [
+    "3d3e"
+   ],
+   "answerEval": 150,
+   "pv": [
+    "3d3f",
+    "8f8d",
+    "3f2f",
+    "3a2b",
+    "P*8g",
+    "8d8f"
+   ],
+   "miss": {
+    "move": "3d3c+",
+    "eval": -1100,
+    "pv": [
+     "3d3c+",
+     "2a3c"
+    ]
+   },
+   "kind": "捨て駒",
+   "opening": "横歩取り",
+   "level": "ふつう",
+   "source": "見本（手で作った局面。手と点数は見本）"
+  },
+  {
+   "id": "p-0nxwsly0q402al",
+   "sfen": "lnsgkg1nl/1r7/p1ppppspp/6p2/7P1/1pP6/PPSPPPP1P/7R1/LN1GKGSNL b Bb 13",
+   "last": "8e8f",
+   "answer": "8g8f",
+   "answerEval": 60,
+   "pv": [
+    "8g8f",
+    "8b8f",
+    "P*8g",
+    "8f8b"
+   ],
+   "miss": {
+    "move": "2e2d",
+    "eval": -420,
+    "pv": [
+     "2e2d",
+     "8f8g+",
+     "2d2c+",
+     "8g8h"
+    ]
+   },
+   "kind": "中合い",
+   "opening": "角換わり",
+   "level": "むずかしい",
+   "source": "見本（手で作った局面。手と点数は見本）"
+  },
+  {
+   "id": "p-0bztbak07t985t",
+   "sfen": "lnsgk1snl/6gb1/p1ppppp1p/1r7/9/7R1/P1PPPPP1P/1BG6/LNS1KGSNL b 2P2p 15",
+   "last": "8f8d",
+   "answer": "P*8g",
+   "answerEval": 40,
+   "pv": [
+    "P*8g",
+    "8d8f"
+   ],
+   "miss": {
+    "move": "3i3h",
+    "eval": -700,
+    "pv": [
+     "3i3h",
+     "8d8h+",
+     "7i8h"
+    ]
+   },
+   "kind": "当たりに置く",
+   "opening": "相掛かり",
+   "source": "見本（手で作った局面。手と点数は見本）"
+  },
+  {
+   "id": "p-1pcyknx0eshqvm",
+   "sfen": "lnsg1gsnl/1k3r3/ppppp1bpp/5pp2/7P1/2P1P4/PP1P1PP1P/1BK2S1R1/LNSG1G1NL b - 15",
+   "last": "7b8b",
+   "answer": "4i5h",
+   "alt": [
+    "6i5h"
+   ],
+   "answerEval": 90,
+   "pv": [
+    "4i5h",
+    "7a7b"
+   ],
+   "miss": {
+    "move": "2e2d",
+    "eval": -1500,
+    "pv": [
+     "2e2d",
+     "2c2d",
+     "2h2d",
+     "3c2d"
+    ]
+   },
+   "kind": "王手の捨て駒",
+   "opening": "対抗形",
+   "level": "ふつう",
+   "source": "見本（手で作った局面。手と点数は見本）"
+  },
+  {
+   "id": "p-125fk8o07ki97x",
+   "sfen": "ln1gk1snl/1r4gb1/p1ppsp1pp/1p2p1p2/9/2PPP4/PP1S1PPPP/1B1K1S1R1/LN1G1G1NL w - 14",
+   "last": "5i6h",
+   "answer": "5a4b",
+   "answerEval": 30,
+   "pv": [
+    "5a4b",
+    "4i5h"
+   ],
+   "kind": "捨て駒",
+   "opening": "雁木",
+   "source": "見本（手で作った局面。手と点数は見本）"
+  }
+ ]
+}

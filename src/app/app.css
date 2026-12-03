@@ -3080,3 +3080,223 @@ button.settings-row {
 .list-header.settings-sub-header h1 {
   font-size: var(--font-size-title);
 }
+
+/* ---- 次の一手（v0.62.0） ---- */
+
+/* タブの見出しの横の「見本の問題です」 */
+.nm-sample {
+  font-size: var(--font-size-small);
+}
+
+.nm-buttons {
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* 最近 20問：◯×の小さな札を 10 個 × 2 段（正解＝淡い茶の地に木の茶、まちがい＝淡い朱の地に朱） */
+.nm-recent {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+  max-width: 360px;
+  margin-bottom: var(--space-3);
+}
+
+.nm-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  border: 1px solid var(--color-mark);
+  border-radius: var(--radius-chip);
+  background: var(--color-mark-soft);
+  color: var(--color-mark-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.nm-chip.ng {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.nm-weak {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+}
+
+.nm-weak p {
+  margin: 0;
+}
+
+/* 文字のリンク（成績へ・この問題を外す） */
+.nm-link {
+  align-self: flex-start;
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-mark-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.nm-link:disabled {
+  color: var(--color-text-muted);
+}
+
+.nm-note {
+  font-size: var(--font-size-small);
+  margin: 0 0 var(--space-2);
+}
+
+/* 成績：名前｜棒｜「64%（14問）」 */
+.nm-rates {
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.nm-rates p {
+  margin: 0;
+}
+
+.nm-rate-row {
+  display: grid;
+  grid-template-columns: minmax(0, 7em) 1fr auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+}
+
+.nm-rate-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nm-rate-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-track);
+  overflow: hidden;
+}
+
+.nm-rate-fill {
+  display: block;
+  height: 100%;
+  background: var(--color-progress);
+}
+
+.nm-rate-num {
+  min-width: 6.5em;
+  text-align: right;
+}
+
+.nm-rate-num small {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.nm-hidden {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.nm-hidden p {
+  margin: 0;
+}
+
+.nm-finished {
+  padding: var(--space-3);
+}
+
+/* 解く画面の上の行：手番と「次の一手は？」、右に小さく経過時間 */
+.nm-head {
+  justify-content: space-between;
+}
+
+.nm-time {
+  font-size: var(--font-size-small);
+  margin-left: auto;
+}
+
+.nm-result {
+  font-weight: 700;
+}
+
+.nm-result.ok {
+  color: var(--color-mark-text);
+}
+
+.nm-result.ng {
+  color: var(--color-danger);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 答えのカード：稽古の札と同じく低く収める（盤の大きさはカードまでで決める） */
+.nm-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+}
+
+.nm-card p {
+  margin: 0;
+}
+
+.nm-moves {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+}
+
+.nm-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.nm-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.nm-actions .btn {
+  flex: 1;
+}
+
+.nm-actions .btn {
+  white-space: nowrap;
+  padding-inline: var(--space-2);
+}
+
+/* 見出しの右の［この問題を外す］：小さい文字の普通のボタン（高さ 44px） */
+.screen-header > .nm-hide {
+  flex: none;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-small);
+}
+
+.screen-header > .nm-hide.on {
+  color: var(--color-text-muted);
+}
+
+/* 解いている間の操作バーの［答えを見る］は、バーの幅いっぱい */
+.nm-giveup {
+  flex: 1;
+}
+
+/* 解く前と答えの後でカードの高さを同じにする（盤の大きさが変わらないように） */
+.nm-card {
+  min-height: 176px;
+}

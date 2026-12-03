@@ -76,7 +76,8 @@ export function filesToRead(files: readonly RemoteFile[], seen: Readonly<Record<
 /** 中身を比べるための文字（並び順の違いは同じとみなす。設定は入れない） */
 function dataText(data: BackupData): string {
   const sorted = (list: readonly unknown[]) => list.map((x) => JSON.stringify(x)).sort();
-  const { prefs: _prefs, ...kinds } = data;
+  // 次の一手の記録の無いファイル（v0.61 まで）は、空の記録と同じとみなす
+  const { prefs: _prefs, ...kinds } = { ...data, nextMove: data.nextMove ?? [] };
   void _prefs;
   return JSON.stringify(
     Object.entries(kinds)
@@ -87,7 +88,7 @@ function dataText(data: BackupData): string {
 
 /** 研究や記録が 1 つも無い */
 function isEmpty(d: BackupData): boolean {
-  return [d.studies, d.trees, d.games, d.positions, d.templates, d.practice, d.reviews].every((list) => list.length === 0);
+  return [d.studies, d.trees, d.games, d.positions, d.templates, d.practice, d.reviews, d.nextMove ?? []].every((list) => list.length === 0);
 }
 
 /** 同期で、この端末の研究手順がどう変わったか。数え方は合わせる計算（`merge.ts`）のもの：1 本にまとまった・id が分かれたものは「消えた」にしない */
