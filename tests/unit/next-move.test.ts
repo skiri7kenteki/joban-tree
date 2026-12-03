@@ -1,0 +1,205 @@
+// 次の一手（v0.62.0）：問題の形の確かめ・判定・記録と成績・合わせ方・バックアップ
+import { describe, expect, it } from 'vitest';
+import bundled from '../../src/data/next-move/problems.json';
+import { checkProblems, evalLabel, judgeMove, lineOf, problemIdOf, problemIssue, type Problem } from '../../src/next-move/problems';
+import {
+  hiddenIds,
+  mergeNextMove,
+  newAttemptId,
+  nextMoveProblem,
+  pickRetry,
+  pickUnsolved,
+  stateOf,
+  statsOf,
+  timeText,
+  weakestKind,
+  type NextMoveAttempt,
+  type NextMoveHide,
+  type NextMoveRecord,
+} from '../../src/next-move/records';
+import { backupToJson, makeBackup, parseBackupJson, type BackupData } from '../../src/tree/backupFile';
+import { mergeAll } from '../../src/tree/merge';
+
+const problems = checkProblems(bundled).problems;
+const P = (i: number) => problems[i];
+
+const attempt = (problemId: string, at: number, ok: boolean, patch: Partial<NextMoveAttempt> = {}): NextMoveAttempt => ({
+  id: `a-${problemId}-${at}`,
+  problemId,
+  at,
+  ok,
+  ms: 1000,
+  retry: false,
+  ...patch,
+});
+const hide = (problemId: string, at: number, hidden: boolean): NextMoveHide => ({ id: `hide:${problemId}`, problemId, at, hidden });
+
+describe('問題の形', () => {
+  it('同梱の見本はどれも形が正しい（飛ばす問題が無い）', () => {
+    const r = checkProblems(bundled);
+    expect(r.skipped).toBe(0);
+    expect(r.problems.length).toBeGreaterThanOrEqual(6);
+    expect((bundled as { sample?: boolean }).sample).toBe(true);
+  });
+
+  it('id は局面（盤・持ち駒・手番）で決まり、手数は入れない', () => {
+    const s = P(0).sfen;
+    expect(problemIdOf(s)).toBe(P(0).id);
+    expect(problemIdOf(s.replace(/\d+$/, '99'))).toBe(P(0).id);
+    expect(problemIdOf(s.replace(' w ', ' b '))).not.toBe(P(0).id);
+  });
+
+  it('おかしい問題は理由を返し、一覧からは飛ばす', () => {
+    const p = P(0);
+    expect(problemIssue(p)).toBeNull();
+    expect(problemIssue({ ...p, sfen: 'xx' })).toBe('局面');
+    expect(problemIssue({ ...p, id: 'p-other' })).toBe('id');
+    expect(problemIssue({ ...p, answer: '5e5d' })).toBe('正解');
+    expect(problemIssue({ ...p, pv: ['7g7f'] })).toBe('本線');
+    expect(problemIssue({ ...p, pv: [p.answer, '1a1b'] })).toBe('本線');
+    expect(problemIssue({ ...p, miss: { ...p.miss!, pv: ['1a1b'] } })).toBe('咎め方');
+    expect(problemIssue({ ...p, kind: '' })).toBe('種類');
+    const r = checkProblems([p, { ...p }, { ...p, sfen: 'xx' }]);
+    expect(r.problems).toHaveLength(1);
+    expect(r.skipped).toBe(2);
+  });
+
+  it('判定：正解と別解・惜しい手・ほかの手', () => {
+    const p = problems.find((x) => x.alt && x.miss)!;
+    expect(judgeMove(p, p.answer)).toBe('correct');
+    expect(judgeMove(p, p.alt![0])).toBe('correct');
+    expect(judgeMove(p, p.miss!.move)).toBe('miss');
+    expect(judgeMove(p, '1g1f')).toBe('wrong');
+  });
+
+  it('手順をたどる：局面の数は手数＋1。直前の手から「同」が付く', () => {
+    const p = problems.find((x) => x.opening === '横歩取り' && x.last === '2b3c')!;
+    const line = lineOf(p.sfen, p.miss!.pv, p.last);
+    expect(line.sfens).toHaveLength(p.miss!.pv.length + 1);
+    expect(line.texts[0]).toContain('同');
+  });
+
+  it('評価値は ＋／− を付ける', () => {
+    expect(evalLabel(120)).toBe('+120');
+    expect(evalLabel(-80)).toBe('−80');
+    expect(evalLabel(0)).toBe('±0');
+  });
+});
+
+describe('記録と成績', () => {
+  it('まだ解いていない問題・解き直し（最後にまちがえた、その古い順）・外した問題', () => {
+    const recs: NextMoveRecord[] = [
+      attempt(P(0).id, 1, false),
+      attempt(P(1).id, 2, false),
+      attempt(P(2).id, 3, true),
+      attempt(P(0).id, 4, true, { retry: true }),
+      attempt(P(3).id, 5, false),
+      hide(P(5).id, 6, true),
+    ];
+    const s = stateOf(problems, recs);
+    expect(s.unsolved.map((p) => p.id)).toEqual([P(4).id]);
+    expect(s.retry.map((p) => p.id)).toEqual([P(1).id, P(3).id]);
+    expect(s.hidden.map((p) => p.id)).toEqual([P(5).id]);
+    expect(pickUnsolved(s, new Set())?.id).toBe(P(4).id);
+    expect(pickUnsolved(s, new Set([P(4).id]))).toBeNull();
+    expect(pickRetry(s, new Set([P(1).id]))?.id).toBe(P(3).id);
+  });
+
+  it('正答率は初めて解いたときの答え。解き直しは別に数える。外した問題は数えない', () => {
+    const recs: NextMoveRecord[] = [
+      attempt(P(0).id, 1, false, { ms: 4000 }),
+      attempt(P(1).id, 2, true, { ms: 2000 }),
+      attempt(P(0).id, 3, true, { retry: true }),
+      attempt(P(5).id, 4, true),
+      hide(P(5).id, 5, true),
+    ];
+    const st = statsOf(problems, recs);
+    expect(st.solved).toBe(2);
+    expect(st.total).toBe(problems.length - 1);
+    expect(st.rate).toBe(50);
+    expect(st.avgMs).toBe(3000);
+    expect([st.retryOk, st.retryTotal]).toEqual([1, 1]);
+    expect(st.recent).toEqual([false, true, true]);
+    expect(st.byKind.reduce((n, r) => n + r.total, 0)).toBe(2);
+  });
+
+  it('今の問題集に無い問題（入れかえた見本など）の記録は数えない', () => {
+    const st = statsOf(problems, [attempt('p-gone', 1, true)]);
+    expect(st.solved).toBe(0);
+    expect(st.rate).toBeNull();
+    expect(st.recent).toEqual([]);
+  });
+
+  it('難易度別は難易度のある問題だけ、やさしい→ふつう→むずかしいの順', () => {
+    const recs = problems.map((p, i) => attempt(p.id, i, i % 2 === 0));
+    const names = statsOf(problems, recs).byLevel.map((r) => r.name);
+    expect(names).toEqual(['やさしい', 'ふつう', 'むずかしい'].filter((n) => names.includes(n)));
+    expect(statsOf(problems, recs).byLevel.reduce((n, r) => n + r.total, 0)).toBe(problems.filter((p) => p.level).length);
+  });
+
+  it('最近 20問は新しい 20 回', () => {
+    const recs = Array.from({ length: 25 }, (_, i) => attempt(P(i % 6).id, i, i >= 5));
+    expect(statsOf(problems, recs).recent).toEqual(Array(20).fill(true));
+  });
+
+  it('苦手な種類は 5 問以上解いた種類から', () => {
+    const many: Problem[] = Array.from({ length: 6 }, (_, i) => ({ ...P(0), id: `x${i}`, kind: i < 5 ? '中合い' : '捨て駒' }));
+    const recs = many.map((p, i) => attempt(p.id, i, i === 0));
+    expect(weakestKind(statsOf(many, recs))?.name).toBe('中合い');
+    expect(weakestKind(statsOf(many, recs.slice(0, 4)))).toBeNull();
+  });
+
+  it('外した印は新しい方（戻すと出題に戻る）', () => {
+    expect(hiddenIds([hide('a', 1, true), hide('a', 2, false)]).has('a')).toBe(false);
+    expect(hiddenIds([hide('a', 2, true), hide('a', 1, false)]).has('a')).toBe(true);
+  });
+
+  it('時間の文字と記録の id', () => {
+    expect(timeText(42_300)).toBe('42秒');
+    expect(timeText(65_000)).toBe('1分05秒');
+    expect(newAttemptId(1000, () => 0.5)).toMatch(/^a-rs-[0-9a-z]{6}$/);
+  });
+});
+
+describe('合わせる・バックアップ', () => {
+  const empty = (patch: Partial<BackupData> = {}): BackupData => ({ studies: [], trees: [], reviews: [], templates: [], games: [], practice: [], positions: [], deleted: [], prefs: {}, ...patch });
+
+  it('答えの記録は id で足すだけ（消さない）。外した印は新しい方。どちら向きでも同じ・2 回目で変わらない', () => {
+    const a: NextMoveRecord[] = [attempt('p1', 1, true), hide('p2', 5, true)];
+    const b: NextMoveRecord[] = [attempt('p1', 1, true), attempt('p3', 2, false), hide('p2', 7, false)];
+    const ab = mergeNextMove([a, b]);
+    expect(ab).toEqual(mergeNextMove([b, a]));
+    expect(ab.filter((r) => !('hidden' in r))).toHaveLength(2);
+    expect(hiddenIds(ab).has('p2')).toBe(false);
+    expect(mergeNextMove([ab, a])).toEqual(ab);
+  });
+
+  it('同期の合わせ方に入る（記録の無い古いファイルとも合わせられる）', () => {
+    const local = empty({ nextMove: [attempt('p1', 1, true)] });
+    const old = empty();
+    delete (old as Partial<BackupData>).nextMove;
+    const other = empty({ nextMove: [attempt('p2', 2, false)] });
+    const r = mergeAll(local, [old, other]);
+    expect(r.data.nextMove?.map((x) => x.id).sort()).toEqual(['a-p1-1', 'a-p2-2']);
+    expect(r.summary.nextMove).toEqual({ added: 1, updated: 0, removed: 0 });
+  });
+
+  it('バックアップに入れて読み戻せる。おかしい記録のあるファイルは断る', () => {
+    const data = empty({ nextMove: [attempt('p1', 1, true, { move: '7g7f' }), hide('p2', 3, true)] });
+    const parsed = parseBackupJson(backupToJson(makeBackup(data, 1, '0.62.0')));
+    expect(parsed.ok && parsed.file.data.nextMove).toEqual(data.nextMove);
+    expect(parsed.ok && parsed.unknownKinds).toEqual([]);
+    const bad = parseBackupJson(backupToJson(makeBackup(empty({ nextMove: [{ id: 'x', problemId: 'p', at: 1 } as never] }), 1, '0.62.0')));
+    expect(bad.ok).toBe(false);
+    // 前の版のファイル（記録なし）は空として読む
+    const oldFile = parseBackupJson(backupToJson(makeBackup(empty(), 1, '0.61.1')));
+    expect(oldFile.ok && (oldFile.file.data.nextMove ?? [])).toEqual([]);
+  });
+
+  it('記録 1 件の形', () => {
+    expect(nextMoveProblem(attempt('p', 1, true))).toBeNull();
+    expect(nextMoveProblem(hide('p', 1, true))).toBeNull();
+    expect(nextMoveProblem({ ...hide('p', 1, true), id: 'hide:q' })).toBe('外した印');
+    expect(nextMoveProblem({ ...attempt('p', 1, true), ms: -1 })).toBe('答え');
+  });
+});

@@ -28,6 +28,7 @@ const data = (patch: Partial<BackupData> = {}): BackupData => ({
   games: [],
   practice: [],
   positions: [],
+  nextMove: [],
   deleted: [],
   prefs: {},
   ...patch,

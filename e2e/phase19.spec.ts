@@ -41,7 +41,7 @@ async function waitAsk(page: Page, ply: number) {
 test('タブは 定跡帳／稽古／実戦／設定。#/reviews は稽古へ', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
-  await expect(page.locator('.tabbar-label')).toHaveText(['定跡帳', '稽古', '実戦', '設定']);
+  await expect(page.locator('.tabbar-label')).toHaveText(['定跡帳', '稽古', '次の一手', '実戦', '設定']);
   await page.getByTestId('tab-practice').click();
   await expect(page.getByTestId('practice-empty')).toBeVisible();
   await page.goto('./#/reviews');
