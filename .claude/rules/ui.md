@@ -51,6 +51,9 @@ paths:
   - **説明文は、何もないとき・操作できない理由・確認の窓の本文・エラー・知らせだけ**。操作の案内は `OnceHint`（`src/components/OnceHint.tsx`）で初めての 1 回だけ。
     「見た」は `recent.ts` の `takeHint`（localStorage `joban-tree.hints-seen`）。今あるのは answer-tap（稽古）・book-write（定跡帳）。
     新しい説明を足すときも、この決まりに合わせる（長い説明を画面に常に出さない）
+- **全画面の共通の決まり（デザインの見直し、持ち主の依頼 `docs/claude/design-refresh.md`・判断 2026-12-04「全部おすすめで」）**：値は DESIGN.md の「共通の決まり」。
+  文字の段・余白（一覧の画面と窓の左右は `--page-gutter` 20px。タブの無い KIF の取り込みは `.main-gutter`）・角の丸み・影（盤と駒台・窓・知らせだけ）・カード（行の一覧は 1 枚のカードに線で区切る＝`.tree-group .tree-list`・`.tree-list.list-card`・`.nm-history-list`。集計はカードにしない）。
+  読み筋は全部出したまま（開く操作を足さない）。見た目の値は `e2e/phase12.spec.ts`、盤の幅の下限は `e2e/one-screen.spec.ts` が確かめる
 - **明るい対局室（段階16、v0.40.0〜、持ち主の依頼書 stage16-prompt・判断 2026-11-22「本線は黒塗りの方がよい、他は全ておすすめの通りで」）**：藍と金をやめ、すべての画面を明るい地＋白いカードに。
   色の変数は役目の名前（`--color-primary`＝墨・`--color-mark`＝木の茶 など。DESIGN.md の色の表）。入れ替えるのは墨の上（`.move-bar`・`.toast`）だけ。駒台は盤と同じ木目（`stand-wood.webp` は消した）。
   `e2e/phase12.spec.ts` の `oldColors` が藍と金が残っていないことを、`lowContrast` が全画面の文字と地の差を確かめる
@@ -61,6 +64,7 @@ paths:
 - **盤の画面を 1 画面に収める（段階14、v0.38.0〜、持ち主の依頼書 stage14-prompt・判断 2026-11-22「おすすめの通りで」）**：
   - 盤の画面（定跡帳の盤・稽古・実戦の結果）は `.board-screen`（画面の高さの箱）。上から 見出し → 盤と操作バー（`.board-col`）→ 一覧の枠（`.board-frame`・`.tree-side`）。
     ページ全体はスクロールせず、一覧の枠の中だけスクロール。iPad 横は左に盤と操作バー、右の列が枠
+  - 盤は今より小さくしない（持ち主の判断 2026-12-04。`e2e/one-screen.spec.ts` の `FLOORS`）
   - 盤の大きさ：`boardFit.ts` の `measureFitFrame`（枠の中で見せたい所の下端 `need` が見える幅）。定跡帳は `threeRowsNeed`（3 行目まで、行が少なくても同じだけ空ける）、稽古は札まで。
     盤は 220px より小さくしない（360×640 の定跡帳は 2 行＋スクロール。持ち主の判断）。1 画面の箱の中の部品・枠の中の部品の大きさの変化と、字体の読み込みの終わりでも測り直す。
     2 つの値を行ったり来たりしたら小さい方で止める（パソコンのスクロールバーの幅で揺れたため。枠は `scrollbar-gutter: stable`）
