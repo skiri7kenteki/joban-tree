@@ -113,7 +113,6 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  box-shadow: var(--shadow-card);
 }
 
 .tree-item-meta {
@@ -283,7 +282,7 @@
   align-items: center;
   padding: 2px var(--space-2);
   border-radius: var(--radius-chip);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-tag);
   white-space: nowrap;
 }
 
@@ -388,7 +387,7 @@
   max-height: 85dvh;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-raise);
@@ -399,7 +398,7 @@
 }
 
 .dialog-body {
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  padding: var(--space-3) var(--page-gutter) var(--space-4);
 }
 
 .dialog-head {
@@ -1187,7 +1186,7 @@
 
 .dialog-sheet .kifu-list {
   max-height: 60dvh;
-  margin: var(--space-2) calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+  margin: var(--space-2) calc(-1 * var(--page-gutter)) calc(-1 * var(--space-4));
   border-top: 1px solid var(--color-border);
 }
 
@@ -1295,7 +1294,6 @@ button.move-bar-center.move-bar-action {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
-  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
@@ -1403,7 +1401,7 @@ button.move-bar-center.move-bar-action {
 .book-summary-value {
   font-family: var(--font-serif);
   font-weight: 600;
-  font-size: 22px;
+  font-size: var(--font-size-number);
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -1469,14 +1467,13 @@ button.move-bar-center.move-bar-action {
   font-size: 28px;
 }
 
-/* 定跡帳のタブの集計は白いカード 1 枚（段階16。輪は行の方にあるので、ここでは数だけ） */
+/* 集計はカードにせず、地の上に数字と縦の線だけ（持ち主の判断 2026-12-04） */
 .book-summary {
   margin: 0 0 var(--space-3);
-  padding: var(--space-3) 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--color-text);
 }
 
@@ -1500,7 +1497,6 @@ button.move-bar-center.move-bar-action {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
-  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
@@ -1516,6 +1512,10 @@ button.move-bar-center.move-bar-action {
   border-top: 0;
 }
 
+.tree-group .tree-item {
+  padding: var(--space-3) var(--space-4);
+}
+
 /* 名前は手と手の間（空白）で折り返す（「△５二／玉」のように手の途中で切らない。src/components/Words.tsx）。
    入りきらないほど長い語だけ、語の途中で折り返す */
 .word {
@@ -1529,7 +1529,7 @@ button.move-bar-center.move-bar-action {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: 17px;
+  font-size: var(--font-size-board-title);
   line-height: 1.22;
   white-space: normal;
   text-overflow: clip;
@@ -1581,7 +1581,7 @@ button.move-bar-center.move-bar-action {
 .book-row .candidate-move {
   min-width: 0;
   overflow: hidden;
-  font-size: 1.1875rem;
+  font-size: var(--font-size-move);
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -1591,7 +1591,7 @@ button.move-bar-center.move-bar-action {
   gap: var(--space-2);
   min-width: 0;
   color: var(--color-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--font-size-small);
   line-height: 1.35;
 }
 
@@ -1706,13 +1706,12 @@ button.move-bar-center.move-bar-action {
   padding-bottom: var(--space-3);
 }
 
-/* 盤のすぐ下の操作バー（段階14。前は画面の下に固定）：段階16 から墨の塗り・白い文字・大きな角丸と少しの影 */
+/* 盤のすぐ下の操作バー（段階14。前は画面の下に固定）：墨の塗り・白い文字・カードと同じ角の丸み */
 .board-col .move-bar {
   margin-top: var(--space-2);
   padding: 0 var(--space-2);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background: var(--color-primary);
-  box-shadow: var(--shadow-primary);
 }
 
 .board-col .move-bar-inner {
@@ -1794,10 +1793,10 @@ button.move-bar-center.move-bar-action {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
   padding: 0 0 0 var(--space-3);
   background: var(--color-mark-soft);
-  border-color: var(--color-border);
+  border-color: transparent;
 }
 
 .backup-nudge-text {
@@ -1912,7 +1911,6 @@ button.move-bar-center.move-bar-action {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
-  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
@@ -2201,7 +2199,7 @@ button.move-bar-center.move-bar-action {
   padding: 2px var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-chip);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-tag);
   line-height: 1.4;
   color: var(--color-text-muted);
   white-space: nowrap;
@@ -2326,7 +2324,7 @@ button.move-bar-center.move-bar-action {
   border: 1px solid var(--color-danger);
   border-radius: var(--radius-chip);
   color: var(--color-danger);
-  font-size: 11px;
+  font-size: var(--font-size-tag);
   font-weight: 400;
   line-height: 1.5;
   white-space: nowrap;
@@ -2355,6 +2353,11 @@ button.move-bar-center.move-bar-action {
 
 .conflict-word {
   color: var(--color-danger);
+}
+
+/* 知らせの中では、見出しの言葉を 1 行に置いてから中身（語の途中で折り返さないように） */
+.conflict-notice-text .conflict-word {
+  display: block;
 }
 
 /* 局面メモの窓 */
@@ -2388,7 +2391,8 @@ button.move-bar-center.move-bar-action {
   gap: var(--space-2);
   margin-bottom: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-danger);
+  border-color: transparent;
+  background: var(--color-danger-soft);
 }
 
 .conflict-notice-text {
@@ -2471,7 +2475,7 @@ button.move-bar-center.move-bar-action {
   border: 1px solid;
   border-radius: var(--radius-chip);
   font-family: system-ui, sans-serif;
-  font-size: 11px;
+  font-size: var(--font-size-tag);
   font-weight: 400;
   line-height: 1.5;
   white-space: nowrap;
@@ -2530,6 +2534,7 @@ button.move-bar-center.move-bar-action {
 }
 
 .cand-move {
+  font-size: var(--font-size-move);
   font-weight: 700;
 }
 
@@ -2542,6 +2547,11 @@ button.move-bar-center.move-bar-action {
 
 .cand-sub {
   color: var(--color-text-muted);
+}
+
+/* 読み筋は控えめに、評価値は本文の色（持ち主の判断 2026-12-04：読み筋は全部出したまま） */
+.cand-sub .num {
+  color: var(--color-text);
 }
 
 .cand-memo {
@@ -2626,7 +2636,7 @@ button.move-bar-center.move-bar-action {
   background: var(--color-surface);
   color: var(--color-text);
   font-family: system-ui, sans-serif;
-  font-size: 11px;
+  font-size: var(--font-size-tag);
   font-weight: 700;
   line-height: 1.5;
   white-space: nowrap;
@@ -2997,7 +3007,6 @@ button.move-bar-center.move-bar-action {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
-  box-shadow: var(--shadow-card);
 }
 
 .settings-row {
@@ -3443,6 +3452,7 @@ div.nm-cmp-row {
   background: var(--color-surface);
   color: var(--color-text);
   font-family: inherit;
+  font-size: var(--font-size-small);
   cursor: pointer;
 }
 

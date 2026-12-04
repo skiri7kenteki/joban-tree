@@ -136,16 +136,21 @@ test.describe('12-1 色・文字・部品の土台（段階16 で明るい対局
     // 段階24：4 画面の見出しは少し暖かい墨（#292722）の 22px
     expect(await style('.list-header h1', 'color')).toBe('rgb(41, 39, 34)');
     expect(await style('.list-header h1', 'font-size')).toBe('22px');
-    // 集計は白いカード 1 枚。グループの見出しはカードの外、行はグループごとに白いカード 1 枚の中（行に影は付けない）
-    expect(await style('.book-summary', 'background-color')).toBe('rgb(255, 255, 255)');
+    // デザインの見直し（持ち主の判断 2026-12-04）：左右の余白 20px。集計はカードにせず地の上の数字。カードと主なボタンに影を付けない
+    expect(await style('.main', 'padding-left')).toBe('20px');
+    expect(await style('.book-summary', 'background-color')).toBe('rgba(0, 0, 0, 0)');
+    expect(await style('.book-summary', 'border-top-width')).toBe('0px');
+    expect(await style('.book-summary', 'box-shadow')).toBe('none');
+    // グループの見出しはカードの外、行はグループごとに白いカード 1 枚の中
+    expect(await style('.tree-group .tree-list', 'box-shadow')).toBe('none');
     expect(await style('.tree-group', 'background-color')).toBe('rgba(0, 0, 0, 0)');
     expect(await style('.tree-group .tree-list', 'background-color')).toBe('rgb(255, 255, 255)');
     expect(await style('.tree-group .tree-row', 'box-shadow')).toBe('none');
-    // 主なボタンは墨の塗りに白い文字と少しの影（グラデーションなし）
+    // 主なボタンは墨の塗りに白い文字（グラデーションも影もなし）
     expect(await style('[data-testid="study-register"]', 'background-color')).toBe('rgb(45, 45, 45)');
     expect(await style('[data-testid="study-register"]', 'color')).toBe('rgb(255, 255, 255)');
     expect(await style('[data-testid="study-register"]', 'background-image')).toBe('none');
-    expect(await style('[data-testid="study-register"]', 'box-shadow')).toBe('rgba(0, 0, 0, 0.15) 0px 4px 12px 0px');
+    expect(await style('[data-testid="study-register"]', 'box-shadow')).toBe('none');
     expect(await style('h1', 'font-family')).toContain('Joban Mincho');
     // 下のタブ：白い地に上の 1px の線。選んでいるタブは墨の太い文字、ほかは補助の文字の色
     expect(await style('.tabbar', 'background-color')).toBe('rgb(255, 255, 255)');
@@ -158,7 +163,9 @@ test.describe('12-1 色・文字・部品の土台（段階16 で明るい対局
     // 明朝体はアプリに入っている（端末に無くても出る）
     expect(await page.evaluate(() => document.fonts.check('600 21px "Joban Mincho"', '定跡帳'))).toBe(true);
 
-    await (await openStudyList(page)).getByTestId('study-item').first().click();
+    const list = await openStudyList(page);
+    expect(await style('.dialog-body', 'padding-left')).toBe('20px');
+    await list.getByTestId('study-item').first().click();
     await expect(page.getByTestId('study-position')).toBeVisible();
     // 盤の画面：地は一覧と同じ #F7F5F1（盤のまわりに色の地を敷かない）。盤と駒台は影で浮かせる
     expect(await style('.app', 'background-color')).toBe('rgb(247, 245, 241)');
@@ -168,6 +175,8 @@ test.describe('12-1 色・文字・部品の土台（段階16 で明るい対局
     expect(await style('[data-testid="book-kicker"]', 'display')).toBe('block');
     // 段階14：操作バーは盤のすぐ下。段階16 から墨の塗りに白い文字
     expect(await style('.move-bar', 'background-color')).toBe('rgb(45, 45, 45)');
+    expect(await style('.board-col .move-bar', 'box-shadow')).toBe('none');
+    expect(await style('.board-col .move-bar', 'border-top-left-radius')).toBe('12px');
     expect(await style('.move-bar-btn', 'color')).toBe('rgb(255, 255, 255)');
     expect(await oldColors(page)).toEqual([]);
     expect(await lowContrast(page)).toEqual([]);

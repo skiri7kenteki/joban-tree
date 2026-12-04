@@ -885,7 +885,7 @@ function BookViewScreen({
       {/* 初めての 1 回だけの説明（段階14：一覧の下から、画面の下の知らせへ） */}
       {hint && !toast && !note && (
         <div class="toast" role="status" data-testid="hint-book-write">
-          <span class="toast-text toast-wrap">盤で指すと、その場で研究手順に足されます（名前は自動。あとで直せます）。</span>
+          <span class="toast-text toast-wrap">盤で指すと研究手順に足されます（名前は自動）</span>
         </div>
       )}
 

@@ -128,7 +128,7 @@ export function ConflictNotice({ studies }: { studies: readonly Study[] }) {
       <div class="card conflict-notice" data-testid="conflict-notice" role="status">
         <p class="conflict-notice-text">
           <strong class="conflict-word">食い違い {conflicts.length} か所</strong>
-          {one ? `：${conflictPlace(one)}で、自分の手が ${conflictMoves(one)}` : '：研究手順によって自分の手が違う局面があります'}
+          {one ? `${conflictPlace(one)}で、自分の手が ${conflictMoves(one)}` : '自分の手が違う局面があります'}
         </p>
         <button
           type="button"
@@ -142,7 +142,7 @@ export function ConflictNotice({ studies }: { studies: readonly Study[] }) {
       {notice}
       {open && (
         <Dialog title={`食い違い ${conflicts.length} か所`} onClose={() => setOpen(false)} testId="conflict-dialog" sheet>
-          <p class="muted memo-sub">自分の手番の同じ局面で、研究手順によって自分の手が違います。本命を選ぶと、ほかの手は次善になります。稽古では、どちらを指してもまちがいにしません。</p>
+          <p class="muted memo-sub">研究手順で自分の手が違う局面です。本命を選ぶと、ほかは次善。稽古ではどちらも正解です</p>
           {error && <p class="status-ng">{error}</p>}
           {undoLine && (
             <div class="conflict-undo-line" role="status">

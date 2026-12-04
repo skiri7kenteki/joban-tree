@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Dialog } from '../components/Dialog';
+import { Words } from '../components/Words';
 import { applyUsiMove, moveText, type Side } from '../shogi/position';
 import { MARK_TEXT, PV_MAX, PV_SHOW, REASON_MAX, evalText, hardMove, markText, type Candidate, type CandidateMark } from '../tree/candidates';
 import { NOTE_MAX } from '../tree/positions';
@@ -32,7 +33,7 @@ export function HardTag() {
 export function HardNote() {
   return (
     <p class="muted memo-sub" data-testid="hard-note">
-      「見えにくい」は目安です：エンジンの浅い読みでは見つからない手。
+      見えにくい＝エンジンの浅い読みでは出ない手（目安）
     </p>
   );
 }
@@ -272,7 +273,12 @@ export function CandidateWindow({
                   {c.move === hardMove(table) && <HardTag />}
                   <span class="cand-sub">
                     <span class="num">{evalText(c)}</span>
-                    {pv && ` ${c.mark === 'bad' ? '咎め方：' : ''}${pv}`}
+                    {pv && (
+                      <>
+                        {' '}
+                        <Words text={`${c.mark === 'bad' ? '咎め方：' : ''}${pv}`} />
+                      </>
+                    )}
                   </span>
                   {SHOW.comments && c.reason && <span class="cand-reason">{c.reason}</span>}
                 </div>

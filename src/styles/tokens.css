@@ -39,7 +39,7 @@
   /* 知らせ（墨の地）の上の文字のボタン */
   --color-mark-on-primary: #e9d9c2;
   --color-danger: #b3311f;
-  /* 次の一手の最近 20問の「×」の札の地（淡い朱。v0.62.0） */
+  /* 淡い朱の地：食い違いの知らせ・次の一手の最近 20問の「×」の札 */
   --color-danger-soft: #f8e7e3;
   --color-ok: #2e7d32;
   /* キーボードで動かしたときのフォーカスの枠 */
@@ -54,9 +54,7 @@
   --color-progress: #2e7d32;
   --color-track: #ebe6dd;
 
-  /* 影：カードはごく薄く、主なボタンと操作バーは少し、窓と知らせは浮かせる */
-  --shadow-card: 0 1px 3px rgba(60, 45, 25, 0.1);
-  --shadow-primary: 0 4px 12px rgba(0, 0, 0, 0.15);
+  /* 影：付けるのは盤と駒台（下）と、画面に重ねる窓・知らせだけ。カード・ボタン・操作バーは線と色で分ける（持ち主の判断 2026-12-04） */
   --shadow-raise: 0 10px 30px rgba(60, 45, 25, 0.25);
 
   /* 盤と駒（段階12-2）。盤の地は木目の画像（board.css）なので塗らない */
@@ -117,21 +115,31 @@
   --font-piece: 'Joban Koma', 'Joban Mincho', serif;
   --font-serif: 'Joban Mincho', 'Hiragino Mincho ProN', 'Noto Serif CJK JP', 'Yu Mincho', serif;
   --font-mono: ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
+  /* 文字の段（デザインの見直し。持ち主の判断 2026-12-04）：数字／指し手／名前・本文／補助／札 */
+  --font-size-number: 22px;
+  --font-size-move: 1.1875rem;
   --font-size-body: 16px;
   --font-size-small: 13px;
-  --font-size-heading: 18px;
-  --font-size-title: 21px;
+  --font-size-tag: 12px;
+  /* 見出し：下のタブの画面／下の画面／盤の画面の名前 */
   --font-size-page-title: 22px;
+  --font-size-title: 21px;
+  --font-size-board-title: 17px;
+  --font-size-heading: 18px;
 
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
+  /* 一覧の画面と窓の左右の余白（盤の画面は盤を小さくしないので今まで通り） */
+  --page-gutter: var(--space-5);
 
   --radius-button: 8px;
   --radius-card: 12px;
   --radius-chip: 999px;
+  --radius-small: 4px;
 
   --touch-min: 44px;
   /* 画面の下のタブの高さ（段階11-1） */

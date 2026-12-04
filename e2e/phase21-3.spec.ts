@@ -184,7 +184,7 @@ test('候補の窓：本命に「見えにくい」の札と、目安の一言�
   await page.getByTestId('book-table').click();
   const dialog = page.getByTestId('book-cand-dialog');
   await expect(dialog.locator('[data-testid="cand-item"][data-move="5a6b"]').getByTestId('hard-tag')).toHaveText('見えにくい');
-  await expect(dialog.getByTestId('hard-note')).toContainText('エンジンの浅い読みでは見つからない手');
+  await expect(dialog.getByTestId('hard-note')).toContainText('エンジンの浅い読みでは出ない手');
   await dialog.locator('[data-testid="cand-item"][data-move="5a5b"]').getByTestId('cand-item-menu').click();
   await page.getByTestId('mark-main').click();
   await page.keyboard.press('Escape');

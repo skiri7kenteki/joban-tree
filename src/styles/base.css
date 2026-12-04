@@ -58,6 +58,11 @@ body {
   padding: var(--space-4);
 }
 
+/* 下のタブがある画面（一覧の画面と設定の下の画面）は、左右を広めに空ける */
+.app.has-tabs .main {
+  padding-inline: var(--page-gutter);
+}
+
 /* 見出しは明朝体（段階12） */
 h1 {
   font-family: var(--font-serif);
@@ -95,7 +100,6 @@ p {
   padding: var(--space-4);
   margin-bottom: var(--space-4);
   color: var(--color-text);
-  box-shadow: var(--shadow-card);
 }
 
 /* ボタン：高さ 44px 以上 */
@@ -121,12 +125,11 @@ p {
   cursor: default;
 }
 
-/* いちばん大事な操作は墨の塗りに白い文字・明朝体、少しの影（段階16。前は平らな金） */
+/* いちばん大事な操作は墨の塗りに白い文字・明朝体（影は付けない） */
 .btn-primary {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-primary-text);
-  box-shadow: var(--shadow-primary);
   font-family: var(--font-serif);
   font-weight: 600;
   letter-spacing: 0.05em;

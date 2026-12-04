@@ -37,6 +37,19 @@ async function setup(page: Page) {
   await expect(page.getByTestId('study-count')).toHaveText(`研究手順 ${STUDIES.length} 本`);
 }
 
+/** 盤の幅の下限（持ち主の判断 2026-12-04：盤は小さくしない）。デザインの見直しの前の実測から、字体の違いの分（10px）を引いた値 */
+const FLOORS: Record<string, { book: number; practice: number }> = {
+  '360×640': { book: 220, practice: 284 },
+  '360×740': { book: 287, practice: 342 },
+  '390×844': { book: 372, practice: 372 },
+  '412×800': { book: 342, practice: 394 },
+  '1180×820': { book: 500, practice: 500 },
+};
+
+async function expectBoardWidth(page: Page, name: string, min: number) {
+  await expect.poll(async () => (await page.locator('svg.board').first().boundingBox())!.width, { message: `${name}：盤の幅` }).toBeGreaterThanOrEqual(min);
+}
+
 /** ページ全体がスクロールしない。盤（持ち駒の行も）と操作バーが画面の中で、操作バーは盤のすぐ下 */
 async function expectOneScreen(page: Page, name: string, barId: string, height: number) {
   await page.waitForTimeout(300);
@@ -72,6 +85,7 @@ for (const [w, h] of [
     await page.getByTestId('study-prev').click();
     await expect(page.getByTestId('study-book-branch')).toHaveCount(4);
     await expectOneScreen(page, '定跡帳', 'study-nav', h);
+    await expectBoardWidth(page, '定跡帳', FLOORS[`${w}×${h}`].book);
     await expect(page.getByTestId('study-screen-note')).toHaveCount(0);
     const rows = page.getByTestId('study-book-branch');
     // 1 行目は見える。いちばん下の行は、枠の中でスクロールすれば見える（盤と操作バーは動かない）
@@ -93,6 +107,7 @@ for (const [w, h] of [
     await page.goto('./#/practice/play/s-a');
     await expect(page.getByTestId('practice-card')).toHaveAttribute('data-phase', 'ask');
     await expectOneScreen(page, '稽古', 'practice-nav', h);
+    await expectBoardWidth(page, '稽古', FLOORS[`${w}×${h}`].practice);
     await page.locator('[data-square="17"]').click();
     await page.locator('[data-square="16"]').click();
     await expect(page.getByTestId('practice-wrong')).toBeVisible();
