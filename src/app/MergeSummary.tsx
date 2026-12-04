@@ -14,6 +14,7 @@ const ROWS: [MergeKind, string][] = [
   ['templates', '自分で登録した戦型'],
   ['trees', 'ツリー'],
   ['reviews', '復習の記録'],
+  ['nextMove', '次の一手の記録'],
 ];
 
 export function MergeSummary({ file, unknownKinds, result, when }: { file: BackupFile; unknownKinds: string[]; result: MergeResult; when: string }) {

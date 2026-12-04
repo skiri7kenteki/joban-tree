@@ -221,6 +221,24 @@ test.describe('12-1 色・文字・部品の土台（段階16 で明るい対局
     await page.goto('./#/games');
     await expect(page.getByTestId('games-empty')).toBeVisible();
     await check('実戦のタブ');
+    // v0.62.0：次の一手のタブ・解く画面・答えの画面（答えを見た＝まちがい）・成績
+    await page.goto('./#/next-move');
+    await expect(page.getByTestId('nm-summary')).toBeVisible();
+    await check('次の一手のタブ');
+    expect(await oldColors(page)).toEqual([]);
+    await page.getByTestId('nm-start').click();
+    await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
+    await check('次の一手（解く）');
+    await page.getByTestId('nm-giveup').click();
+    await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'answer');
+    await check('次の一手（答え）');
+    expect(await oldColors(page)).toEqual([]);
+    await page.goto('./#/next-move');
+    await expect(page.getByTestId('nm-recent-chip')).toHaveCount(1);
+    await check('次の一手のタブ（×の札）');
+    await page.goto('./#/next-move/stats');
+    await expect(page.getByTestId('nm-stats-summary')).toBeVisible();
+    await check('次の一手の成績');
     // 段階16：藍と金がどの画面にも残っていない（設定のタブと下の画面）
     for (const sub of [undefined, 'practice', 'games', 'data', 'sync', 'engine'] as const) {
       await openSettings(page, sub);

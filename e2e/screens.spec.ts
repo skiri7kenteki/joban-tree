@@ -3,6 +3,8 @@
 //   bash：SHOTS=1 npx playwright test e2e/screens.spec.ts
 //   PowerShell：$env:SHOTS=1; npx playwright test e2e/screens.spec.ts
 // 保存先は screenshots/<大きさ>-<画面>.png（.gitignore 済み）。新しい画面を作ったら、ここに撮る画面を足す
+import { readFileSync } from 'node:fs';
+import type { Problem } from '../src/next-move/problems';
 import { openSettings } from './settings';
 import { expect, test, type Page } from '@playwright/test';
 import { STARTPOS_SFEN, applyUsiMove, sfenKey } from '../src/shogi/position';
@@ -304,6 +306,80 @@ for (const size of SIZES) {
       await shot(page, size.name, 'book-register-template');
       await page.getByTestId('template-save').click();
       await shot(page, size.name, 'book-registered');
+    });
+  });
+}
+
+// 次の一手（v0.63.0）：同梱の問題を決めて開き、解く前・正解・惜しい手（2 位と 3 位）・勝勢と敗勢の表示・タブ・成績を撮る
+const NM = (JSON.parse(readFileSync(new URL('../src/data/next-move/problems.json', import.meta.url), 'utf8')) as { problems: Problem[] }).problems;
+
+for (const size of SIZES) {
+  test.describe(`${size.name} 次の一手`, () => {
+    test.use({ viewport: { width: size.width, height: size.height } });
+
+    test(`${size.name}：次の一手`, async ({ page }) => {
+      // 出す問題を番号で決める（無作為の代わり）
+      const open = async (index: number) => {
+        await page.goto('./#/next-move');
+        await expect(page.getByTestId('nm-summary')).toBeVisible();
+        await page.evaluate((i) => (Math.random = () => i), 0);
+        const solved = Number((await page.getByTestId('nm-summary-solved').innerText()).split('／')[0]);
+        await page.evaluate(({ i, n }) => (Math.random = () => (i + 0.5) / n), { i: index, n: NM.length - solved });
+        await page.getByTestId('nm-start').click();
+        await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
+        const id = await page.getByTestId('nm-board').getAttribute('data-problem');
+        return NM.find((p) => p.id === id)!;
+      };
+      const move = async (p: Problem, usi: string) => {
+        const board = page.getByTestId('nm-board');
+        const sq = (s: string) => `${s[0]}${s.charCodeAt(1) - 96}`;
+        const names: Record<string, string> = { P: '歩', L: '香', N: '桂', S: '銀', G: '金', B: '角', R: '飛' };
+        const turn = p.sfen.split(' ')[1] === 'b' ? 'black' : 'white';
+        if (usi[1] === '*') await board.getByTestId(`hand-${turn}`).locator('button.hand-tap', { hasText: names[usi[0]] }).click();
+        else await board.locator(`[data-square="${sq(usi.slice(0, 2))}"]`).click();
+        await board.locator(`[data-square="${sq(usi.slice(2, 4))}"]`).click();
+        const box = page.locator('.promote-box');
+        if (await box.isVisible().catch(() => false)) await box.getByRole('button', { name: usi.endsWith('+') ? '成る' : '成らない' }).click();
+        await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'answer');
+      };
+
+      let p = await open(0);
+      await shot(page, size.name, 'nm-01-ask');
+      await move(p, p.answer);
+      await shot(page, size.name, 'nm-02-correct');
+      p = await open(0);
+      await move(p, p.miss![0].move);
+      await shot(page, size.name, 'nm-03-miss2');
+      p = await open(0);
+      await move(p, p.miss![1].move);
+      await shot(page, size.name, 'nm-04-miss3');
+      p = await open(0);
+      await page.getByTestId('nm-giveup').click();
+      await shot(page, size.name, 'nm-05-giveup');
+      // 極端に大きい評価値の問題：正解が勝勢・惜しい手が敗勢
+      const huge = NM.filter((q) => q.answerEval >= 30000 || q.miss!.some((m) => m.eval <= -30000));
+      for (const [n, q] of huge.entries()) {
+        const solvedIds = await page.evaluate(
+          () =>
+            new Promise<string[]>((resolve) => {
+              const r = indexedDB.open('joban-tree');
+              r.onsuccess = () => {
+                const g = r.result.transaction('nextMove').objectStore('nextMove').getAll();
+                g.onsuccess = () => resolve((g.result as { problemId: string }[]).map((x) => x.problemId));
+              };
+            }),
+        );
+        const unsolved = NM.filter((x) => !solvedIds.includes(x.id));
+        p = await open(unsolved.findIndex((x) => x.id === q.id));
+        expect(p.id).toBe(q.id);
+        const lose = p.miss!.find((m) => m.eval <= -30000);
+        await move(p, lose ? lose.move : p.answer);
+        await shot(page, size.name, `nm-06-huge${n + 1}`);
+      }
+      await page.goto('./#/next-move');
+      await shot(page, size.name, 'nm-07-tab');
+      await page.goto('./#/next-move/stats');
+      await shot(page, size.name, 'nm-08-stats');
     });
   });
 }

@@ -71,7 +71,7 @@ async function paste(page: Page, text: string) {
 test('タブは 定跡帳／稽古／実戦／設定（段階19 で復習→稽古）', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
-  await expect(page.locator('.tabbar-label')).toHaveText(['定跡帳', '稽古', '実戦', '設定']);
+  await expect(page.locator('.tabbar-label')).toHaveText(['定跡帳', '稽古', '次の一手', '実戦', '設定']);
   await page.getByTestId('tab-games').click();
   await expect(page.getByTestId('games-empty')).toBeVisible();
 });

@@ -32,6 +32,7 @@ import {
   type DeletedRecord,
 } from './deleted';
 import type { PositionNote } from './positions';
+import { mergeNextMove } from '../next-move/records';
 import type { Study, StudyCut, TreeData } from './types';
 
 /** 種類ごとの、この端末で変わる数 */
@@ -41,7 +42,7 @@ export interface MergeCount {
   removed: number;
 }
 
-export type MergeKind = 'studies' | 'positions' | 'practice' | 'games' | 'templates' | 'trees' | 'reviews';
+export type MergeKind = 'studies' | 'positions' | 'practice' | 'games' | 'templates' | 'trees' | 'reviews' | 'nextMove';
 
 export interface MergeResult {
   /** 合わせた後の中身（設定はこの端末のまま） */
@@ -419,6 +420,8 @@ export function mergeAll(local: BackupData, others: readonly BackupData[]): Merg
     games,
     practice: [...practice.values()],
     positions,
+    // 次の一手の記録（v0.62.0）：答えの記録は id で足すだけ。外した印は新しい方
+    nextMove: mergeNextMove(sources.map((d) => d.nextMove ?? [])),
     deleted,
     prefs: local.prefs,
   };
@@ -437,6 +440,7 @@ export function mergeAll(local: BackupData, others: readonly BackupData[]): Merg
     templates: count(keyed(local.templates, (t) => t.id), keyed(data.templates, (t) => t.id)),
     trees: count(keyed(local.trees, (t) => t.id), keyed(data.trees, (t) => t.id)),
     reviews: count(keyed(local.reviews, (r) => r.treeId), keyed(data.reviews, (r) => r.treeId)),
+    nextMove: count(keyed(local.nextMove ?? [], (r) => r.id), keyed(data.nextMove ?? [], (r) => r.id)),
   };
   const removedStudies = [...localStudies].filter(([id]) => !studiesAfter.has(id)).map(([, s]) => s.name);
   const shortened = [...localStudies].flatMap(([id, before]) => {

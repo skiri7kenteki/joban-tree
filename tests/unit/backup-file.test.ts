@@ -78,6 +78,10 @@ function sample(): BackupData {
         updatedAt: 13,
       },
     ],
+    nextMove: [
+      { id: 'a-1', problemId: 'p-1', at: 15, ok: true, ms: 3000, move: '7g7f', retry: false },
+      { id: 'hide:p-2', problemId: 'p-2', at: 16, hidden: true },
+    ],
     deleted: [{ kind: 'game', id: 'g-0', at: 14 }],
     prefs: { 'joban-tree.settings': '{"version":1}', 'joban-tree:book-write': 'off' },
   };
@@ -93,11 +97,11 @@ describe('バックアップのファイル', () => {
     expect(parsed.file).toEqual(file);
     expect(parsed.unknownKinds).toEqual([]);
     expect(file).toMatchObject({ app: 'joban-tree', kind: 'backup', version: 1, createdAt: 1700000000000, appVersion: '0.41.0' });
-    expect(backupCounts(parsed.file.data)).toEqual({ studies: 2, trees: 1, reviewProblems: 3, templates: 1, games: 1, practice: 1, positions: 1, tables: 1, prefs: 2 });
+    expect(backupCounts(parsed.file.data)).toEqual({ studies: 2, trees: 1, reviewProblems: 3, templates: 1, games: 1, practice: 1, nextMove: 1, positions: 1, tables: 1, prefs: 2 });
   });
 
   it('空のデータも作って読める', () => {
-    const empty: BackupData = { studies: [], trees: [], reviews: [], templates: [], games: [], practice: [], positions: [], deleted: [], prefs: {} };
+    const empty: BackupData = { studies: [], trees: [], reviews: [], templates: [], games: [], practice: [], positions: [], nextMove: [], deleted: [], prefs: {} };
     const parsed = parseBackupJson(backupToJson(makeBackup(empty, 1, '0.41.0')));
     expect(parsed.ok && parsed.file.data).toEqual(empty);
   });

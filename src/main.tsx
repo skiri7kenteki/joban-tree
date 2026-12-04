@@ -1,5 +1,5 @@
-// アプリ本体の入口。画面の切り替え（router.ts）に合わせて、定跡帳・稽古・実戦・設定の画面を出す。
-// 一覧の画面（4 つのタブ）だけ、画面の下にタブを出す。
+// アプリ本体の入口。画面の切り替え（router.ts）に合わせて、定跡帳・稽古・次の一手・実戦・設定の画面を出す。
+// 一覧の画面（5 つのタブ）だけ、画面の下にタブを出す。
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import './styles/base.css';
@@ -18,6 +18,8 @@ import { fixStudiesOnStart } from './app/studyFix';
 import { askPersistIfData } from './storage/persist';
 import { GamesScreen } from './app/GamesScreen';
 import { GameScreen } from './app/GameScreen';
+import { NextMoveScreen, NextMoveStatsScreen } from './app/NextMoveScreen';
+import { NextMovePlayScreen } from './app/NextMovePlayScreen';
 import { SyncOverlay, syncing } from './app/syncing';
 
 function App() {
@@ -45,6 +47,9 @@ function App() {
             target={r.group !== undefined ? { kind: 'group', key: r.group } : r.study ? { kind: 'one', studyId: r.study } : { kind: 'today' }}
           />
         )}
+        {r.name === 'next-move' && <NextMoveScreen />}
+        {r.name === 'next-move-play' && <NextMovePlayScreen key={r.mode} mode={r.mode} />}
+        {r.name === 'next-move-stats' && <NextMoveStatsScreen />}
         {r.name === 'games' && <GamesScreen />}
         {r.name === 'game' && <GameScreen key={r.id} id={r.id} />}
         {r.name === 'book' && (
