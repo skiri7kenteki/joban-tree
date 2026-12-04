@@ -28,7 +28,7 @@ function useSettings() {
 }
 
 /** 値を変える画面の上の一言 */
-const SavedNote = () => <p class="muted">変えるとすぐ保存されます（この端末の中だけ）。</p>;
+const SavedNote = () => <p class="muted">変えるとすぐ保存されます</p>;
 
 function PracticePage() {
   const { s, set } = useSettings();
@@ -80,7 +80,7 @@ function GamesPage() {
             onChange={(e) => setWarsName((e.currentTarget as HTMLInputElement).value)}
           />
         </label>
-        <p class="muted">棋譜の先手・後手の名前と照らして、あなたの側を自動で決めます。</p>
+        <p class="muted">棋譜の名前と照らして、あなたの側を決めます</p>
       </section>
     </>
   );
@@ -165,7 +165,7 @@ function EnginePage() {
       <section class="card settings-section">
         <h2>本線と有力の境目</h2>
         <p class="muted" data-testid="label-help">
-          最善手との差で「本線」「有力」「疑問手」（咎められる手。オレンジ）に分けます。
+          最善手との差で「本線」「有力」「疑問手」（咎められる手）に分けます。
         </p>
         <NumberField
           label="「本線」：最善手との差がこれ以下"

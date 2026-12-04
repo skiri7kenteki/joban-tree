@@ -226,8 +226,7 @@ export function DataSection() {
       {persist && persist !== 'persisted' && (
         <>
           <p class="muted" data-testid="persist-help">
-            端末の空きが少ないときや、Safari で長く開かなかったときに、ブラウザがこのアプリのデータを消すことがあります。ホーム画面に追加して開くと守られやすくなります。
-            念のため、ときどき［バックアップを保存］してください。
+            端末の空きが少ないときや Safari で長く開かないと、ブラウザがデータを消すことがあります。ホーム画面に追加すると守られやすくなります
           </p>
           {persist === 'not-persisted' && (
             <button type="button" class="btn" data-testid="persist-ask" onClick={() => void ask()}>

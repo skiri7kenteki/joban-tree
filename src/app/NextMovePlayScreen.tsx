@@ -330,7 +330,7 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
                     直前 <strong>{prevText}</strong>
                   </p>
                 )}
-                <p class="muted">盤の駒をタップ → 行き先をタップで答えます。</p>
+                <p class="muted">盤で指して答える</p>
               </>
             ) : (
               <AnswerCard

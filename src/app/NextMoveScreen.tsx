@@ -171,7 +171,7 @@ export function NextMoveStatsScreen() {
         </div>
       </div>
       <p class="muted nm-note num" data-testid="nm-stats-retry">
-        正答率は、その問題を初めて解いたときの答えで数えます。解き直しで正解 {stats.retryOk}／{stats.retryTotal}
+        正答率は初回の答え。解き直しで正解 {stats.retryOk}／{stats.retryTotal}
       </p>
 
       <RateCard title="種類別" rows={stats.byKind} testId="nm-by-kind" />

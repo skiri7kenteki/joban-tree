@@ -52,7 +52,7 @@ export function DriveSection() {
           Google ドライブで同期
         </button>
         <p class="muted data-hint">
-          研究や実戦のデータを、あなたの Google ドライブのこのアプリ専用の場所に送り、ほかの端末と合わせます。{!token && '押すと Google のログインに移ります。'}
+          あなたの Google ドライブ（このアプリ専用の場所）で、ほかの端末と合わせます{!token && '。押すと Google のログインに移ります'}
         </p>
         {token && (
           <button

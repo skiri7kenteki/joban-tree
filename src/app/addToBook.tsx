@@ -125,7 +125,7 @@ export function KifPasteDialog({ onClose }: { onClose: () => void }) {
     <Dialog title="棋譜を貼って 1 本登録" onClose={onClose} testId="kif-paste-dialog">
       {!moves ? (
         <>
-          <p class="muted">平手からの棋譜（KIF・KI2・CSA・USI）を貼り付けてください。</p>
+          <p class="muted">平手からの棋譜を貼り付け（KIF・KI2・CSA・USI）</p>
           <textarea
             class="kifu-input"
             rows={6}

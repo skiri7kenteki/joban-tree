@@ -187,7 +187,7 @@ function ResultCard({
       {match.kind === 'opp' && (
         <>
           <p class="game-result-text">
-            {at + 1}手目 <strong>{actual}</strong> は、定跡帳にない手でした。定跡帳では {research}。
+            {at + 1}手目 <strong>{actual}</strong> は定跡帳にない手。定跡帳は {research}
           </p>
           <button type="button" class="btn btn-primary btn-wide" data-testid="game-add-research" onClick={() => match.openLine && openLineInBook(game, match.openLine)}>
             この局面から研究を足す

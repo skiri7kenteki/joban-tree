@@ -149,7 +149,7 @@ test.describe('段階17 データを守る', () => {
     // データの保護：守られているかどうかを出す（守られていなければ説明）
     await expect(page.getByTestId('persist-state')).not.toHaveText('…');
     const state = await page.getByTestId('persist-state').getAttribute('data-state');
-    if (state !== 'persisted') await expect(page.getByTestId('persist-help')).toContainText('ホーム画面に追加して開くと守られやすく');
+    if (state !== 'persisted') await expect(page.getByTestId('persist-help')).toContainText('ホーム画面に追加すると守られやすく');
     await expect(page.getByTestId('last-backup')).toHaveText('まだありません');
 
     // 保存（この PC の Chrome は共有できないのでダウンロード）
