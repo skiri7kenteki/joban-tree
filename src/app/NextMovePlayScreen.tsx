@@ -1,7 +1,7 @@
 // 次の一手を解く画面（#/next-move/play〔まだ解いていない問題から無作為に続けて〕・#/next-move/retry〔解き直しを古い順に続けて〕）。v0.62.0。
 // 持ち主と決めたこと 2026-12-03：
 // - 解く前は種類・戦型・難易度を出さない。ヒントは無い。経過時間は小さく出すだけ（制限なし）
-// - 盤で 1 手指して答える。正解（answer か alt）・惜しい手（miss.move。まちがい）・ほかの手（まちがい）。操作バーの真ん中の［答えを見る］もまちがい
+// - 盤で 1 手指して答える。正解（answer か alt）・惜しい手（miss のどれか。まちがい）・ほかの手（まちがい）。操作バーの真ん中の［答えを見る］もまちがい
 // - 答えの画面（正解のときも同じ。すぐ次へは進まない）：本線か咎め方を ‹ › でたどる。正解の手と評価値・自分の手・札（種類・戦型・難易度）。解説の文章は出さない
 // - 1 回答えるごとに記録（src/app/nextMove.ts）。答えの画面の［この問題を外す］で出題しない（元に戻せる）
 // - 盤の画面の決まり（DESIGN.md「画面の決まり」の 3）：1 画面に収める。盤の大きさは稽古と同じ決め方（カードまでが見える大きさ）
@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Board } from '../components/Board';
 import { MoveBar } from '../components/MoveBar';
 import { PromotionBox, useMoveInput } from '../components/useMoveInput';
-import { evalLabel, judgeMove, lineOf, type Line, type Problem, type Verdict } from '../next-move/problems';
+import { evalLabel, judgeMove, lineOf, missOf, type Line, type Problem, type Verdict } from '../next-move/problems';
 import { hiddenIds, pickRetry, pickUnsolved, stateOf, timeText } from '../next-move/records';
 import { moveText, sideToMove } from '../shogi/position';
 import { boardFitProps, bottomInFrame, measureFitFrame, useBoardFit } from './boardFit';
@@ -131,7 +131,9 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
   const elapsed = useElapsed(startAt, answered !== null);
 
   const mainLine = lineOf(problem.sfen, problem.pv, problem.last);
-  const missLine = problem.miss ? lineOf(problem.sfen, problem.miss.pv, problem.last) : null;
+  /** 指した手が惜しい手なら、その咎め方 */
+  const missed = missOf(problem, answered?.move);
+  const missLine = missed ? lineOf(problem.sfen, missed.pv, problem.last) : null;
   const line: Line = showing === 'miss' && missLine ? missLine : mainLine;
   const turn = sideToMove(problem.sfen);
   const turnText = turn === 'black' ? '☗ 先手番' : '☖ 後手番';
@@ -259,7 +261,7 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
               firstLabel="問題の局面へ"
             >
               <span data-testid="nm-line">
-                {showing === 'miss' ? '咎め方' : '正解の手順'} {step}／{total}手
+                {showing === 'miss' ? '咎め方' : '正解'} {step}／{total}手
               </span>
             </MoveBar>
           ) : (
@@ -327,6 +329,7 @@ function AnswerCard({
 }) {
   const ok = answered.verdict === 'correct';
   const mine = answered.move && answered.move !== problem.answer ? answered.move : null;
+  const missed = missOf(problem, answered.move);
 
   return (
     <>
@@ -337,7 +340,7 @@ function AnswerCard({
         {mine && (
           <span data-testid="nm-mine">
             {ok ? '指した手' : 'あなた'} <strong>{text(mine)}</strong>
-            {answered.verdict === 'miss' && problem.miss && <span class="muted"> {evalLabel(problem.miss.eval)}</span>}
+            {missed && <span class="muted"> {evalLabel(missed.eval)}</span>}
             {ok && <span class="muted">（別解）</span>}
           </span>
         )}

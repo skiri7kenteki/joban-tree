@@ -31,7 +31,8 @@ export interface Problem {
   answerEval: number;
   /** 正解の後の本線（正解を含めて 11 手まで） */
   pv: string[];
-  miss?: ProblemMiss;
+  /** 惜しい手（読みで 2 位・3 位の手。無い問題もある） */
+  miss?: ProblemMiss[];
   /** 種類（捨て駒・王手の捨て駒・中合い・当たりに置く など。文字のまま出す） */
   kind: string;
   /** 戦型の名前（文字のまま出す） */
@@ -94,10 +95,14 @@ export function problemIssue(raw: unknown): string | null {
   if (!isNumber(raw.answerEval)) return '正解の評価値';
   if (!Array.isArray(raw.pv) || raw.pv.length === 0 || raw.pv.length > PV_LIMIT || raw.pv[0] !== raw.answer || !raw.pv.every(isString) || !playable(raw.sfen, raw.pv)) return '本線';
   if (raw.miss !== undefined) {
-    const m = raw.miss;
-    if (!isObject(m) || !isString(m.move) || !isNumber(m.eval) || !Array.isArray(m.pv) || !m.pv.every(isString)) return '惜しい手';
-    if (m.move === raw.answer || (raw.alt as string[] | undefined)?.includes(m.move)) return '惜しい手';
-    if (m.pv.length === 0 || m.pv.length > MISS_PV_LIMIT || m.pv[0] !== m.move || !playable(raw.sfen, m.pv as string[])) return '咎め方';
+    if (!Array.isArray(raw.miss) || raw.miss.length === 0) return '惜しい手';
+    const moves = new Set<string>();
+    for (const m of raw.miss as unknown[]) {
+      if (!isObject(m) || !isString(m.move) || !isNumber(m.eval) || !Array.isArray(m.pv) || !m.pv.every(isString)) return '惜しい手';
+      if (m.move === raw.answer || (raw.alt as string[] | undefined)?.includes(m.move) || moves.has(m.move)) return '惜しい手';
+      if (m.pv.length === 0 || m.pv.length > MISS_PV_LIMIT || m.pv[0] !== m.move || !playable(raw.sfen, m.pv as string[])) return '咎め方';
+      moves.add(m.move);
+    }
   }
   if (!isText(raw.kind)) return '種類';
   if (!isText(raw.opening)) return '戦型';
@@ -141,8 +146,13 @@ export type Verdict = 'correct' | 'miss' | 'wrong';
 
 export function judgeMove(p: Problem, usi: string): Verdict {
   if (usi === p.answer || p.alt?.includes(usi)) return 'correct';
-  if (p.miss && usi === p.miss.move) return 'miss';
+  if (missOf(p, usi)) return 'miss';
   return 'wrong';
+}
+
+/** 指した手が惜しい手なら、その惜しい手（咎め方つき） */
+export function missOf(p: Problem, usi: string | undefined): ProblemMiss | undefined {
+  return p.miss?.find((m) => m.move === usi);
 }
 
 /** 盤でたどる手順：sfens[0] がはじめの局面、sfens[i] は i 手指した後。texts[i-1] が i 手目の文字 */
@@ -166,8 +176,13 @@ export function lineOf(sfen: string, moves: readonly string[], prev?: string): L
   return line;
 }
 
-/** 評価値の文字（自分から見た値。＋／− を付ける） */
+/** これ以上の評価値は詰みを見たほどの大きな値なので、数字でなく言葉で出す */
+export const DECIDED_EVAL = 30000;
+
+/** 評価値の文字（自分から見た値。＋／− を付ける。極端に大きい値は勝勢・敗勢） */
 export function evalLabel(value: number): string {
+  if (value >= DECIDED_EVAL) return '勝勢';
+  if (value <= -DECIDED_EVAL) return '敗勢';
   if (value === 0) return '±0';
   return `${value > 0 ? '+' : '−'}${Math.abs(Math.round(value))}`;
 }

@@ -3171,10 +3171,9 @@ button.settings-row {
   min-height: 32px;
 }
 
+/* 長い戦型の名前（対抗形（後手振り飛車））は折り返して全部見せる */
 .nm-rate-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
 }
 
 .nm-rate-bar {

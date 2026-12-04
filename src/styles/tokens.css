@@ -88,7 +88,7 @@
   --stand-tag-text: #ffffff;
   --stand-text: #2d2d2d;
   --stand-muted: #4f4840;
-  --stand-count: #6e5440;
+  --stand-count: #6a503d;
   --stand-selected: rgba(45, 45, 45, 0.12);
   /* 最終手（朱を薄く）・選んだマス（墨を薄く、墨の線）・正解の光（木の茶） */
   --color-last-move: rgba(176, 58, 28, 0.3);

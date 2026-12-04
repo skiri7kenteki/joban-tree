@@ -2,7 +2,7 @@
 // タブ → 解く → 正解 → 次へ → まちがい（惜しい手）→ 咎め方 → 答えを見る → 解き直し → 成績 → 外す・戻す。1 画面に収まる（360×640・390×844・iPad 横）
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import type { Problem } from '../src/next-move/problems';
+import { evalLabel, type Problem } from '../src/next-move/problems';
 
 test.use({ hasTouch: true });
 
@@ -49,7 +49,7 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き�
   await page.goto('./#/next-move');
   await expect(page.locator('.tabbar-label')).toHaveText(['定跡帳', '稽古', '次の一手', '実戦', '設定']);
   await expect(page.getByTestId('tab-next-move')).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByTestId('nm-sample')).toHaveText('見本の問題です');
+  await expect(page.getByTestId('nm-sample')).toHaveCount(0);
   await expect(page.getByTestId('nm-summary-solved')).toHaveText(`0／${PROBLEMS.length}`);
   await expect(page.getByTestId('nm-retry')).toBeDisabled();
   await expect(page.getByTestId('nm-start')).toHaveText(`問題を解く（まだ ${PROBLEMS.length}問）`);
@@ -62,15 +62,15 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き�
   const p1 = await currentProblem(page);
   await play(page, p1.answer);
   await expect(page.getByTestId('nm-result')).toHaveText('◯ 正解');
-  await expect(page.getByTestId('nm-line')).toHaveText(`正解の手順 1／${p1.pv.length}手`);
+  await expect(page.getByTestId('nm-line')).toHaveText(`正解 1／${p1.pv.length}手`);
   await expect(page.getByTestId('nm-kind')).toHaveText(p1.kind);
   await expect(page.getByTestId('nm-opening')).toHaveText(p1.opening);
   await expect(page.getByTestId('nm-to-retry')).toHaveCount(0);
   // ‹ › でたどる
   await page.getByTestId('nm-first').click();
-  await expect(page.getByTestId('nm-line')).toHaveText(`正解の手順 0／${p1.pv.length}手`);
+  await expect(page.getByTestId('nm-line')).toHaveText(`正解 0／${p1.pv.length}手`);
   await page.getByTestId('nm-last').click();
-  await expect(page.getByTestId('nm-line')).toHaveText(`正解の手順 ${p1.pv.length}／${p1.pv.length}手`);
+  await expect(page.getByTestId('nm-line')).toHaveText(`正解 ${p1.pv.length}／${p1.pv.length}手`);
   await page.getByTestId('nm-next').click();
 
   // 2 問目以降：惜しい手のある問題が来るまで答えを見て進む（まちがい）
@@ -80,7 +80,7 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き�
     await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
     const p = await currentProblem(page);
     if (p.miss) {
-      await play(page, p.miss.move);
+      await play(page, p.miss[0].move);
       missed = p;
     } else {
       await page.getByTestId('nm-giveup').click();
@@ -91,10 +91,10 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き�
   }
   expect(missed).not.toBeNull();
   await expect(page.getByTestId('nm-result')).toContainText('はまちがい');
-  await expect(page.getByTestId('nm-line')).toHaveText(`咎め方 1／${missed!.miss!.pv.length}手`);
+  await expect(page.getByTestId('nm-line')).toHaveText(`咎め方 1／${missed!.miss![0].pv.length}手`);
   await expect(page.getByTestId('nm-to-retry')).toHaveText('解き直しに入れました');
   await page.getByTestId('nm-show-main').click();
-  await expect(page.getByTestId('nm-line')).toHaveText(`正解の手順 0／${missed!.pv.length}手`);
+  await expect(page.getByTestId('nm-line')).toHaveText(`正解 0／${missed!.pv.length}手`);
   await expect(page.getByTestId('nm-show-main')).toHaveCount(0);
   await page.getByTestId('nm-next').click();
   // もう 1 問：答えを見る
@@ -147,6 +147,17 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き�
   await expect(page.getByTestId('nm-stats-solved')).toHaveText(`${solved + 1}／${PROBLEMS.length}問`);
 });
 
+test('2 つ目の惜しい手（読みの 3 位）でも、その手の咎め方が出る', async ({ page }) => {
+  await page.goto('./#/next-move/play');
+  await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
+  const p = await currentProblem(page);
+  const second = p.miss![1];
+  await play(page, second.move);
+  await expect(page.getByTestId('nm-result')).toContainText('はまちがい');
+  await expect(page.getByTestId('nm-line')).toHaveText(`咎め方 1／${second.pv.length}手`);
+  await expect(page.getByTestId('nm-mine')).toContainText(evalLabel(second.eval));
+});
+
 test('記録はバックアップに入り、読み込み直しても残る', async ({ page }) => {
   await page.goto('./#/next-move');
   await page.getByTestId('nm-start').click();
@@ -180,14 +191,19 @@ for (const size of [
   test.describe(`${size.width}×${size.height}`, () => {
     test.use({ viewport: size });
     test('解く画面と答えの画面が 1 画面に収まる', async ({ page }) => {
+      // 札の文字がいちばん長い問題を出す（無作為の代わりに番号で決める）
+      const length = (p: Problem) => p.kind.length + p.opening.length;
+      const longest = PROBLEMS.reduce((best, p, i) => (length(p) > length(PROBLEMS[best]) ? i : best), 0);
+      await page.addInitScript((r) => (Math.random = () => r), (longest + 0.5) / PROBLEMS.length);
       await page.goto('./#/next-move/play');
       await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
+      expect((await currentProblem(page)).id).toBe(PROBLEMS[longest].id);
       await page.waitForTimeout(300);
       await fitsOneScreen(page);
       const askWidth = await page.locator('[data-testid="nm-board"] svg.board').evaluate((e) => e.getBoundingClientRect().width);
       // 惜しい手のある問題なら惜しい手（いちばん札が多い形）、無ければ答えを見る
       const p = await currentProblem(page);
-      if (p.miss) await play(page, p.miss.move);
+      if (p.miss) await play(page, p.miss[0].move);
       else await page.getByTestId('nm-giveup').click();
       await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'answer');
       await page.waitForTimeout(300);
@@ -195,6 +211,9 @@ for (const size of [
       // 答えの後も盤の大きさは変わらない（スマホ縦）
       const answerWidth = await page.locator('[data-testid="nm-board"] svg.board').evaluate((e) => e.getBoundingClientRect().width);
       if (size.width < 768) expect(Math.abs(answerWidth - askWidth)).toBeLessThanOrEqual(2);
+      // 本線は 11 手まで。最後まで進めても操作バーの文字が切れない
+      await page.getByTestId('nm-last').click();
+      expect(await page.getByTestId('nm-position').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
       // ［次の問題へ］が画面の中（押せる）
       const next = await page.getByTestId('nm-next').boundingBox();
       expect(next!.y + next!.height).toBeLessThanOrEqual(size.height);

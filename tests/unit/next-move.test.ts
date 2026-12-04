@@ -1,7 +1,9 @@
 // 次の一手（v0.62.0）：問題の形の確かめ・判定・記録と成績・合わせ方・バックアップ
 import { describe, expect, it } from 'vitest';
 import bundled from '../../src/data/next-move/problems.json';
+import samples from './next-move-samples.json';
 import { checkProblems, evalLabel, judgeMove, lineOf, problemIdOf, problemIssue, type Problem } from '../../src/next-move/problems';
+import { sfenKey } from '../../src/shogi/position';
 import {
   hiddenIds,
   mergeNextMove,
@@ -20,7 +22,8 @@ import {
 import { backupToJson, makeBackup, parseBackupJson, type BackupData } from '../../src/tree/backupFile';
 import { mergeAll } from '../../src/tree/merge';
 
-const problems = checkProblems(bundled).problems;
+// 形と成績の確かめには、手で作った見本 6 問（別解・直前の手・難易度がそろっている）を使う
+const problems = checkProblems(samples).problems;
 const P = (i: number) => problems[i];
 
 const attempt = (problemId: string, at: number, ok: boolean, patch: Partial<NextMoveAttempt> = {}): NextMoveAttempt => ({
@@ -34,12 +37,30 @@ const attempt = (problemId: string, at: number, ok: boolean, patch: Partial<Next
 });
 const hide = (problemId: string, at: number, hidden: boolean): NextMoveHide => ({ id: `hide:${problemId}`, problemId, at, hidden });
 
-describe('問題の形', () => {
-  it('同梱の見本はどれも形が正しい（飛ばす問題が無い）', () => {
+describe('同梱の問題', () => {
+  const raw = bundled as { sample?: boolean; problems: Problem[] };
+
+  it('どれも形が正しく（飛ばす問題が 0）、数が合う。見本ではない', () => {
     const r = checkProblems(bundled);
     expect(r.skipped).toBe(0);
-    expect(r.problems.length).toBeGreaterThanOrEqual(6);
-    expect((bundled as { sample?: boolean }).sample).toBe(true);
+    expect(r.problems).toHaveLength(raw.problems.length);
+    expect(r.problems.length).toBeGreaterThan(50);
+    expect(raw.sample).toBeUndefined();
+  });
+
+  it('同じ局面（盤・持ち駒・手番）の問題は 2 つ無い', () => {
+    expect(new Set(raw.problems.map((p) => sfenKey(p.sfen))).size).toBe(raw.problems.length);
+  });
+
+  it('出どころは floodgate・日付・何手目だけ（対局者の名前やファイル名を入れない）', () => {
+    for (const p of raw.problems) expect(p.source).toMatch(/^floodgate \d{4}-\d{2}-\d{2} \d+手目$/);
+  });
+});
+
+describe('問題の形', () => {
+  it('テスト用の見本はどれも形が正しい', () => {
+    expect(checkProblems(samples).skipped).toBe(0);
+    expect(problems).toHaveLength(6);
   });
 
   it('id は局面（盤・持ち駒・手番）で決まり、手数は入れない', () => {
@@ -57,7 +78,10 @@ describe('問題の形', () => {
     expect(problemIssue({ ...p, answer: '5e5d' })).toBe('正解');
     expect(problemIssue({ ...p, pv: ['7g7f'] })).toBe('本線');
     expect(problemIssue({ ...p, pv: [p.answer, '1a1b'] })).toBe('本線');
-    expect(problemIssue({ ...p, miss: { ...p.miss!, pv: ['1a1b'] } })).toBe('咎め方');
+    expect(problemIssue({ ...p, miss: [{ ...p.miss![0], pv: ['1a1b'] }] })).toBe('咎め方');
+    expect(problemIssue({ ...p, miss: [p.miss![0], p.miss![0]] })).toBe('惜しい手');
+    expect(problemIssue({ ...p, miss: [] })).toBe('惜しい手');
+    expect(problemIssue({ ...p, miss: p.miss![0] })).toBe('惜しい手');
     expect(problemIssue({ ...p, kind: '' })).toBe('種類');
     const r = checkProblems([p, { ...p }, { ...p, sfen: 'xx' }]);
     expect(r.problems).toHaveLength(1);
@@ -68,14 +92,17 @@ describe('問題の形', () => {
     const p = problems.find((x) => x.alt && x.miss)!;
     expect(judgeMove(p, p.answer)).toBe('correct');
     expect(judgeMove(p, p.alt![0])).toBe('correct');
-    expect(judgeMove(p, p.miss!.move)).toBe('miss');
+    expect(judgeMove(p, p.miss![0].move)).toBe('miss');
+    // 惜しい手が 2 つあるときは、どちらも惜しい手
+    const second = { move: '1c1d', eval: -300, pv: ['1c1d'] };
+    expect(judgeMove({ ...p, miss: [...p.miss!, second] }, second.move)).toBe('miss');
     expect(judgeMove(p, '1g1f')).toBe('wrong');
   });
 
   it('手順をたどる：局面の数は手数＋1。直前の手から「同」が付く', () => {
     const p = problems.find((x) => x.opening === '横歩取り' && x.last === '2b3c')!;
-    const line = lineOf(p.sfen, p.miss!.pv, p.last);
-    expect(line.sfens).toHaveLength(p.miss!.pv.length + 1);
+    const line = lineOf(p.sfen, p.miss![0].pv, p.last);
+    expect(line.sfens).toHaveLength(p.miss![0].pv.length + 1);
     expect(line.texts[0]).toContain('同');
   });
 
@@ -83,6 +110,9 @@ describe('問題の形', () => {
     expect(evalLabel(120)).toBe('+120');
     expect(evalLabel(-80)).toBe('−80');
     expect(evalLabel(0)).toBe('±0');
+    expect(evalLabel(29999)).toBe('+29999');
+    expect(evalLabel(35281)).toBe('勝勢');
+    expect(evalLabel(-99986)).toBe('敗勢');
   });
 });
 
