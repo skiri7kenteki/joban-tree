@@ -39,7 +39,8 @@ function App() {
   return (
     <div class={tab ? 'app has-tabs' : 'app'} data-testid="isolation" data-state={isolation}>
       {/* 同期している間は、キーボードでも操作できないようにする */}
-      <main class="main" inert={syncing.value}>
+      {/* KIF の取り込みはタブが無いが、一覧の画面と同じ左右の余白にする */}
+      <main class={r.name === 'study-import' ? 'main main-gutter' : 'main'} inert={syncing.value}>
         {r.name === 'home' && <HomeScreen isolationMessage={isolationMessage(isolation)} />}
         {r.name === 'practice' && <PracticeScreen />}
         {r.name === 'practice-play' && (

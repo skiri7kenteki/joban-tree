@@ -136,11 +136,11 @@ export function StudyKifImportScreen() {
 
   return (
     <>
-      <div class="screen-header">
-        <button type="button" class="btn btn-ghost" onClick={() => back()}>
-          ‹ 戻る
+      <div class="screen-header list-header settings-sub-header">
+        <button type="button" class="btn btn-ghost btn-back btn-back-labeled" aria-label="‹ 戻る" onClick={() => back()}>
+          ‹<span class="back-text"> 戻る</span>
         </button>
-        <h1 class="tree-title">KIF から取り込む</h1>
+        <h1>KIF から取り込む</h1>
       </div>
 
       {!candidates && (

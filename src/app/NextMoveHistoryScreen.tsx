@@ -97,7 +97,7 @@ function Row({ row }: { row: HistoryRow }) {
   return (
     <button
       type="button"
-      class="card nm-history-row"
+      class="nm-history-row"
       data-testid="nm-history-row"
       data-problem-id={problem.id}
       onClick={() => go(`/next-move/problem/${encodeURIComponent(problem.id)}`)}

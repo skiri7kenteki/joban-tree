@@ -144,7 +144,7 @@ export function GamesScreen() {
           )}
 
           <h2 class="list-section-title">対局</h2>
-          <ul class="tree-list" data-testid="game-list">
+          <ul class="tree-list list-card" data-testid="game-list">
             {list.map((g) => (
               <li class="tree-row" key={g.game.id}>
                 <button type="button" class="tree-item game-item" data-testid="game-item" data-kind={g.match.kind} onClick={() => go(`/game/${g.game.id}`)}>
@@ -241,7 +241,7 @@ function PasteDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog title="棋譜を貼る" onClose={onClose} testId="games-paste-dialog" sheet>
-      <p class="muted dialog-lead">将棋ウォーズで「棋譜をコピー」して、ここに貼ってください。</p>
+      <p class="muted dialog-lead">将棋ウォーズの「棋譜をコピー」を貼り付け</p>
       <textarea
         class="kifu-input"
         data-testid="games-paste-text"

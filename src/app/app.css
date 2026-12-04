@@ -272,7 +272,7 @@
 
 .chip.chip-small {
   padding: 0 6px;
-  font-size: 12px;
+  font-size: var(--font-size-tag);
   line-height: 1.5;
 }
 
@@ -336,8 +336,8 @@
   position: sticky;
   bottom: 0;
   z-index: 1;
-  margin: var(--space-3) calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
-  padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom));
+  margin: var(--space-3) calc(-1 * var(--page-gutter)) calc(-1 * var(--space-4));
+  padding: var(--space-2) var(--page-gutter) calc(var(--space-2) + env(safe-area-inset-bottom));
   border-top: 1px solid var(--color-border);
   background: var(--color-bg);
 }
@@ -1393,7 +1393,7 @@ button.move-bar-center.move-bar-action {
 }
 
 .book-summary-label {
-  font-size: 12px;
+  font-size: var(--font-size-tag);
   color: var(--color-text-muted);
   white-space: nowrap;
 }
@@ -1408,7 +1408,7 @@ button.move-bar-center.move-bar-action {
 
 .book-summary-value small {
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: var(--font-size-tag);
   font-weight: normal;
   color: var(--color-text-muted);
 }
@@ -1492,7 +1492,8 @@ button.move-bar-center.move-bar-action {
   margin-bottom: var(--space-4);
 }
 
-.tree-group .tree-list {
+.tree-group .tree-list,
+.tree-list.list-card {
   gap: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
@@ -1500,7 +1501,8 @@ button.move-bar-center.move-bar-action {
   overflow: hidden;
 }
 
-.tree-group .tree-row {
+.tree-group .tree-row,
+.list-card .tree-row {
   border: 0;
   border-top: 1px solid var(--color-border);
   border-radius: 0;
@@ -1508,12 +1510,20 @@ button.move-bar-center.move-bar-action {
   box-shadow: none;
 }
 
-.tree-group .tree-row:first-child {
+.tree-group .tree-row:first-child,
+.list-card .tree-row:first-child {
   border-top: 0;
 }
 
-.tree-group .tree-item {
+.tree-group .tree-item,
+.list-card .tree-item {
   padding: var(--space-3) var(--space-4);
+}
+
+/* 1 枚のカードの中の行は、キーボードの枠が切れないように内側に出す */
+.app .list-card button:focus-visible,
+.app .nm-history-list button:focus-visible {
+  outline-offset: -2px;
 }
 
 /* 名前は手と手の間（空白）で折り返す（「△５二／玉」のように手の途中で切らない。src/components/Words.tsx）。
@@ -1894,14 +1904,14 @@ button.move-bar-center.move-bar-action {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-tag);
 }
 
 .practice-group-all {
   flex: 0 0 auto;
   min-height: var(--touch-min);
   padding: 0 var(--space-2);
-  font-size: 13px;
+  font-size: var(--font-size-small);
 }
 
 .practice-rows {
@@ -1929,7 +1939,7 @@ button.move-bar-center.move-bar-action {
   background: transparent;
   color: var(--color-text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--font-size-body);
   text-align: left;
   cursor: pointer;
 }
@@ -1950,13 +1960,13 @@ button.move-bar-center.move-bar-action {
 .practice-row-due {
   flex: 0 0 auto;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-tag);
 }
 
 .practice-row .kind-tag {
   flex: 0 0 auto;
   padding: 1px 5px;
-  font-size: 11px;
+  font-size: var(--font-size-tag);
 }
 
 .practice-head {
@@ -2141,7 +2151,8 @@ button.move-bar-center.move-bar-action {
 }
 
 .next-spot-move {
-  font-weight: 600;
+  font-size: var(--font-size-move);
+  font-weight: 700;
 }
 
 .next-spot-meta {
@@ -2152,13 +2163,13 @@ button.move-bar-center.move-bar-action {
 .next-spot-count {
   font-family: var(--font-serif);
   font-weight: 600;
-  font-size: 20px;
+  font-size: var(--font-size-number);
   white-space: nowrap;
 }
 
 .next-spot-count small {
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: var(--font-size-tag);
   font-weight: normal;
   color: var(--color-text-muted);
 }
@@ -2675,7 +2686,7 @@ button.move-bar-center.move-bar-action {
 .refute-line li {
   padding: 2px var(--space-2);
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-button);
   font-size: var(--font-size-small);
 }
 
@@ -2730,7 +2741,7 @@ button.move-bar-center.move-bar-action {
 .ask-progress {
   height: 4px;
   margin: var(--space-2) 0 var(--space-1);
-  border-radius: 2px;
+  border-radius: var(--radius-small);
   background: var(--color-border);
   overflow: hidden;
 }
@@ -2808,7 +2819,7 @@ button.move-bar-center.move-bar-action {
   border-radius: var(--radius-chip);
   background: var(--color-mark-soft);
   color: var(--color-mark-text);
-  font-size: 11px;
+  font-size: var(--font-size-tag);
   line-height: 1.5;
   white-space: nowrap;
 }
@@ -2987,7 +2998,7 @@ button.move-bar-center.move-bar-action {
 /* 段階22-4：定跡帳の行の「手順前後」の小さな印 */
 .transposed-tag {
   margin-left: var(--space-1);
-  font-size: 11px;
+  font-size: var(--font-size-tag);
   font-weight: 400;
   color: var(--color-mark);
   white-space: nowrap;
@@ -3120,7 +3131,7 @@ button.settings-row {
   border-radius: var(--radius-chip);
   background: var(--color-mark-soft);
   color: var(--color-mark-text);
-  font-size: 13px;
+  font-size: var(--font-size-small);
   font-weight: 700;
 }
 
@@ -3187,7 +3198,7 @@ button.settings-row {
 
 .nm-rate-bar {
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   background: var(--color-track);
   overflow: hidden;
 }
@@ -3205,7 +3216,7 @@ button.settings-row {
 
 .nm-rate-num small {
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-tag);
 }
 
 .nm-hidden {
@@ -3462,21 +3473,27 @@ div.nm-cmp-row {
   color: var(--color-primary-text);
 }
 
+/* 1 枚のカードに、線で区切った行 */
 .nm-history-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  overflow: hidden;
 }
 
 /* 1 行：左に小さな盤、右に最後の答えと日時・札・回数。行全体が押せる */
-.card.nm-history-row {
+.nm-history-row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: 48px;
-  margin: 0;
-  padding: var(--space-1) var(--space-2);
+  min-height: var(--row-min);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -3512,6 +3529,10 @@ div.nm-cmp-row {
 /* 持ち駒の種類が多い局面は、切らずに次の行へ折り返す */
 .nm-history-board .hand.compact {
   flex-wrap: wrap;
+}
+
+.nm-history-row + .nm-history-row {
+  border-top: 1px solid var(--color-border);
 }
 
 .nm-history-info {

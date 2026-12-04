@@ -58,8 +58,9 @@ body {
   padding: var(--space-4);
 }
 
-/* 下のタブがある画面（一覧の画面と設定の下の画面）は、左右を広めに空ける */
-.app.has-tabs .main {
+/* 一覧の画面（下のタブがある画面・設定の下の画面・KIF の取り込み）は、左右を広めに空ける */
+.app.has-tabs .main,
+.app .main.main-gutter {
   padding-inline: var(--page-gutter);
 }
 
