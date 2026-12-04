@@ -40,7 +40,7 @@ export function toggleGroup(key: string): void {
 
 /**
  * 初めての 1 回だけ出す説明（段階11-3）。
- * answer-tap：稽古の「盤を指して答えます」、book-write：定跡帳の「盤で指すと研究手順に足されます」
+ * answer-tap：稽古の「盤で指して答える」、book-write：定跡帳の「盤で指すと研究手順に足されます」
  */
 export type HintId = 'answer-tap' | 'book-write';
 

@@ -419,7 +419,7 @@ function StudyPlay({
                   </p>
                 )}
                 <p>あなた（{mySideText}）の手は？</p>
-                <OnceHint id="answer-tap">盤の駒をタップ → 行き先をタップで答えます。</OnceHint>
+                <OnceHint id="answer-tap">盤で指して答える</OnceHint>
               </>
             )}
             {skipping && (
