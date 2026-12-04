@@ -3252,12 +3252,6 @@ button.settings-row {
   margin: 0;
 }
 
-.nm-moves {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-3);
-}
-
 .nm-tags {
   display: flex;
   flex-wrap: wrap;
@@ -3295,9 +3289,141 @@ button.settings-row {
   flex: 1;
 }
 
-/* 解く前と答えの後でカードの高さを同じにする（盤の大きさが変わらないように） */
+/* 解く画面のカードは、盤の下の残りの高さいっぱい（解く前と答えの後で同じ。中身で盤の大きさを変えない） */
+.nm-board-screen .board-frame {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--space-2);
+}
+
 .nm-card {
-  min-height: 176px;
+  flex: 1 0 0;
+  max-height: 340px;
+  margin-bottom: 0;
+  padding-block: 6px;
+}
+
+/* 直前の手（解く前） */
+.nm-prev-move strong {
+  font-size: var(--font-size-heading);
+}
+
+/* 手の比べと札：入りきらないときはこの枠の中だけスクロールする（2 行は必ず見せる） */
+.nm-compare {
+  flex: 1 1 0;
+  min-height: 100px;
+  /* 行はカードの余白まで広げる（中の要素を外へ出すと切れるので、枠の方を広げる） */
+  margin-inline: calc(-1 * var(--space-2));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* 下にまだ続きがあるときだけ、下の端に薄い影（いちばん下まで見ると、白いぼかしが影を隠す） */
+  background:
+    linear-gradient(transparent, var(--color-surface) 70%) bottom / 100% 24px no-repeat local,
+    linear-gradient(transparent, var(--color-track)) bottom / 100% 14px no-repeat scroll;
+}
+
+.nm-compare ul {
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.nm-compare .nm-tags {
+  padding-inline: var(--space-2);
+}
+
+.nm-compare li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+/* 1 行：手・札・（右に）差と評価値 */
+.nm-cmp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: var(--row-min);
+  padding: 2px var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+}
+
+button.nm-cmp-row {
+  cursor: pointer;
+}
+
+/* 押せない行（ほかの手・別解の自分の手）は低くてよい */
+div.nm-cmp-row {
+  min-height: 36px;
+}
+
+/* 今見ている行：木の茶の左の線と淡い茶の地（定跡帳の一覧の今の行と同じ） */
+.nm-cmp-row[aria-pressed='true'] {
+  background: var(--color-mark-soft);
+  box-shadow: inset 3px 0 0 var(--color-mark);
+}
+
+.nm-cmp-move {
+  white-space: nowrap;
+}
+
+.nm-cmp-tags {
+  display: flex;
+  gap: 4px;
+}
+
+.nm-cmp-tags .chip,
+.nm-cmp-tags .kind-tag {
+  padding: 1px 6px;
+  font-size: 12px;
+}
+
+.nm-cmp-you {
+  border-color: var(--color-text-muted);
+  color: var(--color-text);
+}
+
+/* 差は評価値の左。幅が足りないときは評価値の上に折り返す */
+.nm-cmp-value {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.nm-cmp-gap,
+.nm-cmp-none {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.nm-actions {
+  margin-top: auto;
+}
+
+/* 盤と横に並ぶ配置（iPad 横）では、カードは中身の高さ */
+@media (min-width: 768px) and (orientation: landscape) {
+  .nm-card {
+    flex: 0 0 auto;
+    min-height: 176px;
+    max-height: none;
+  }
+
+  .nm-compare {
+    flex: none;
+  }
+
+  .nm-actions {
+    margin-top: var(--space-1);
+  }
 }
 
 /* ---- 次の一手：解いた履歴（v0.64.0） ---- */
@@ -3306,7 +3432,7 @@ button.settings-row {
 .nm-filter {
   display: flex;
   gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
 .nm-filter .chip {
@@ -3329,7 +3455,7 @@ button.settings-row {
 .nm-history-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 6px;
 }
 
 /* 1 行：左に小さな盤、右に最後の答えと日時・札・回数。行全体が押せる */
@@ -3340,7 +3466,7 @@ button.settings-row {
   width: 100%;
   min-height: 48px;
   margin: 0;
-  padding: var(--space-2);
+  padding: var(--space-1) var(--space-2);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -3350,9 +3476,27 @@ button.settings-row {
 .nm-history-board {
   display: flex;
   align-items: center;
-  width: 120px;
-  min-height: 168px;
+  width: 88px;
+  min-height: 120px;
   pointer-events: none;
+}
+
+/* 行を低くするため、この大きさでは読めない筋・段の数字は出さず、駒台も低くする */
+.nm-history-board .board-coord {
+  display: none;
+}
+
+.nm-history-board .hand.compact {
+  min-height: 13px;
+  line-height: 1.2;
+}
+
+.nm-history-board .hand.compact .hand-piece {
+  height: 12px;
+}
+
+.nm-history-board .hand.compact .hand-mark {
+  line-height: 12px;
 }
 
 /* 持ち駒の種類が多い局面は、切らずに次の行へ折り返す */

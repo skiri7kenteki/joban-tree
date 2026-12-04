@@ -2,6 +2,7 @@
 // 問題はアプリに同梱する（src/data/next-move/problems.json）。次の一手のタブを開いたときだけ読む（動的 import で別のかたまり）。
 // ここは問題の形・確かめ方・問題の id・手順を盤でたどるための局面の並びを作るだけ（画面は src/app/NextMove*.tsx）。
 
+import { formatMove, parseUSIMove, reverseColor, Square } from 'tsshogi';
 import { applyUsiMove, moveText, positionOf, sfenKey } from '../shogi/position';
 import { isUsiMove } from '../tree/candidates';
 
@@ -153,6 +154,64 @@ export function judgeMove(p: Problem, usi: string): Verdict {
 /** 指した手が惜しい手なら、その惜しい手（咎め方つき） */
 export function missOf(p: Problem, usi: string | undefined): ProblemMiss | undefined {
   return p.miss?.find((m) => m.move === usi);
+}
+
+/** 手の比べの 1 行（答えの画面） */
+export interface CompareRow {
+  /** 手（USI） */
+  move: string;
+  /** 評価値（ほかの手・別解の行には無い） */
+  eval?: number;
+  /** answer＝正解、miss＝惜しい手、mine＝そのどちらでもない自分の手（ほかの手・別解） */
+  kind: 'answer' | 'miss' | 'mine';
+  /** 自分の指した手 */
+  mine: boolean;
+  /** 押したときにたどる手順：'main'＝本線、数字＝miss の何番目の咎め方。無い行は押せない */
+  line?: 'main' | number;
+}
+
+/**
+ * 手の比べ：正解と惜しい手を評価値の高い順に。指した手がそのどれでもないときは、いちばん下に自分の手の行を足す。
+ * @param myMove 指した手（答えを見たときは無し）
+ */
+export function compareOf(p: Problem, myMove?: string): CompareRow[] {
+  const row = (move: string, value: number, kind: 'answer' | 'miss', line: 'main' | number): CompareRow => ({ move, eval: value, kind, mine: move === myMove, line });
+  const rows = [row(p.answer, p.answerEval, 'answer', 'main'), ...(p.miss ?? []).map((m, i) => row(m.move, m.eval, 'miss', i))];
+  rows.sort((a, b) => b.eval! - a.eval!);
+  if (myMove && !rows.some((r) => r.mine)) rows.push({ move: myMove, kind: 'mine', mine: true });
+  return rows;
+}
+
+/** 正解が 2 番目（惜しい手のいちばん良いもの）より良い分。惜しい手が無い・勝勢や敗勢が絡む・差が正でないときは null */
+export function gapOf(p: Problem): number | null {
+  if (!p.miss?.length) return null;
+  const second = Math.max(...p.miss.map((m) => m.eval));
+  if (Math.abs(p.answerEval) >= DECIDED_EVAL || Math.abs(second) >= DECIDED_EVAL) return null;
+  const gap = Math.round(p.answerEval - second);
+  return gap > 0 ? gap : null;
+}
+
+/**
+ * 直前の手の文字（「△５五角」）。持っているのは指した後の局面なので、指す前の局面に戻してから文字にする。
+ * 取られた駒は分からないが、文字には要らない。戻せないときは null
+ */
+export function lastMoveText(sfen: string, usi: string): string | null {
+  const position = positionOf(sfen);
+  const last = parseUSIMove(usi);
+  if (!position || !last) return null;
+  const mover = reverseColor(position.color);
+  const piece = position.board.at(last.to);
+  if (!piece || piece.color !== mover) return null;
+  position.board.remove(last.to);
+  if (last.from instanceof Square) {
+    if (position.board.at(last.from)) return null;
+    position.board.set(last.from, last.promote ? piece.unpromoted() : piece);
+  } else {
+    position.hand(mover).add(last.from, 1);
+  }
+  position.setColor(mover);
+  const move = position.createMoveByUSI(usi);
+  return move ? formatMove(position, move, { compatible: true }) : null;
 }
 
 /** 盤でたどる手順：sfens[0] がはじめの局面、sfens[i] は i 手指した後。texts[i-1] が i 手目の文字 */

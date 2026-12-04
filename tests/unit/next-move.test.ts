@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import bundled from '../../src/data/next-move/problems.json';
 import samples from './next-move-samples.json';
-import { checkProblems, evalLabel, judgeMove, lineOf, problemIdOf, problemIssue, type Problem } from '../../src/next-move/problems';
+import { checkProblems, compareOf, evalLabel, gapOf, judgeMove, lastMoveText, lineOf, problemIdOf, problemIssue, type Problem } from '../../src/next-move/problems';
 import { sfenKey } from '../../src/shogi/position';
 import {
   hiddenIds,
@@ -115,6 +115,75 @@ describe('問題の形', () => {
     expect(evalLabel(29999)).toBe('+29999');
     expect(evalLabel(35281)).toBe('勝勢');
     expect(evalLabel(-99986)).toBe('敗勢');
+  });
+});
+
+describe('手の比べ（答えの画面）', () => {
+  const base: Problem = {
+    ...P(0),
+    answer: 'a',
+    answerEval: -200,
+    miss: [
+      { move: 'c', eval: -900, pv: ['c'] },
+      { move: 'b', eval: -668, pv: ['b'] },
+    ],
+    alt: ['d'],
+  };
+  const brief = (p: Problem) => compareOf(p).map((r) => [r.move, r.eval, r.kind, r.mine, r.line]);
+
+  it('正解と惜しい手を評価値の高い順に。惜しい手の line は咎め方の番号', () => {
+    expect(brief(base)).toEqual([
+      ['a', -200, 'answer', false, 'main'],
+      ['b', -668, 'miss', false, 1],
+      ['c', -900, 'miss', false, 0],
+    ]);
+  });
+
+  it('指した手の行に「あなた」の印。答えを見たとき（手が無い）は行を足さない', () => {
+    expect(compareOf(base, 'a').map((r) => r.mine)).toEqual([true, false, false]);
+    expect(compareOf(base, 'c').map((r) => r.mine)).toEqual([false, false, true]);
+    expect(compareOf(base, undefined)).toHaveLength(3);
+  });
+
+  it('ほかの手と別解は、いちばん下に評価値も手順も無い行', () => {
+    for (const mine of ['x', 'd']) {
+      const rows = compareOf(base, mine);
+      expect(rows).toHaveLength(4);
+      expect(rows[3]).toEqual({ move: mine, kind: 'mine', mine: true });
+    }
+  });
+
+  it('惜しい手が無い問題は正解の行だけで、差も無い', () => {
+    expect(brief({ ...base, miss: undefined })).toEqual([['a', -200, 'answer', false, 'main']]);
+    expect(gapOf({ ...base, miss: undefined })).toBeNull();
+  });
+
+  it('2番目との差は、惜しい手の評価値のいちばん高いものとの差', () => {
+    expect(gapOf(base)).toBe(468);
+  });
+
+  it('勝勢・敗勢が絡むときと、差が正でないときは差を出さない', () => {
+    expect(gapOf({ ...base, answerEval: 35281 })).toBeNull();
+    expect(gapOf({ ...base, answerEval: -2, miss: [{ move: 'b', eval: -99986, pv: ['b'] }] })).toBeNull();
+    expect(gapOf({ ...base, answerEval: -700 })).toBeNull();
+  });
+});
+
+describe('直前の手の文字', () => {
+  it('指した後の局面から文字にする（打った手・成った手も。打は紛らわしいときだけ）', () => {
+    expect(lastMoveText('lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL b - 3', '3c3d')).toBe('△３四歩');
+    expect(lastMoveText('4k4/9/9/9/4B4/9/9/9/4K4 w - 2', 'B*5e')).toBe('▲５五角');
+    expect(lastMoveText('4k4/9/4+P4/9/9/9/9/9/4K4 w - 2', '5d5c+')).toBe('▲５三歩成');
+  });
+
+  it('行き先に指した側の駒が無いときは出さない', () => {
+    expect(lastMoveText('4k4/9/9/9/9/9/9/9/4K4 w - 2', '5f5e')).toBeNull();
+  });
+
+  it('同梱の問題はどれも直前の手が文字になる', () => {
+    for (const p of checkProblems(bundled).problems) {
+      if (p.last) expect(lastMoveText(p.sfen, p.last)).toMatch(/^[▲△]/);
+    }
   });
 });
 

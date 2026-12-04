@@ -176,7 +176,8 @@ export function NextMoveStatsScreen() {
 
       <RateCard title="種類別" rows={stats.byKind} testId="nm-by-kind" />
       <RateCard title="戦型別" rows={stats.byOpening} testId="nm-by-opening" />
-      <RateCard title="難易度別" rows={stats.byLevel} testId="nm-by-level" />
+      {/* 難易度のある問題が 1 問も無いうちは、見出しごと出さない */}
+      {set.problems.some((p) => p.level) && <RateCard title="難易度別" rows={stats.byLevel} testId="nm-by-level" />}
 
       {hidden.length > 0 && (
         <div class="card nm-hidden" data-testid="nm-hidden">

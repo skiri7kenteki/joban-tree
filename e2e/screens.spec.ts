@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import type { Problem } from '../src/next-move/problems';
 import { openSettings } from './settings';
 import { expect, test, type Page } from '@playwright/test';
-import { STARTPOS_SFEN, applyUsiMove, sfenKey } from '../src/shogi/position';
+import { STARTPOS_SFEN, applyUsiMove, legalMoves, sfenKey } from '../src/shogi/position';
 import type { Study } from '../src/tree/types';
 import { openStudyList } from './study-list';
 
@@ -310,7 +310,7 @@ for (const size of SIZES) {
   });
 }
 
-// 次の一手（v0.63.0）：同梱の問題を決めて開き、解く前・正解・惜しい手（2 位と 3 位）・勝勢と敗勢の表示・タブ・成績を撮る
+// 次の一手（v0.63.0〜）：同梱の問題を決めて開き、解く前・正解（惜しい手の行を押した後も）・惜しい手（2 位と 3 位）・ほかの手・勝勢と敗勢の表示・タブ・成績を撮る
 const NM = (JSON.parse(readFileSync(new URL('../src/data/next-move/problems.json', import.meta.url), 'utf8')) as { problems: Problem[] }).problems;
 
 for (const size of SIZES) {
@@ -347,6 +347,8 @@ for (const size of SIZES) {
       await shot(page, size.name, 'nm-01-ask');
       await move(p, p.answer);
       await shot(page, size.name, 'nm-02-correct');
+      await page.locator('[data-testid="nm-row"][data-kind="miss"]').last().click();
+      await shot(page, size.name, 'nm-02b-correct-miss-row');
       p = await open(0);
       await move(p, p.miss![0].move);
       await shot(page, size.name, 'nm-03-miss2');
@@ -356,6 +358,11 @@ for (const size of SIZES) {
       p = await open(0);
       await page.getByTestId('nm-giveup').click();
       await shot(page, size.name, 'nm-05-giveup');
+      // ほかの手（手の比べがいちばん長い 4 行）
+      p = await open(0);
+      const known = [p.answer, ...(p.miss ?? []).map((m) => m.move)].map((m) => m.slice(0, 4));
+      await move(p, legalMoves(p.sfen).find((m) => m[1] !== '*' && !m.endsWith('+') && !known.includes(m.slice(0, 4)))!);
+      await shot(page, size.name, 'nm-05b-other');
       /** その id の問題を開く（解いた問題を除いた中の番号を数える） */
       const openById = async (target: string) => {
         const solvedIds = await page.evaluate(
@@ -385,8 +392,8 @@ for (const size of SIZES) {
       await page.goto('./#/next-move/stats');
       await shot(page, size.name, 'nm-08-stats');
       // 後手番の問題（後手が手前）：解く前と、持ち駒の打てる正解の後
-      // 上の open(0) は先頭から順に 5 問を解くので、その先から選ぶ
-      const gote = NM.slice(5).find((q) => q.sfen.split(' ')[1] === 'w' && q.answer[1] === '*' && !huge.includes(q))!;
+      // 上の open(0) は先頭から順に 6 問を解くので、その先から選ぶ
+      const gote = NM.slice(6).find((q) => q.sfen.split(' ')[1] === 'w' && q.answer[1] === '*' && !huge.includes(q))!;
       p = await openById(gote.id);
       await shot(page, size.name, 'nm-09-gote-ask');
       await move(p, p.answer);

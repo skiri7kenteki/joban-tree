@@ -3,25 +3,33 @@
 // 持ち主と決めたこと 2026-12-03：
 // - 解く前は種類・戦型・難易度を出さない。ヒントは無い。経過時間は小さく出すだけ（制限なし）
 // - 盤で 1 手指して答える。正解（answer か alt）・惜しい手（miss のどれか。まちがい）・ほかの手（まちがい）。操作バーの真ん中の［答えを見る］もまちがい
-// - 答えの画面（正解のときも同じ。すぐ次へは進まない）：本線か咎め方を ‹ › でたどる。正解の手と評価値・自分の手・札（種類・戦型・難易度）。解説の文章は出さない
+// - 解く前のカードには、直前の手を文字で出す（持ち主の判断 2026-12-04）
+// - 答えの画面（正解のときも同じ。すぐ次へは進まない）：手の比べ（正解と惜しい手を評価値と差つきで。押すとその手順）・札（種類・戦型・難易度）。
+//   本線か咎め方を ‹ › でたどる。解説の文章は出さない
 // - 盤は手番の側が手前（後手番の問題は後手が手前。答えの画面で手順をたどっても向きは変えない。持ち主の判断 2026-12-04）
 // - 1 回答えるごとに記録（src/app/nextMove.ts）。答えの画面の［この問題を外す］で出題しない（元に戻せる）
-// - 盤の画面の決まり（DESIGN.md「画面の決まり」の 3）：1 画面に収める。盤の大きさは稽古と同じ決め方（カードまでが見える大きさ）
+// - 盤の画面の決まり（DESIGN.md「画面の決まり」の 3）：1 画面に収める。盤の大きさは決まった高さ（CARD_NEED）を下に残して決める（カードの中身で変えない）
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Board } from '../components/Board';
 import { MoveBar } from '../components/MoveBar';
 import { PromotionBox, useMoveInput } from '../components/useMoveInput';
-import { evalLabel, judgeMove, lineOf, missOf, type Line, type Problem, type Verdict } from '../next-move/problems';
+import { compareOf, evalLabel, gapOf, judgeMove, lastMoveText, lineOf, type CompareRow, type Line, type Problem, type Verdict } from '../next-move/problems';
 import { hiddenIds, pickRetry, pickUnsolved, stateOf, timeText } from '../next-move/records';
 import { moveText, sideToMove } from '../shogi/position';
-import { boardFitProps, bottomInFrame, measureFitFrame, useBoardFit } from './boardFit';
+import { boardFitProps, measureFitFrame, useBoardFit } from './boardFit';
 import { ensureNextMove, ensureProblems, nextMoveRecords, problemSet, saveAttempt, setHidden } from './nextMove';
 import { backTo, go } from './router';
 
 /** play＝まだ解いていない問題を続けて、retry＝解き直しを続けて、one＝解いた履歴から選んだ 1 問 */
 export type NextMoveMode = 'play' | 'retry' | 'one';
+
+/** 答えの画面でたどる手順（手の比べのどの行を見ているか。'main'＝本線、数字＝惜しい手の何番目の咎め方） */
+type View = NonNullable<CompareRow['line']>;
+
+/** 盤の下の一覧の枠に取りたい高さ（px。盤をこの分だけ縮める。手の比べ 4 行とボタン）。解く前も答えの後も同じ */
+const CARD_NEED = 280;
 
 export function NextMovePlayScreen({ mode, problemId }: { mode: NextMoveMode; problemId?: string }) {
   const set = problemSet.value;
@@ -156,17 +164,15 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
   const [startAt] = useState(() => Date.now());
   const [answered, setAnswered] = useState<Answered | null>(null);
   const [saveError, setSaveError] = useState('');
-  /** 答えの画面でたどっている手順（惜しい手なら初めは咎め方） */
-  const [showing, setShowing] = useState<'main' | 'miss'>('main');
+  /** 答えの画面で見ている行（惜しい手でまちがえたら、初めはその咎め方） */
+  const [view, setView] = useState<View>('main');
   const [step, setStep] = useState(0);
   const [flash, setFlash] = useState(false);
   const elapsed = useElapsed(startAt, answered !== null);
 
   const mainLine = lineOf(problem.sfen, problem.pv, problem.last);
-  /** 指した手が惜しい手なら、その咎め方 */
-  const missed = missOf(problem, answered?.move);
-  const missLine = missed ? lineOf(problem.sfen, missed.pv, problem.last) : null;
-  const line: Line = showing === 'miss' && missLine ? missLine : mainLine;
+  const line: Line = view === 'main' ? mainLine : lineOf(problem.sfen, problem.miss![view].pv, problem.last);
+  const prevText = problem.last ? lastMoveText(problem.sfen, problem.last) : null;
   const turn = sideToMove(problem.sfen);
   const turnText = turn === 'black' ? '☗ 先手番' : '☖ 後手番';
   const text = (usi: string) => {
@@ -181,15 +187,15 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
     const ms = Date.now() - startAt;
     setAnswered({ verdict, ...(move ? { move } : {}), ms });
     if (verdict === 'miss') {
-      setShowing('miss');
+      setView(problem.miss!.findIndex((m) => m.move === move));
       setStep(1);
     } else if (verdict === 'correct') {
-      setShowing('main');
+      setView('main');
       setStep(1);
       setFlash(true);
     } else {
       // ほかの手・答えを見た：盤は問題の局面に戻し、正解の手順を ‹ › でたどる
-      setShowing('main');
+      setView('main');
       setStep(0);
     }
     try {
@@ -207,7 +213,7 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
     return () => clearTimeout(timer);
   }, [flash]);
 
-  // 別解で正解したときも、盤は正解（answer）の本線をたどる（カードに「指した手（別解）」）
+  // 別解で正解したときも、盤は正解（answer）の本線をたどる（手の比べに「別解」の行）
   const shownSfen = answered ? line.sfens[step] : problem.sfen;
   const shownLast = answered ? (step > 0 ? line.moves[step - 1] : problem.last) : problem.last;
   const total = line.moves.length;
@@ -215,6 +221,13 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
   const jump = (n: number) => {
     setFlash(false);
     setStep(Math.max(0, Math.min(total, n)));
+  };
+
+  /** 手の比べの行を押した：その手順の 1 手目から */
+  const showLine = (next: View) => {
+    setFlash(false);
+    setView(next);
+    setStep(1);
   };
 
   // 左右スワイプ：右へ払うと 1 手戻る、左へ払うと 1 手進む（定跡帳と同じ）
@@ -236,22 +249,14 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
 
   const boardRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const cardRef = useRef<HTMLElement>(null);
-  // 同じ問題の間は、一度縮めた盤を戻さない（答えのカードが出ても盤が行ったり来たりしない）
-  const fitMemo = useRef<number | null>(null);
-  const boardFit = useBoardFit(boardRef, (board) => {
-    const frame = frameRef.current;
-    const width = frame && cardRef.current ? measureFitFrame(board, frame, bottomInFrame(frame, cardRef.current)) : null;
-    const kept = fitMemo.current !== null && width !== null ? Math.min(fitMemo.current, width) : width;
-    fitMemo.current = kept;
-    return kept;
-  });
+  // 盤の大きさは、カードの中身ではなく決まった高さから決める（解く前と答えの後で変わらない）
+  const boardFit = useBoardFit(boardRef, (board) => (frameRef.current ? measureFitFrame(board, frameRef.current, CARD_NEED) : null));
 
   const ok = answered?.verdict === 'correct';
   const kicker = mode === 'one' ? '履歴から' : mode === 'retry' ? `解き直し ${count}問目${rest !== null ? `（あと ${rest}問）` : ''}` : `次の一手 ${count}問目`;
 
   return (
-    <div class="board-screen">
+    <div class="board-screen nm-board-screen">
       <Header kicker={kicker} label={mode === 'retry' ? '解き直し' : '次の一手は？'} fromHistory={mode === 'one'} right={answered && <HideButton problemId={problem.id} />} />
 
       <div class="study-head">
@@ -293,7 +298,7 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
               firstLabel="問題の局面へ"
             >
               <span data-testid="nm-line">
-                {showing === 'miss' ? '咎め方' : '正解'} {step}／{total}手
+                {view === 'main' ? '正解' : '咎め方'} {step}／{total}手
               </span>
             </MoveBar>
           ) : (
@@ -317,19 +322,23 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
         </div>
 
         <div class="tree-side board-frame" ref={frameRef}>
-          <section class="card review-prompt nm-card" ref={cardRef} data-testid="nm-card" data-phase={answered ? 'answer' : 'ask'}>
+          <section class="card review-prompt nm-card" data-testid="nm-card" data-phase={answered ? 'answer' : 'ask'}>
             {!answered ? (
-              <p class="muted">盤の駒をタップ → 行き先をタップで答えます。</p>
+              <>
+                {prevText && (
+                  <p class="nm-prev-move" data-testid="nm-prev-move">
+                    直前 <strong>{prevText}</strong>
+                  </p>
+                )}
+                <p class="muted">盤の駒をタップ → 行き先をタップで答えます。</p>
+              </>
             ) : (
               <AnswerCard
                 problem={problem}
                 answered={answered}
                 text={text}
-                showingMiss={showing === 'miss'}
-                onShowMain={() => {
-                  setShowing('main');
-                  setStep(0);
-                }}
+                view={view}
+                onView={showLine}
                 saveError={saveError}
                 nextLabel={mode === 'one' ? '履歴に戻る' : '次の問題へ'}
                 onNext={onNext}
@@ -342,13 +351,13 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
   );
 }
 
-/** 答えのカード：正解の手と評価値・自分の手・札・ボタン（解説の文章は出さない） */
+/** 答えのカード：手の比べ・札・ボタン（解説の文章は出さない） */
 function AnswerCard({
   problem,
   answered,
   text,
-  showingMiss,
-  onShowMain,
+  view,
+  onView,
   saveError,
   nextLabel,
   onNext,
@@ -356,57 +365,125 @@ function AnswerCard({
   problem: Problem;
   answered: Answered;
   text: (usi: string) => string;
-  showingMiss: boolean;
-  onShowMain: () => void;
+  /** 今たどっている手順 */
+  view: View;
+  /** 手の比べの行を押した */
+  onView: (view: View) => void;
   saveError: string;
   /** 主なボタンの文字（続けて解くときは次の問題へ、履歴からは履歴に戻る） */
   nextLabel: string;
   onNext: () => void;
 }) {
   const ok = answered.verdict === 'correct';
-  const mine = answered.move && answered.move !== problem.answer ? answered.move : null;
-  const missed = missOf(problem, answered.move);
 
   return (
     <>
-      <p class="nm-moves num">
-        <span>
-          正解 <strong data-testid="nm-answer">{text(problem.answer)}</strong> <span class="muted">{evalLabel(problem.answerEval)}</span>
-        </span>
-        {mine && (
-          <span data-testid="nm-mine">
-            {ok ? '指した手' : 'あなた'} <strong>{text(mine)}</strong>
-            {missed && <span class="muted"> {evalLabel(missed.eval)}</span>}
-            {ok && <span class="muted">（別解）</span>}
+      <CompareList problem={problem} myMove={answered.move} text={text} view={view} onView={onView}>
+        <p class="nm-tags">
+          <span class="kind-tag" data-testid="nm-kind">
+            {problem.kind}
           </span>
-        )}
-      </p>
-      <p class="nm-tags">
-        <span class="kind-tag" data-testid="nm-kind">
-          {problem.kind}
-        </span>
-        <span class="kind-tag" data-testid="nm-opening">
-          {problem.opening}
-        </span>
-        {problem.level && <span class="kind-tag">{problem.level}</span>}
-        {!ok && (
-          <span class="kind-tag kind-mine" data-testid="nm-to-retry">
-            解き直しに入れました
+          <span class="kind-tag" data-testid="nm-opening">
+            {problem.opening}
           </span>
-        )}
-      </p>
+          {problem.level && <span class="kind-tag">{problem.level}</span>}
+          {!ok && (
+            <span class="kind-tag kind-mine" data-testid="nm-to-retry">
+              解き直しに入れました
+            </span>
+          )}
+        </p>
+      </CompareList>
+      {/* 記録が残らない知らせは、スクロールする枠の外（隠れないように） */}
       {saveError && <p class="status-ng">記録を保存できませんでした（{saveError}）</p>}
       <div class="nm-actions">
-        {showingMiss && (
-          <button type="button" class="btn" data-testid="nm-show-main" onClick={onShowMain}>
-            正解の手順を見る
-          </button>
-        )}
         <button type="button" class="btn btn-primary" data-testid="nm-next" onClick={onNext}>
           {nextLabel}
         </button>
       </div>
     </>
+  );
+}
+
+/**
+ * 手の比べ：正解と惜しい手（と、どちらでもない自分の手）。行を押すと盤がその手順になる。
+ * 入りきらないときは、一覧の枠（下の札まで）の中だけがスクロールする。［次の問題へ］は動かない
+ */
+function CompareList({
+  problem,
+  myMove,
+  text,
+  view,
+  onView,
+  children,
+}: {
+  problem: Problem;
+  myMove?: string;
+  text: (usi: string) => string;
+  view: View;
+  onView: (view: View) => void;
+  /** 一覧の下に続けて出すもの（札） */
+  children: ComponentChildren;
+}) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const gap = gapOf(problem);
+
+  // 選んでいる行が一覧の外にあるときは、見える所まで一覧の中を動かす（ページは動かさない）
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const row = list?.querySelector('[aria-pressed="true"]');
+    if (!list || !row) return;
+    const l = list.getBoundingClientRect();
+    const r = row.getBoundingClientRect();
+    if (r.bottom > l.bottom) list.scrollTop += r.bottom - l.bottom;
+    else if (r.top < l.top) list.scrollTop -= l.top - r.top;
+  }, [view]);
+
+  return (
+    <div class="nm-compare" ref={listRef} data-testid="nm-compare">
+      <ul>
+        {compareOf(problem, myMove).map((row) => (
+          <li key={row.move}>
+            <CompareItem row={row} moveLabel={text(row.move)} alt={row.kind === 'mine' && !!problem.alt?.includes(row.move)} gap={row.kind === 'answer' ? gap : null} view={view} onView={onView} />
+          </li>
+        ))}
+      </ul>
+      {children}
+    </div>
+  );
+}
+
+/** 手の比べの 1 行：手｜札｜（正解の行だけ差）評価値。手順のある行は押せる */
+function CompareItem({ row, moveLabel, alt, gap, view, onView }: { row: CompareRow; moveLabel: string; alt: boolean; gap: number | null; view: View; onView: (view: View) => void }) {
+  const body = (
+    <>
+      <strong class="nm-cmp-move" data-testid={row.kind === 'answer' ? 'nm-answer' : undefined}>
+        {moveLabel}
+      </strong>
+      <span class="nm-cmp-tags">
+        {row.kind === 'answer' && <span class="chip chip-main">正解</span>}
+        {alt && <span class="kind-tag">別解</span>}
+        {row.mine && <span class="kind-tag nm-cmp-you">あなた</span>}
+      </span>
+      <span class="nm-cmp-value">
+        {gap !== null && <span class="muted nm-cmp-gap">2番目より {gap} 良い</span>}
+        {row.eval === undefined ? <span class="muted nm-cmp-none">読みなし</span> : <span>{evalLabel(row.eval)}</span>}
+      </span>
+    </>
+  );
+  const attrs = { 'data-testid': 'nm-row', 'data-kind': row.kind, 'data-mine': row.mine ? '1' : undefined };
+  const line = row.line;
+  if (line === undefined) {
+    return (
+      <div class="nm-cmp-row" {...attrs}>
+        {body}
+      </div>
+    );
+  }
+  return (
+    <button type="button" class="nm-cmp-row" {...attrs} aria-pressed={view === line} onClick={() => onView(line)}>
+      {body}
+    </button>
   );
 }
 

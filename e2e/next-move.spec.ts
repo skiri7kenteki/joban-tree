@@ -2,7 +2,8 @@
 // タブ → 解く → 正解 → 次へ → まちがい（惜しい手）→ 咎め方 → 答えを見る → 解き直し → 成績 → 外す・戻す。1 画面に収まる（360×640・390×844・iPad 横）
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { evalLabel, type Problem } from '../src/next-move/problems';
+import { evalLabel, gapOf, lastMoveText, type Problem } from '../src/next-move/problems';
+import { legalMoves } from '../src/shogi/position';
 import { Color, Position, Square } from 'tsshogi';
 
 test.use({ hasTouch: true });
@@ -32,6 +33,21 @@ async function play(page: Page, usi: string) {
 async function currentProblem(page: Page): Promise<Problem> {
   const id = await page.getByTestId('nm-board').getAttribute('data-problem');
   return PROBLEMS.find((p) => p.id === id)!;
+}
+
+/** 手の比べの行 */
+const rows = (page: Page) => page.getByTestId('nm-row');
+const answerRow = (page: Page) => page.locator('[data-testid="nm-row"][data-kind="answer"]');
+const missRows = (page: Page) => page.locator('[data-testid="nm-row"][data-kind="miss"]');
+const myRow = (page: Page) => page.locator('[data-testid="nm-row"][data-mine="1"]');
+
+/** 正解でも別解でも惜しい手でもない、指せる手（成りを聞かれないもの） */
+function otherMove(p: Problem): string {
+  const known = [p.answer, ...(p.alt ?? []), ...(p.miss ?? []).map((m) => m.move)];
+  const squaresOf = (m: string) => m.slice(0, 4);
+  const move = legalMoves(p.sfen).find((m) => m[1] !== '*' && !m.endsWith('+') && !known.some((k) => squaresOf(k) === squaresOf(m)));
+  if (!move) throw new Error('ほかの手がありません');
+  return move;
 }
 
 /** 保存場所の次の一手の記録を全部読む */
@@ -76,12 +92,33 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き�
   await expect(page.getByTestId('nm-turn')).toContainText('次の一手は？');
   await expect(page.getByTestId('nm-kind')).toHaveCount(0);
   const p1 = await currentProblem(page);
+  await expect(page.getByTestId('nm-prev-move')).toHaveText(`直前 ${lastMoveText(p1.sfen, p1.last!)}`);
   await play(page, p1.answer);
   await expect(page.getByTestId('nm-result')).toHaveText('◯ 正解');
   await expect(page.getByTestId('nm-line')).toHaveText(`正解 1／${p1.pv.length}手`);
   await expect(page.getByTestId('nm-kind')).toHaveText(p1.kind);
   await expect(page.getByTestId('nm-opening')).toHaveText(p1.opening);
   await expect(page.getByTestId('nm-to-retry')).toHaveCount(0);
+  await expect(page.getByTestId('nm-prev-move')).toHaveCount(0);
+  // 手の比べ：正解したときも、正解と惜しい手 2 つが評価値の高い順に並ぶ。選んでいるのは正解の行
+  await expect(rows(page)).toHaveCount(1 + p1.miss!.length);
+  await expect(rows(page).first()).toHaveAttribute('data-kind', 'answer');
+  await expect(answerRow(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(answerRow(page)).toContainText('正解');
+  await expect(answerRow(page)).toContainText('あなた');
+  await expect(answerRow(page)).toContainText(evalLabel(p1.answerEval));
+  if (gapOf(p1) !== null) await expect(answerRow(page)).toContainText(`2番目より ${gapOf(p1)} 良い`);
+  else await expect(answerRow(page)).not.toContainText('2番目より');
+  // 惜しい手の行を押すと咎め方の 1 手目から、正解の行を押すと本線の 1 手目から
+  const best = p1.miss!.reduce((a, b) => (b.eval > a.eval ? b : a));
+  await expect(missRows(page).first()).toContainText(evalLabel(best.eval));
+  await missRows(page).first().click();
+  await expect(page.getByTestId('nm-line')).toHaveText(`咎め方 1／${best.pv.length}手`);
+  await expect(missRows(page).first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(answerRow(page)).toHaveAttribute('aria-pressed', 'false');
+  await answerRow(page).click();
+  await expect(page.getByTestId('nm-line')).toHaveText(`正解 1／${p1.pv.length}手`);
+  for (const row of await rows(page).all()) expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(48);
   // ‹ › でたどる
   await page.getByTestId('nm-first').click();
   await expect(page.getByTestId('nm-line')).toHaveText(`正解 0／${p1.pv.length}手`);
@@ -109,14 +146,19 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き�
   await expect(page.getByTestId('nm-result')).toContainText('はまちがい');
   await expect(page.getByTestId('nm-line')).toHaveText(`咎め方 1／${missed!.miss![0].pv.length}手`);
   await expect(page.getByTestId('nm-to-retry')).toHaveText('解き直しに入れました');
-  await page.getByTestId('nm-show-main').click();
-  await expect(page.getByTestId('nm-line')).toHaveText(`正解 0／${missed!.pv.length}手`);
-  await expect(page.getByTestId('nm-show-main')).toHaveCount(0);
+  await expect(myRow(page)).toHaveAttribute('data-kind', 'miss');
+  await expect(myRow(page)).toHaveAttribute('aria-pressed', 'true');
+  await answerRow(page).click();
+  await expect(page.getByTestId('nm-line')).toHaveText(`正解 1／${missed!.pv.length}手`);
   await page.getByTestId('nm-next').click();
   // もう 1 問：答えを見る
   await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
   await page.getByTestId('nm-giveup').click();
   await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'answer');
+  // 答えを見たときは「あなた」の行を足さない。正解の行を選び、盤は問題の局面
+  await expect(myRow(page)).toHaveCount(0);
+  await expect(answerRow(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('nm-line')).toContainText('正解 0／');
   const wrong = 2 + gaveUp;
   const solved = wrong + 1;
 
@@ -144,6 +186,10 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き�
   await expect(page.getByTestId('nm-stats-rate')).toHaveText(`${Math.round(100 / solved)}%`);
   await expect(page.getByTestId('nm-stats-retry')).toContainText(`解き直しで正解 ${wrong}／${wrong}`);
   await expect(page.getByTestId('nm-by-kind').getByTestId('nm-rate-row')).not.toHaveCount(0);
+  // 難易度のある問題が 1 問も無いので、難易度別は出さない
+  expect(PROBLEMS.some((q) => q.level)).toBe(false);
+  await expect(page.getByTestId('nm-by-level')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '難易度別' })).toHaveCount(0);
   await expect(page.getByTestId('tab-next-move')).toHaveAttribute('aria-current', 'page');
 
   // 外す：答えの画面で外すと、出題する問題の数が減る。成績の［全部戻す］で戻る
@@ -171,7 +217,48 @@ test('2 つ目の惜しい手（読みの 3 位）でも、その手の咎め方
   await play(page, second.move);
   await expect(page.getByTestId('nm-result')).toContainText('はまちがい');
   await expect(page.getByTestId('nm-line')).toHaveText(`咎め方 1／${second.pv.length}手`);
-  await expect(page.getByTestId('nm-mine')).toContainText(evalLabel(second.eval));
+  await expect(myRow(page)).toContainText('あなた');
+  await expect(myRow(page)).toContainText(evalLabel(second.eval));
+  await expect(myRow(page)).toHaveAttribute('aria-pressed', 'true');
+});
+
+test.describe('低い画面（360×640）', () => {
+  test.use({ viewport: { width: 360, height: 640 } });
+  test('いちばん下の惜しい手でまちがえると、その行が見える所まで一覧の中が動く', async ({ page }) => {
+    // 惜しい手の低い方（手の比べの 3 行目）
+    const index = 0;
+    await openProblem(page, index);
+    const p = PROBLEMS[index];
+    const worst = p.miss!.reduce((a, b) => (b.eval < a.eval ? b : a));
+    await play(page, worst.move);
+    await expect(rows(page).last()).toHaveAttribute('aria-pressed', 'true');
+    const list = (await page.getByTestId('nm-compare').boundingBox())!;
+    await expect.poll(async () => {
+      const row = (await rows(page).last().boundingBox())!;
+      return row.y >= list.y - 1 && row.y + row.height <= list.y + list.height + 1;
+    }).toBe(true);
+    await expect(page.getByTestId('nm-next')).toBeInViewport({ ratio: 1 });
+  });
+});
+
+test('ほかの手でまちがえると、いちばん下に押せない「あなた」の行。選んでいるのは正解の行で問題の局面', async ({ page }) => {
+  await page.goto('./#/next-move/play');
+  await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
+  const p = await currentProblem(page);
+  await play(page, otherMove(p));
+  await expect(page.getByTestId('nm-result')).toContainText('はまちがい');
+  await expect(rows(page)).toHaveCount(2 + p.miss!.length);
+  const last = rows(page).last();
+  await expect(last).toHaveAttribute('data-kind', 'mine');
+  await expect(last).toContainText('あなた');
+  await expect(last).toContainText('読みなし');
+  expect(await last.evaluate((e) => e.tagName)).not.toBe('BUTTON');
+  await expect(page.getByTestId('nm-line')).toHaveText(`正解 0／${p.pv.length}手`);
+  await expect(answerRow(page)).toHaveAttribute('aria-pressed', 'true');
+  await last.click();
+  await expect(page.getByTestId('nm-line')).toHaveText(`正解 0／${p.pv.length}手`);
+  await answerRow(page).click();
+  await expect(page.getByTestId('nm-line')).toHaveText(`正解 1／${p.pv.length}手`);
 });
 
 /** 番号の問題を最初に出す（無作為の代わりに番号で決める。記録の無いときだけ使える） */
@@ -415,15 +502,26 @@ for (const size of [
       await fitsOneScreen(page);
       const askWidth = await page.locator('[data-testid="nm-board"] svg.board').evaluate((e) => e.getBoundingClientRect().width);
       // 惜しい手のある問題なら惜しい手（いちばん札が多い形）、無ければ答えを見る
+      // ほかの手（手の比べがいちばん長い 4 行になる）
       const p = await currentProblem(page);
-      if (p.miss) await play(page, p.miss[0].move);
-      else await page.getByTestId('nm-giveup').click();
+      await expect(page.getByTestId('nm-prev-move')).toBeInViewport();
+      await play(page, otherMove(p));
       await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'answer');
       await page.waitForTimeout(300);
       await fitsOneScreen(page);
-      // 答えの後も盤の大きさは変わらない（スマホ縦）
+      // 答えの後も盤の大きさは変わらない。盤は 220px より小さくしない
       const answerWidth = await page.locator('[data-testid="nm-board"] svg.board').evaluate((e) => e.getBoundingClientRect().width);
-      if (size.width < 768) expect(Math.abs(answerWidth - askWidth)).toBeLessThanOrEqual(2);
+      expect(Math.abs(answerWidth - askWidth)).toBeLessThanOrEqual(2);
+      expect(answerWidth).toBeGreaterThanOrEqual(220);
+      // 手の比べは、少なくとも 2 行が丸ごと見える。入りきらない分は一覧の中だけでスクロールする
+      const list = (await page.getByTestId('nm-compare').boundingBox())!;
+      expect(list.height).toBeGreaterThanOrEqual(96);
+      expect(await page.locator('.nm-board-screen .tree-side').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+      // 一覧の枠は横にはみ出さず、行（と今の行の左の線）は枠の中
+      expect(await page.getByTestId('nm-compare').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+      expect((await answerRow(page).boundingBox())!.x).toBeGreaterThanOrEqual((await page.getByTestId('nm-compare').boundingBox())!.x - 0.5);
+      // 行の中身は横にはみ出さない
+      for (const row of await rows(page).all()) expect(await row.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
       // 本線は 11 手まで。最後まで進めても操作バーの文字が切れない
       await page.getByTestId('nm-last').click();
       expect(await page.getByTestId('nm-position').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
@@ -441,6 +539,8 @@ for (const size of [
       const tabbar = (await page.getByTestId('tabbar').boundingBox())!;
       expect(rowBox.height).toBeGreaterThanOrEqual(48);
       expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(tabbar.y);
+      // 行は低く（スマホ縦 390×844 で 5 行ほど見える高さ）
+      if (size.width === 390) expect(rowBox.height).toBeLessThanOrEqual(132);
       expect((await page.getByTestId('nm-filter-all').boundingBox())!.height).toBeGreaterThanOrEqual(44);
       // 履歴から解く画面と答えの画面
       await row.click();
