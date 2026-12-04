@@ -1,7 +1,7 @@
 # 進捗メモ
 
 ## 現在の状況
-**次の一手：後手番の問題は後手が手前（v0.63.1、2026-12-04。依頼は `docs/claude/next-move-flip.md`）。持ち主の指示（2026-12-04「main に入れて」）で main に入れる**（公開の結果は入れた後に確かめる。ブランチ `claude/next-move-flip`）。テスト（手元 Windows、依頼で絞った分）：型チェック・ビルド合格、`rules.test.ts` 4 件、Playwright の `next-move`・`one-screen`・`phase2` 17 件、次の一手の撮影 3 件が合格。実機で未確認：後手番の問題をスマホでタップして答える
+**次の一手：後手番の問題は後手が手前（v0.63.1、2026-12-04。依頼は `docs/claude/next-move-flip.md`）。持ち主の指示（2026-12-04「main に入れて」）で main に入れて公開した**（`84826a3`。GitHub のテストと公開は成功、公開版で後手番の問題の向きと v0.63.1 を確かめた。ブランチ `claude/next-move-flip`）。テスト（手元 Windows、依頼で絞った分）：型チェック・ビルド合格、`rules.test.ts` 4 件、Playwright の `next-move`・`one-screen`・`phase2` 17 件、次の一手の撮影 3 件が合格。実機で未確認：後手番の問題をスマホでタップして答える
 
 **次の一手に本番の 100 問を入れた（v0.63.0、2026-12-04。依頼と判断は `docs/claude/next-move-100.md`、仕様は `.claude/rules/next-move.md`）。持ち主の指示（2026-12-04「main に入れて」、入れ方は Claude が行う）で main に入れて公開した**（merge commit `13bd3a7`。GitHub のテストと公開は成功、公開ページの設定のタブで v0.63.0 を確かめた。ブランチ `claude/project-thread-0k03xn`・PR #2。戻せる印のタグ `before-tsugi-itte`＝d1eee62 は GitHub に送った）
 - 入れかえは `node scripts/next-move-import.mjs <trial5 のフォルダ>`。判定.csv はまだ空（× が付いたら動かし直して version を上げる）
