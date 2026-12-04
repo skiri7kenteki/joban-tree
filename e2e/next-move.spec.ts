@@ -3,6 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { evalLabel, type Problem } from '../src/next-move/problems';
+import { Color, Position, Square } from 'tsshogi';
 
 test.use({ hasTouch: true });
 
@@ -156,6 +157,94 @@ test('2 つ目の惜しい手（読みの 3 位）でも、その手の咎め方
   await expect(page.getByTestId('nm-result')).toContainText('はまちがい');
   await expect(page.getByTestId('nm-line')).toHaveText(`咎め方 1／${second.pv.length}手`);
   await expect(page.getByTestId('nm-mine')).toContainText(evalLabel(second.eval));
+});
+
+/** 番号の問題を最初に出す（無作為の代わりに番号で決める。記録の無いときだけ使える） */
+async function openProblem(page: Page, index: number) {
+  await page.addInitScript((r) => (Math.random = () => r), (index + 0.5) / PROBLEMS.length);
+  await page.goto('./#/next-move/play');
+  await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
+  expect((await currentProblem(page)).id).toBe(PROBLEMS[index].id);
+}
+
+/** 画面上の位置（左上の点） */
+async function corner(page: Page, selector: string) {
+  const box = await page.locator(`[data-testid="nm-board"] ${selector}`).boundingBox();
+  return box!;
+}
+
+/** そのマスの駒が下向き（180 度回して描いている）か */
+async function upsideDown(page: Page, square: string) {
+  const transform = await page.locator(`[data-testid="nm-board"] [data-square="${square}"] g.piece`).getAttribute('transform');
+  return transform?.startsWith('rotate(180') ?? false;
+}
+
+/** 局面の中の、その側の駒があるマスを 1 つ */
+function squareOf(sfen: string, color: Color): string {
+  const position = Position.newBySFEN(sfen)!;
+  for (let file = 1; file <= 9; file++) {
+    for (let rank = 1; rank <= 9; rank++) {
+      if (position.board.at(new Square(file, rank))?.color === color) return `${file}${rank}`;
+    }
+  }
+  throw new Error('駒がありません');
+}
+
+const gote = (p: Problem) => p.sfen.split(' ')[1] === 'w';
+
+for (const { name, index } of [
+  { name: '盤の駒を動かす', index: PROBLEMS.findIndex((p) => gote(p) && p.answer[1] !== '*') },
+  { name: '持ち駒を打つ', index: PROBLEMS.findIndex((p) => gote(p) && p.answer[1] === '*') },
+]) {
+  test(`後手番の問題は後手が手前（正解が${name}問題）。答えの画面も同じ向き`, async ({ page }) => {
+    expect(index).toBeGreaterThanOrEqual(0);
+    const p = PROBLEMS[index];
+    await openProblem(page, index);
+    const wrap = page.locator('[data-testid="nm-board"] .board-wrap');
+    await expect(wrap).toHaveAttribute('data-flipped', '1');
+    // 左上が 1 九、右下が 9 一
+    const topLeft = await corner(page, '[data-square="19"]');
+    const bottomRight = await corner(page, '[data-square="91"]');
+    for (const other of ['11', '91', '99']) {
+      const box = await corner(page, `[data-square="${other}"]`);
+      expect(box.x + 1).toBeGreaterThan(topLeft.x);
+      expect(box.y + 1).toBeGreaterThan(topLeft.y);
+    }
+    expect(bottomRight.x).toBeGreaterThan(topLeft.x + 100);
+    expect(bottomRight.y).toBeGreaterThan(topLeft.y + 100);
+    // 駒台は上が先手・下が後手。数字は上が左から 1〜9、右が上から 九〜一。手前（後手）の駒が上向き
+    expect((await corner(page, '[data-testid="hand-black"]')).y).toBeLessThan((await corner(page, '[data-testid="hand-white"]')).y);
+    await expect(page.locator('[data-testid="nm-board"] .board-coord')).toHaveText(['1', '九', '2', '八', '3', '七', '4', '六', '5', '五', '6', '四', '7', '三', '8', '二', '9', '一']);
+    expect(await upsideDown(page, squareOf(p.sfen, Color.WHITE))).toBe(false);
+    expect(await upsideDown(page, squareOf(p.sfen, Color.BLACK))).toBe(true);
+    // 持ち駒を選ぶと、手前（後手）の駒台に色が付く
+    if (p.answer[1] === '*') {
+      const mine = page.locator('[data-testid="nm-board"] [data-testid="hand-white"] button.hand-tap', { hasText: DROP_NAME[p.answer[0]] });
+      await mine.click();
+      await expect(mine).toHaveAttribute('aria-pressed', 'true');
+      await mine.click();
+      await expect(mine).toHaveAttribute('aria-pressed', 'false');
+    }
+    await play(page, p.answer);
+    await expect(page.getByTestId('nm-result')).toHaveText('◯ 正解');
+    // 手順をたどって手番が変わっても回さない
+    for (const button of ['nm-first', 'nm-next-move', 'nm-next-move', 'nm-last']) {
+      await page.getByTestId(button).click();
+      await expect(wrap).toHaveAttribute('data-flipped', '1');
+    }
+  });
+}
+
+test('先手番の問題は先手が手前のまま', async ({ page }) => {
+  const index = PROBLEMS.findIndex((p) => !gote(p));
+  await openProblem(page, index);
+  await expect(page.locator('[data-testid="nm-board"] .board-wrap')).not.toHaveAttribute('data-flipped');
+  const topLeft = await corner(page, '[data-square="91"]');
+  const bottomRight = await corner(page, '[data-square="19"]');
+  expect(bottomRight.x).toBeGreaterThan(topLeft.x + 100);
+  expect(bottomRight.y).toBeGreaterThan(topLeft.y + 100);
+  expect((await corner(page, '[data-testid="hand-white"]')).y).toBeLessThan((await corner(page, '[data-testid="hand-black"]')).y);
+  expect(await upsideDown(page, squareOf(PROBLEMS[index].sfen, Color.WHITE))).toBe(true);
 });
 
 test('記録はバックアップに入り、読み込み直しても残る', async ({ page }) => {

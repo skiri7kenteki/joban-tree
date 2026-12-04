@@ -1,6 +1,7 @@
 // 将棋盤（SVG で描く。画像は盤の地・駒の面・駒台の地の素材 3 枚だけ）と持ち駒。
 // - 盤の向きは**常に先手が手前（下）**（持ち主の判断 2026-11-13。自分が後手でも盤はひっくり返さない）
-// - 後手の駒は 180 度回転させる
+//   例外：次の一手の後手番の問題だけ、flipped で後手を手前にする（持ち主の判断 2026-12-04）
+// - 向こう側の駒（ふつうは後手）は 180 度回転させる
 // - 最終手のマスを薄く塗る（動かした元のマスはもっと薄く）。タップで指すとき用に、選んだマスも塗る
 // - タップで指さない盤（閲覧画面）は、持ち駒の列を薄くして縦の幅を詰める
 // - 段階12-2：盤は木目の画像（board.css。src/assets/board/wood.webp）と金の縁。駒は明朝体、面に上から下への濃淡（1 つの定義を全部の駒で使う）、
@@ -88,19 +89,21 @@ interface BoardProps {
   onHand?: (side: Side, pieceType: PieceType) => void;
   /** 正解の演出：最終手の行き先のマスに金の光の輪を一瞬出す（段階12-4） */
   flash?: boolean;
+  /** 後手を手前（下）にする（次の一手の後手番の問題だけ） */
+  flipped?: boolean;
 }
 
-export function Board({ sfen, lastMove, selection, onSquare, onHand, flash }: BoardProps) {
+export function Board({ sfen, lastMove, selection, onSquare, onHand, flash, flipped = false }: BoardProps) {
   const position = Position.newBySFEN(sfen);
   if (!position) return <p class="muted">局面を表示できません</p>;
   // 持ち駒を選んでいるときは、手番の側の列だけ選択の色を付ける
   const turn: Side = position.color === Color.BLACK ? 'black' : 'white';
   const last = lastMove ? parseUSIMove(lastMove) : null;
 
-  // 画面上の列・行（左上が 0,0）と、筋・段の対応（先手が手前なので、左上が 9 一）
+  // 画面上の列・行（左上が 0,0）と、筋・段の対応（先手が手前なら左上が 9 一、後手が手前なら左上が 1 九）
   const toXY = (file: number, rank: number) => {
-    const col = 9 - file;
-    const row = rank - 1;
+    const col = flipped ? file - 1 : 9 - file;
+    const row = flipped ? 9 - rank : rank - 1;
     return { x: MARGIN_LEFT + col * CELL_W, y: MARGIN_TOP + row * CELL_H };
   };
 
@@ -125,7 +128,7 @@ export function Board({ sfen, lastMove, selection, onSquare, onHand, flash }: Bo
               cx={x + CELL_W / 2}
               cy={y + CELL_H / 2}
               type={piece.type}
-              upsideDown={piece.color === Color.WHITE}
+              upsideDown={(piece.color === Color.WHITE) !== flipped}
             />
           )}
         </g>,
@@ -146,13 +149,13 @@ export function Board({ sfen, lastMove, selection, onSquare, onHand, flash }: Bo
   // 筋（上）と段（右）の数字
   const labels = [];
   for (let i = 0; i < 9; i++) {
-    const file = 9 - i;
+    const file = flipped ? i + 1 : 9 - i;
     labels.push(
       <text key={`f${i}`} x={MARGIN_LEFT + i * CELL_W + CELL_W / 2} y={MARGIN_TOP - 6} class="board-coord">
         {file}
       </text>,
     );
-    const rank = i + 1;
+    const rank = flipped ? 9 - i : i + 1;
     labels.push(
       <text key={`r${i}`} x={MARGIN_LEFT + BOARD_W + MARGIN_RIGHT / 2} y={MARGIN_TOP + i * CELL_H + CELL_H / 2} class="board-coord" dominant-baseline="central">
         {RANK_KANJI[rank - 1]}
@@ -162,9 +165,11 @@ export function Board({ sfen, lastMove, selection, onSquare, onHand, flash }: Bo
 
   // 持ち駒の列は、どの盤も小さな札（段階7-1）。タップで打てる盤は、札のまわりも押せる（高さ 32px）
   const compact = !onHand;
+  // 上の列は向こう側、下の列は手前の側
+  const hand = (side: Side) => <HandRow position={position} side={side} selection={turn === side ? (selection ?? null) : null} onHand={onHand} compact={compact} />;
   return (
-    <div class="board-wrap">
-      <HandRow position={position} side="white" selection={turn === 'white' ? (selection ?? null) : null} onHand={onHand} compact={compact} />
+    <div class="board-wrap" data-flipped={flipped ? '1' : undefined}>
+      {hand(flipped ? 'black' : 'white')}
       <svg class="board" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} role="img" aria-label="将棋盤" data-testid="board" data-sfen={sfen}>
         <defs>
           {/* 駒の面の縦の濃淡（色は board.css。駒の面の画像が読めないときに見える） */}
@@ -196,7 +201,7 @@ export function Board({ sfen, lastMove, selection, onSquare, onHand, flash }: Bo
           />
         )}
       </svg>
-      <HandRow position={position} side="black" selection={turn === 'black' ? (selection ?? null) : null} onHand={onHand} compact={compact} />
+      {hand(flipped ? 'white' : 'black')}
     </div>
   );
 }

@@ -1,6 +1,8 @@
 # 進捗メモ
 
 ## 現在の状況
+**次の一手：後手番の問題は後手が手前（v0.63.1、2026-12-04。依頼は `docs/claude/next-move-flip.md`）。持ち主の確認待ち。main には入れていない**（ブランチ `claude/next-move-flip`）。テスト（手元 Windows、依頼で絞った分）：型チェック・ビルド合格、`rules.test.ts` 4 件、Playwright の `next-move`・`one-screen`・`phase2` 17 件、次の一手の撮影 3 件が合格。実機で未確認：後手番の問題をスマホでタップして答える
+
 **次の一手に本番の 100 問を入れた（v0.63.0、2026-12-04。依頼と判断は `docs/claude/next-move-100.md`、仕様は `.claude/rules/next-move.md`）。持ち主の指示（2026-12-04「main に入れて」、入れ方は Claude が行う）で main に入れて公開した**（merge commit `13bd3a7`。GitHub のテストと公開は成功、公開ページの設定のタブで v0.63.0 を確かめた。ブランチ `claude/project-thread-0k03xn`・PR #2。戻せる印のタグ `before-tsugi-itte`＝d1eee62 は GitHub に送った）
 - 入れかえは `node scripts/next-move-import.mjs <trial5 のフォルダ>`。判定.csv はまだ空（× が付いたら動かし直して version を上げる）
 - 一緒に直したもの：惜しい手を 2 つに・±30000 以上は「勝勢」「敗勢」・操作バーの文字を「正解 n／N手」に（360px で手数が切れた）・成績の長い戦型の名前は折り返す・持ち駒の枚数の色を少し濃く（`#6e5440`→`#6a503d`。色の差が 4.40 で基準に足りなかった）

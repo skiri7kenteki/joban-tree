@@ -3,6 +3,7 @@
 // - 解く前は種類・戦型・難易度を出さない。ヒントは無い。経過時間は小さく出すだけ（制限なし）
 // - 盤で 1 手指して答える。正解（answer か alt）・惜しい手（miss のどれか。まちがい）・ほかの手（まちがい）。操作バーの真ん中の［答えを見る］もまちがい
 // - 答えの画面（正解のときも同じ。すぐ次へは進まない）：本線か咎め方を ‹ › でたどる。正解の手と評価値・自分の手・札（種類・戦型・難易度）。解説の文章は出さない
+// - 盤は手番の側が手前（後手番の問題は後手が手前。答えの画面で手順をたどっても向きは変えない。持ち主の判断 2026-12-04）
 // - 1 回答えるごとに記録（src/app/nextMove.ts）。答えの画面の［この問題を外す］で出題しない（元に戻せる）
 // - 盤の画面の決まり（DESIGN.md「画面の決まり」の 3）：1 画面に収める。盤の大きさは稽古と同じ決め方（カードまでが見える大きさ）
 
@@ -246,7 +247,7 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
       <div class="tree-layout study-layout">
         <div class="board-col">
           <div ref={boardRef} {...boardFitProps(boardFit, 'tree-board')} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} data-testid="nm-board" data-problem={problem.id}>
-            <Board sfen={shownSfen} lastMove={shownLast} selection={answered ? null : input.selection} onSquare={input.onSquare} onHand={input.onHand} flash={flash} />
+            <Board sfen={shownSfen} lastMove={shownLast} selection={answered ? null : input.selection} onSquare={input.onSquare} onHand={input.onHand} flash={flash} flipped={turn === 'white'} />
             <PromotionBox input={input} />
           </div>
           {answered ? (

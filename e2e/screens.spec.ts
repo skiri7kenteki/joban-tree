@@ -356,9 +356,8 @@ for (const size of SIZES) {
       p = await open(0);
       await page.getByTestId('nm-giveup').click();
       await shot(page, size.name, 'nm-05-giveup');
-      // 極端に大きい評価値の問題：正解が勝勢・惜しい手が敗勢
-      const huge = NM.filter((q) => q.answerEval >= 30000 || q.miss!.some((m) => m.eval <= -30000));
-      for (const [n, q] of huge.entries()) {
+      /** その id の問題を開く（解いた問題を除いた中の番号を数える） */
+      const openById = async (target: string) => {
         const solvedIds = await page.evaluate(
           () =>
             new Promise<string[]>((resolve) => {
@@ -369,9 +368,14 @@ for (const size of SIZES) {
               };
             }),
         );
-        const unsolved = NM.filter((x) => !solvedIds.includes(x.id));
-        p = await open(unsolved.findIndex((x) => x.id === q.id));
-        expect(p.id).toBe(q.id);
+        const q = await open(NM.filter((x) => !solvedIds.includes(x.id)).findIndex((x) => x.id === target));
+        expect(q.id).toBe(target);
+        return q;
+      };
+      // 極端に大きい評価値の問題：正解が勝勢・惜しい手が敗勢
+      const huge = NM.filter((q) => q.answerEval >= 30000 || q.miss!.some((m) => m.eval <= -30000));
+      for (const [n, q] of huge.entries()) {
+        p = await openById(q.id);
         const lose = p.miss!.find((m) => m.eval <= -30000);
         await move(p, lose ? lose.move : p.answer);
         await shot(page, size.name, `nm-06-huge${n + 1}`);
@@ -380,6 +384,13 @@ for (const size of SIZES) {
       await shot(page, size.name, 'nm-07-tab');
       await page.goto('./#/next-move/stats');
       await shot(page, size.name, 'nm-08-stats');
+      // 後手番の問題（後手が手前）：解く前と、持ち駒の打てる正解の後
+      // 上の open(0) は先頭から順に 5 問を解くので、その先から選ぶ
+      const gote = NM.slice(5).find((q) => q.sfen.split(' ')[1] === 'w' && q.answer[1] === '*' && !huge.includes(q))!;
+      p = await openById(gote.id);
+      await shot(page, size.name, 'nm-09-gote-ask');
+      await move(p, p.answer);
+      await shot(page, size.name, 'nm-10-gote-answer');
     });
   });
 }
