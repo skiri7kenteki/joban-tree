@@ -28,8 +28,8 @@ export type NextMoveMode = 'play' | 'retry' | 'one';
 /** 答えの画面でたどる手順（手の比べのどの行を見ているか。'main'＝本線、数字＝惜しい手の何番目の咎め方） */
 type View = NonNullable<CompareRow['line']>;
 
-/** 盤の下の一覧の枠に取りたい高さ（px。盤をこの分だけ縮める。手の比べ 4 行とボタン）。解く前も答えの後も同じ */
-const CARD_NEED = 280;
+/** 盤の下の一覧の枠に残す高さ（px。v0.64.0 のカードの高さ。増やすと盤が小さくなるので増やさない＝持ち主の判断 2026-12-04）。解く前も答えの後も同じ */
+const CARD_NEED = 176;
 
 export function NextMovePlayScreen({ mode, problemId }: { mode: NextMoveMode; problemId?: string }) {
   const set = problemSet.value;

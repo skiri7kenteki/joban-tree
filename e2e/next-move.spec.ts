@@ -241,6 +241,22 @@ test.describe('低い画面（360×640）', () => {
   });
 });
 
+// 盤は小さくしない（持ち主の判断 2026-12-04）。下限は v0.64.0 の実測（382・322・246・221・422）から、字体の違いの分を引いた値
+test('盤の大きさは v0.64.0 より小さくしない', async ({ page }) => {
+  const floors = [
+    { width: 390, height: 844, min: 380 },
+    { width: 390, height: 750, min: 312 },
+    { width: 375, height: 667, min: 236 },
+    { width: 360, height: 640, min: 220 },
+    { width: 430, height: 932, min: 420 },
+  ];
+  await openProblem(page, 0);
+  for (const f of floors) {
+    await page.setViewportSize({ width: f.width, height: f.height });
+    await expect.poll(async () => (await page.locator('[data-testid="nm-board"] svg.board').boundingBox())!.width, { message: `${f.width}×${f.height}` }).toBeGreaterThanOrEqual(f.min);
+  }
+});
+
 test('ほかの手でまちがえると、いちばん下に押せない「あなた」の行。選んでいるのは正解の行で問題の局面', async ({ page }) => {
   await page.goto('./#/next-move/play');
   await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
