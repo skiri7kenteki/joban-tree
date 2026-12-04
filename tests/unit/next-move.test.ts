@@ -6,6 +6,8 @@ import { checkProblems, evalLabel, judgeMove, lineOf, problemIdOf, problemIssue,
 import { sfenKey } from '../../src/shogi/position';
 import {
   hiddenIds,
+  HISTORY_LIMIT,
+  historyOf,
   mergeNextMove,
   newAttemptId,
   nextMoveProblem,
@@ -188,6 +190,36 @@ describe('記録と成績', () => {
     expect(timeText(42_300)).toBe('42秒');
     expect(timeText(65_000)).toBe('1分05秒');
     expect(newAttemptId(1000, () => 0.5)).toMatch(/^a-rs-[0-9a-z]{6}$/);
+  });
+});
+
+describe('解いた履歴', () => {
+  it('問題ごとに 1 件、最後に解いた日時の新しい順。回数・正解の数・最後の答え', () => {
+    const rows = historyOf(problems, [
+      attempt(P(0).id, 1, false),
+      attempt(P(1).id, 2, true),
+      attempt(P(2).id, 3, true),
+      attempt(P(0).id, 4, true, { retry: true }),
+      attempt(P(2).id, 5, false, { retry: true }),
+    ]);
+    expect(rows.map((r) => r.problem.id)).toEqual([P(2).id, P(0).id, P(1).id]);
+    expect(rows.map((r) => [r.tries, r.okCount])).toEqual([[2, 1], [2, 1], [1, 1]]);
+    // 絞り込みは、最後に解いたときの答えで分ける
+    expect(rows.map((r) => r.last.ok)).toEqual([false, true, true]);
+  });
+
+  it('外した問題と、今の問題集に無い問題は出さない', () => {
+    const rows = historyOf(problems, [attempt(P(0).id, 1, true), attempt(P(1).id, 2, true), attempt('p-gone', 3, true), hide(P(1).id, 4, true)]);
+    expect(rows.map((r) => r.problem.id)).toEqual([P(0).id]);
+    expect(historyOf(problems, [])).toEqual([]);
+  });
+
+  it('直近 50問で切る（古い方を出さない）', () => {
+    const many: Problem[] = Array.from({ length: 60 }, (_, i) => ({ ...P(0), id: `x${i}` }));
+    const rows = historyOf(many, many.map((p, i) => attempt(p.id, i, true)));
+    expect(HISTORY_LIMIT).toBe(50);
+    expect(rows).toHaveLength(50);
+    expect([rows[0].problem.id, rows[49].problem.id]).toEqual(['x59', 'x10']);
   });
 });
 

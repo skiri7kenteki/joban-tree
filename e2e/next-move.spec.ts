@@ -34,6 +34,21 @@ async function currentProblem(page: Page): Promise<Problem> {
   return PROBLEMS.find((p) => p.id === id)!;
 }
 
+/** 保存場所の次の一手の記録を全部読む */
+async function storedRecords(page: Page) {
+  return page.evaluate(
+    () =>
+      new Promise<{ problemId: string; at: number; retry: boolean }[]>((resolve, reject) => {
+        const r = indexedDB.open('joban-tree');
+        r.onerror = () => reject(r.error);
+        r.onsuccess = () => {
+          const g = r.result.transaction('nextMove').objectStore('nextMove').getAll();
+          g.onsuccess = () => resolve(g.result);
+        };
+      }),
+  );
+}
+
 /** ページ全体がスクロールせず、盤と操作バーが画面の中 */
 async function fitsOneScreen(page: Page) {
   const r = await page.evaluate(() => {
@@ -247,6 +262,115 @@ test('先手番の問題は先手が手前のまま', async ({ page }) => {
   expect(await upsideDown(page, squareOf(PROBLEMS[index].sfen, Color.WHITE))).toBe(true);
 });
 
+test('解いた履歴：一覧の行を押すと同じ問題を解き直せて、回数が増える', async ({ page }) => {
+  await page.goto('./#/next-move');
+  await expect(page.getByTestId('nm-history')).toBeDisabled();
+  // 1 問解く（答えを見る＝まちがい）
+  await page.getByTestId('nm-start').click();
+  const p = await currentProblem(page);
+  await page.getByTestId('nm-giveup').click();
+  await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'answer');
+  await page.getByTestId('nm-back').click();
+
+  // 一覧に 1 行（問題の局面の小さな盤。50問以下なので下の注は出さない）
+  await page.getByTestId('nm-history').click();
+  await expect(page.getByTestId('tab-next-move')).toHaveAttribute('aria-current', 'page');
+  const row = page.getByTestId('nm-history-row');
+  await expect(row).toHaveCount(1);
+  await expect(row).toHaveAttribute('data-problem-id', p.id);
+  await expect(row.getByTestId('board')).toHaveAttribute('data-sfen', p.sfen);
+  await expect(row.getByTestId('nm-history-mark')).toHaveText('×');
+  await expect(row.getByTestId('nm-history-date')).toHaveText(/^\d{2}\/\d{2} \d{2}:\d{2}$/);
+  await expect(row.getByTestId('nm-history-count')).toHaveText('1回 解いて 0回 正解');
+  await expect(page.getByTestId('nm-history-note')).toHaveCount(0);
+  // 絞り込みは最後の答えで分ける
+  await page.getByTestId('nm-filter-ok').click();
+  await expect(page.getByTestId('nm-history-empty')).toHaveText('まだありません。');
+  await page.getByTestId('nm-filter-ng').click();
+  await expect(row).toHaveCount(1);
+
+  // 押すと同じ問題（解く前は種類・戦型を出さない）→ 正解 → 履歴に戻る
+  await row.click();
+  await expect(page.getByTestId('nm-title')).toContainText('履歴から');
+  await expect(page.getByTestId('nm-title')).toContainText('次の一手は？');
+  await expect(page.getByTestId('nm-board')).toHaveAttribute('data-problem', p.id);
+  await expect(page.getByTestId('nm-board').getByTestId('board')).toHaveAttribute('data-sfen', p.sfen);
+  await expect(page.getByTestId('nm-kind')).toHaveCount(0);
+  await play(page, p.answer);
+  await expect(page.getByTestId('nm-result')).toHaveText('◯ 正解');
+  await expect(page.getByTestId('nm-next')).toHaveText('履歴に戻る');
+  await page.getByTestId('nm-next').click();
+  await expect(row.getByTestId('nm-history-count')).toHaveText('2回 解いて 1回 正解');
+  await expect(row.getByTestId('nm-history-mark')).toHaveText('◯');
+  // 保存した答え：1 回目は初めて、履歴から解いた 2 回目は解き直し
+  expect((await storedRecords(page)).sort((a, b) => a.at - b.at).map((r) => r.retry)).toEqual([false, true]);
+
+  // 解き直しの答えとして数える（初めの正答率は変わらない。解き直しからは外れる）。戻るを押すとタブへ
+  await page.getByTestId('nm-history-back').click();
+  await expect(page.getByTestId('nm-summary-rate')).toHaveText('0%');
+  await expect(page.getByTestId('nm-summary-retry')).toHaveText('0問');
+
+  // 外した問題と、無い id は「この問題はありません」。外した直後の答えの画面はそのまま
+  await page.goto(`./#/next-move/problem/${p.id}`);
+  await page.getByTestId('nm-giveup').click();
+  await page.getByTestId('nm-hide').click();
+  await expect(page.getByTestId('nm-hide')).toHaveText('外しました（戻す）');
+  await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'answer');
+  await page.getByTestId('nm-next').click();
+  await expect(page.getByTestId('nm-history-empty')).toBeVisible();
+  for (const id of [p.id, 'p-nothing']) {
+    await page.goto(`./#/next-move/problem/${id}`);
+    await expect(page.getByTestId('nm-missing')).toContainText('この問題はありません。');
+    await page.getByTestId('nm-missing-back').click();
+    await expect(page.getByTestId('nm-history-empty')).toBeVisible();
+  }
+});
+
+test('解いた履歴：50問を超えたら直近だけを出し、後手番の小さな盤は後手が手前', async ({ page }) => {
+  await page.goto('./#/next-move');
+  await expect(page.getByTestId('nm-summary')).toBeVisible();
+  // 51 問を解いた記録を作る（古い順。いちばん新しいのは後手番の問題）
+  const newest = PROBLEMS.find(gote)!;
+  const older = PROBLEMS.filter((p) => p.id !== newest.id).slice(0, 50);
+  await page.evaluate(
+    (ids) =>
+      new Promise<void>((resolve) => {
+        const r = indexedDB.open('joban-tree');
+        r.onsuccess = () => {
+          const tx = r.result.transaction('nextMove', 'readwrite');
+          ids.forEach((problemId, i) => tx.objectStore('nextMove').put({ id: `a-seed-${i}`, problemId, at: Date.UTC(2026, 11, 1) + i * 60000, ok: true, ms: 1000, retry: false }));
+          tx.oncomplete = () => resolve();
+        };
+      }),
+    [...older.map((p) => p.id), newest.id],
+  );
+  await page.reload();
+  await page.getByTestId('nm-history').click();
+  const rows = page.getByTestId('nm-history-row');
+  await expect(rows).toHaveCount(50);
+  await expect(page.getByTestId('nm-history-note')).toHaveText('直近 50問を出しています。');
+  await expect(rows.first()).toHaveAttribute('data-problem-id', newest.id);
+  await expect(rows.first().locator('.board-wrap')).toHaveAttribute('data-flipped', '1');
+  // いちばん古い 1 問は出ない
+  await expect(page.locator(`[data-testid="nm-history-row"][data-problem-id="${older[0].id}"]`)).toHaveCount(0);
+  // 下の行の盤は、画面の近くに来てから描く
+  await expect(rows.last().getByTestId('board')).toHaveCount(0);
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect(rows.last().getByTestId('board')).toBeVisible();
+  // 解かずに戻ったときは、元のスクロールの位置のまま
+  const id = (await rows.last().getAttribute('data-problem-id'))!;
+  await rows.last().click();
+  await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
+  await page.getByTestId('nm-back').click();
+  await expect(rows.last()).toBeInViewport();
+  // 下の行を解いて戻ると、その問題がいちばん上で、画面に見えている
+  await rows.last().click();
+  await page.getByTestId('nm-giveup').click();
+  await page.getByTestId('nm-next').click();
+  await expect(rows.first()).toHaveAttribute('data-problem-id', id);
+  await expect(rows.first()).toBeInViewport();
+});
+
 test('記録はバックアップに入り、読み込み直しても残る', async ({ page }) => {
   await page.goto('./#/next-move');
   await page.getByTestId('nm-start').click();
@@ -306,6 +430,30 @@ for (const size of [
       // ［次の問題へ］が画面の中（押せる）
       const next = await page.getByTestId('nm-next').boundingBox();
       expect(next!.y + next!.height).toBeLessThanOrEqual(size.height);
+
+      // 解いた履歴：横にはみ出さず、1 行目が下のタブより上に見える。行は 48px 以上
+      await page.goto('./#/next-move/history');
+      const row = page.getByTestId('nm-history-row');
+      await expect(row).toHaveCount(1);
+      await expect(row.getByTestId('board')).toBeVisible();
+      expect(await page.evaluate(() => document.scrollingElement!.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      const rowBox = (await row.boundingBox())!;
+      const tabbar = (await page.getByTestId('tabbar').boundingBox())!;
+      expect(rowBox.height).toBeGreaterThanOrEqual(48);
+      expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(tabbar.y);
+      expect((await page.getByTestId('nm-filter-all').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      // 履歴から解く画面と答えの画面
+      await row.click();
+      await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
+      await page.waitForTimeout(300);
+      await fitsOneScreen(page);
+      if (p.miss) await play(page, p.miss[0].move);
+      else await page.getByTestId('nm-giveup').click();
+      await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'answer');
+      await page.waitForTimeout(300);
+      await fitsOneScreen(page);
+      const back = (await page.getByTestId('nm-next').boundingBox())!;
+      expect(back.y + back.height).toBeLessThanOrEqual(size.height);
     });
   });
 }

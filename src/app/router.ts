@@ -3,6 +3,7 @@
 //   #/practice   … 稽古のタブ（段階19。前の「復習」のタブ #/reviews もここへ）
 //   #/practice/play[/<研究手順の id>] … 稽古（今日の稽古を続けて／その 1 本）。#/practice/group/<定跡帳の key> … そのグループの稽古
 //   #/next-move  … 次の一手のタブ（v0.62.0）。#/next-move/play〔まだ解いていない問題を続けて〕・#/next-move/retry〔解き直しを続けて〕・#/next-move/stats〔成績〕
+//     #/next-move/history〔解いた履歴。v0.64.0〕・#/next-move/problem/<問題の id>〔その 1 問だけ解き直す〕
 //   #/games      … 実戦のタブ（実戦の一覧。段階18）
 //   #/game/<id>  … 実戦 1 局の照らし合わせの結果（段階18）
 //   #/book/<グループの key>[/<研究手順の id>/<手数>] … 定跡帳として見る（そのグループの研究手順をつないだツリー。段階9-2）。
@@ -26,7 +27,8 @@ export type Route =
   | { name: 'practice' }
   | { name: 'practice-play'; study?: string; group?: string }
   | { name: 'next-move' }
-  | { name: 'next-move-play'; mode: 'play' | 'retry' }
+  | { name: 'next-move-play'; mode: 'play' | 'retry' | 'one'; problemId?: string }
+  | { name: 'next-move-history' }
   | { name: 'next-move-stats' }
   | { name: 'games' }
   | { name: 'game'; id: string }
@@ -51,6 +53,9 @@ function parse(hash: string): Route {
   if (path === '/next-move/play') return { name: 'next-move-play', mode: 'play' };
   if (path === '/next-move/retry') return { name: 'next-move-play', mode: 'retry' };
   if (path === '/next-move/stats') return { name: 'next-move-stats' };
+  if (path === '/next-move/history') return { name: 'next-move-history' };
+  const one = /^\/next-move\/problem\/([^/]+)$/.exec(path);
+  if (one) return { name: 'next-move-play', mode: 'one', problemId: safeDecode(one[1]) };
   if (path === '/games') return { name: 'games' };
   const game = /^\/game\/([\w-]+)$/.exec(path);
   if (game) return { name: 'game', id: game[1] };
@@ -141,8 +146,8 @@ export const TAB_PATHS: Record<TabName, string> = { home: '/', practice: '/pract
 
 /** その画面がタブの画面なら、そのタブ（盤のある画面は null） */
 export function tabOf(r: Route): TabName | null {
-  // 次の一手は、タブと成績の画面に出す（解く画面には出さない）
-  if (r.name === 'next-move' || r.name === 'next-move-stats') return 'next-move';
+  // 次の一手は、タブ・成績・解いた履歴の画面に出す（解く画面には出さない）
+  if (r.name === 'next-move' || r.name === 'next-move-stats' || r.name === 'next-move-history') return 'next-move';
   return r.name === 'home' || r.name === 'practice' || r.name === 'games' || r.name === 'settings' ? r.name : null;
 }
 

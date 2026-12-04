@@ -1,4 +1,5 @@
-// 次の一手を解く画面（#/next-move/play〔まだ解いていない問題から無作為に続けて〕・#/next-move/retry〔解き直しを古い順に続けて〕）。v0.62.0。
+// 次の一手を解く画面（#/next-move/play〔まだ解いていない問題から無作為に続けて〕・#/next-move/retry〔解き直しを古い順に続けて〕・
+// #/next-move/problem/<問題の id>〔解いた履歴から、その 1 問だけ。v0.64.0〕）。v0.62.0〜。
 // 持ち主と決めたこと 2026-12-03：
 // - 解く前は種類・戦型・難易度を出さない。ヒントは無い。経過時間は小さく出すだけ（制限なし）
 // - 盤で 1 手指して答える。正解（answer か alt）・惜しい手（miss のどれか。まちがい）・ほかの手（まちがい）。操作バーの真ん中の［答えを見る］もまちがい
@@ -19,9 +20,10 @@ import { boardFitProps, bottomInFrame, measureFitFrame, useBoardFit } from './bo
 import { ensureNextMove, ensureProblems, nextMoveRecords, problemSet, saveAttempt, setHidden } from './nextMove';
 import { backTo, go } from './router';
 
-export type NextMoveMode = 'play' | 'retry';
+/** play＝まだ解いていない問題を続けて、retry＝解き直しを続けて、one＝解いた履歴から選んだ 1 問 */
+export type NextMoveMode = 'play' | 'retry' | 'one';
 
-export function NextMovePlayScreen({ mode }: { mode: NextMoveMode }) {
+export function NextMovePlayScreen({ mode, problemId }: { mode: NextMoveMode; problemId?: string }) {
   const set = problemSet.value;
   const records = nextMoveRecords.value;
   const [error, setError] = useState('');
@@ -41,6 +43,8 @@ export function NextMovePlayScreen({ mode }: { mode: NextMoveMode }) {
   /** 次の 1 問を選ぶ（今の記録から） */
   function pickNext(): Problem | null {
     const state = stateOf(problemSet.value?.problems ?? [], nextMoveRecords.value ?? []);
+    // 履歴から：id で 1 問に決める（問題集に無い・外してあるときは null）
+    if (mode === 'one') return state.active.find((q) => q.id === problemId) ?? null;
     const p = mode === 'retry' ? pickRetry(state, seen.current) : pickUnsolved(state, seen.current);
     if (p) seen.current.add(p.id);
     return p;
@@ -54,7 +58,7 @@ export function NextMovePlayScreen({ mode }: { mode: NextMoveMode }) {
 
   if (error) return <p class="status-ng">{error}</p>;
   if (!set || !records || current === undefined) return <p class="muted">読み込み中…</p>;
-  if (current === null) return <Finished mode={mode} />;
+  if (current === null) return mode === 'one' ? <Missing /> : <Finished mode={mode} />;
   return (
     <ProblemView
       key={`${count}:${current.id}`}
@@ -63,6 +67,10 @@ export function NextMovePlayScreen({ mode }: { mode: NextMoveMode }) {
       count={count}
       rest={mode === 'retry' ? stateOf(set.problems, records).retry.filter((p) => !seen.current.has(p.id)).length : null}
       onNext={() => {
+        if (mode === 'one') {
+          backToHistory();
+          return;
+        }
         setCurrent(pickNext());
         setCount(count + 1);
       }}
@@ -70,12 +78,20 @@ export function NextMovePlayScreen({ mode }: { mode: NextMoveMode }) {
   );
 }
 
-/** 見出し：‹ 次の一手、小さい文字で画面の種類、大きい明朝で名前 */
-function Header({ kicker, label, right }: { kicker: string; label: string; right?: ComponentChildren }) {
+const backToHistory = () => backTo('/next-move/history');
+
+/** 見出し：‹、小さい文字で画面の種類、大きい明朝で名前。‹ の戻り先は次の一手のタブ（履歴から解くときは解いた履歴） */
+function Header({ kicker, label, right, fromHistory }: { kicker: string; label: string; right?: ComponentChildren; fromHistory?: boolean }) {
   return (
     <div class="screen-header">
       {/* 「次の一手」は 4 文字で戻るボタンの幅に入らないので、iPad 横でも「‹」だけ（読み上げの名前には残す） */}
-      <button type="button" class="btn btn-ghost btn-back" aria-label="‹ 次の一手" data-testid="nm-back" onClick={() => backTo('/next-move')}>
+      <button
+        type="button"
+        class="btn btn-ghost btn-back"
+        aria-label={fromHistory ? '‹ 解いた履歴' : '‹ 次の一手'}
+        data-testid="nm-back"
+        onClick={fromHistory ? backToHistory : () => backTo('/next-move')}
+      >
         ‹
       </button>
       <h1 class="tree-title book-title" data-testid="nm-title">
@@ -96,6 +112,21 @@ function Finished({ mode }: { mode: NextMoveMode }) {
         <p>{mode === 'retry' ? '解き直す問題はありません。' : '全部の問題を解きました。'}</p>
         <button type="button" class="btn btn-primary btn-wide" data-testid="nm-finished-stats" onClick={() => go('/next-move/stats')}>
           成績を見る
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** 履歴から開いた問題が無いとき（問題集に無い・外してある） */
+function Missing() {
+  return (
+    <>
+      <Header kicker="次の一手" label="履歴から" fromHistory />
+      <div class="card nm-finished" data-testid="nm-missing">
+        <p>この問題はありません。</p>
+        <button type="button" class="btn btn-primary btn-wide" data-testid="nm-missing-back" onClick={backToHistory}>
+          履歴に戻る
         </button>
       </div>
     </>
@@ -162,7 +193,7 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
       setStep(0);
     }
     try {
-      await saveAttempt({ problemId: problem.id, at: Date.now(), ok: verdict === 'correct', ms, ...(move ? { move } : {}), retry: mode === 'retry' });
+      await saveAttempt({ problemId: problem.id, at: Date.now(), ok: verdict === 'correct', ms, ...(move ? { move } : {}), retry: mode !== 'play' });
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : String(e));
     }
@@ -217,11 +248,11 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
   });
 
   const ok = answered?.verdict === 'correct';
-  const kicker = mode === 'retry' ? `解き直し ${count}問目${rest !== null ? `（あと ${rest}問）` : ''}` : `次の一手 ${count}問目`;
+  const kicker = mode === 'one' ? '履歴から' : mode === 'retry' ? `解き直し ${count}問目${rest !== null ? `（あと ${rest}問）` : ''}` : `次の一手 ${count}問目`;
 
   return (
     <div class="board-screen">
-      <Header kicker={kicker} label={mode === 'retry' ? '解き直し' : '次の一手は？'} right={answered && <HideButton problemId={problem.id} />} />
+      <Header kicker={kicker} label={mode === 'retry' ? '解き直し' : '次の一手は？'} fromHistory={mode === 'one'} right={answered && <HideButton problemId={problem.id} />} />
 
       <div class="study-head">
         <p class="study-title study-title-line practice-head nm-head" data-testid="nm-head">
@@ -300,6 +331,7 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
                   setStep(0);
                 }}
                 saveError={saveError}
+                nextLabel={mode === 'one' ? '履歴に戻る' : '次の問題へ'}
                 onNext={onNext}
               />
             )}
@@ -318,6 +350,7 @@ function AnswerCard({
   showingMiss,
   onShowMain,
   saveError,
+  nextLabel,
   onNext,
 }: {
   problem: Problem;
@@ -326,6 +359,8 @@ function AnswerCard({
   showingMiss: boolean;
   onShowMain: () => void;
   saveError: string;
+  /** 主なボタンの文字（続けて解くときは次の問題へ、履歴からは履歴に戻る） */
+  nextLabel: string;
   onNext: () => void;
 }) {
   const ok = answered.verdict === 'correct';
@@ -368,7 +403,7 @@ function AnswerCard({
           </button>
         )}
         <button type="button" class="btn btn-primary" data-testid="nm-next" onClick={onNext}>
-          次の問題へ
+          {nextLabel}
         </button>
       </div>
     </>

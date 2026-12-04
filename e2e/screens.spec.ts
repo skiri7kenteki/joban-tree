@@ -391,6 +391,23 @@ for (const size of SIZES) {
       await shot(page, size.name, 'nm-09-gote-ask');
       await move(p, p.answer);
       await shot(page, size.name, 'nm-10-gote-answer');
+      // 解いた履歴（後手番の問題がいちばん上）と、履歴から解く画面
+      await page.goto('./#/next-move/history');
+      await expect(page.getByTestId('nm-history-row').first()).toHaveAttribute('data-problem-id', gote.id);
+      await shot(page, size.name, 'nm-11-history');
+      await page.getByTestId('nm-history-row').first().click();
+      await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
+      await shot(page, size.name, 'nm-12-history-ask');
+      await move(gote, gote.answer);
+      await shot(page, size.name, 'nm-13-history-answer');
+      // 持ち駒の種類がいちばん多い問題の行（小さな盤で持ち駒が切れないか）
+      const kinds = (q: Problem) => new Set(q.sfen.split(' ')[2].replace(/[0-9-]/g, '')).size;
+      const many = NM.reduce((a, b) => (kinds(b) > kinds(a) ? b : a));
+      await page.goto(`./#/next-move/problem/${many.id}`);
+      await page.getByTestId('nm-giveup').click();
+      await page.getByTestId('nm-next').click();
+      await expect(page.getByTestId('nm-history-row').first()).toHaveAttribute('data-problem-id', many.id);
+      await shot(page, size.name, 'nm-14-history-hands');
     });
   });
 }

@@ -20,6 +20,7 @@ import { GamesScreen } from './app/GamesScreen';
 import { GameScreen } from './app/GameScreen';
 import { NextMoveScreen, NextMoveStatsScreen } from './app/NextMoveScreen';
 import { NextMovePlayScreen } from './app/NextMovePlayScreen';
+import { NextMoveHistoryScreen } from './app/NextMoveHistoryScreen';
 import { SyncOverlay, syncing } from './app/syncing';
 
 function App() {
@@ -48,7 +49,8 @@ function App() {
           />
         )}
         {r.name === 'next-move' && <NextMoveScreen />}
-        {r.name === 'next-move-play' && <NextMovePlayScreen key={r.mode} mode={r.mode} />}
+        {r.name === 'next-move-play' && <NextMovePlayScreen key={`${r.mode}:${r.problemId ?? ''}`} mode={r.mode} problemId={r.problemId} />}
+        {r.name === 'next-move-history' && <NextMoveHistoryScreen />}
         {r.name === 'next-move-stats' && <NextMoveStatsScreen />}
         {r.name === 'games' && <GamesScreen />}
         {r.name === 'game' && <GameScreen key={r.id} id={r.id} />}

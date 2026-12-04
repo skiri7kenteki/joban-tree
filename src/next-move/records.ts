@@ -146,6 +146,36 @@ export function pickRetry(state: NextMoveState, skip: ReadonlySet<string>): Prob
   return state.retry.find((p) => !skip.has(p.id)) ?? null;
 }
 
+/** 解いた履歴に出す数（直近の問題だけ。持ち主の判断 2026-12-04） */
+export const HISTORY_LIMIT = 50;
+
+/** 解いた履歴の 1 行（問題ごとに 1 件） */
+export interface HistoryRow {
+  problem: Problem;
+  /** 最後に解いたときの記録 */
+  last: NextMoveAttempt;
+  /** 解いた回数 */
+  tries: number;
+  /** そのうち正解した回数 */
+  okCount: number;
+}
+
+/** 解いた履歴：最後に解いた日時の新しい順に limit 問まで。外した問題と、今の問題集に無い問題は出さない */
+export function historyOf(problems: readonly Problem[], records: readonly NextMoveRecord[], limit = HISTORY_LIMIT): HistoryRow[] {
+  const { active } = stateOf(problems, records);
+  const byProblem = new Map<string, NextMoveAttempt[]>();
+  for (const a of attemptsOf(records)) {
+    const list = byProblem.get(a.problemId);
+    if (list) list.push(a);
+    else byProblem.set(a.problemId, [a]);
+  }
+  const rows = active.flatMap((problem) => {
+    const list = byProblem.get(problem.id);
+    return list ? [{ problem, last: list[list.length - 1], tries: list.length, okCount: list.filter((a) => a.ok).length }] : [];
+  });
+  return rows.sort((a, b) => b.last.at - a.last.at).slice(0, limit);
+}
+
 /** 正答率の 1 行（種類別・戦型別・難易度別） */
 export interface RateRow {
   name: string;

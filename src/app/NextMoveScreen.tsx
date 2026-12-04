@@ -1,5 +1,5 @@
 // 次の一手のタブ（#/next-move）と成績の画面（#/next-move/stats）。v0.62.0、持ち主と決めたこと 2026-12-03。
-// - タブ：集計（解いた問題・正答率・解き直し）、［問題を解く］［まちがえた問題を解き直す］、最近 20問の ◯×、苦手な種類、成績へ
+// - タブ：集計（解いた問題・正答率・解き直し）、［問題を解く］［まちがえた問題を解き直す］［解いた履歴］、最近 20問の ◯×、苦手な種類、成績へ
 // - 成績：解いた数・正答率・平均の時間、解き直しで正解、種類別・戦型別・難易度別の正答率、外した問題
 // 計算は src/next-move/records.ts、問題と記録の読み込みは ./nextMove.ts
 
@@ -9,7 +9,7 @@ import { ensureNextMove, ensureProblems, nextMoveRecords, problemSet, setHidden 
 import { backTo, go } from './router';
 
 /** 問題と記録を読む（読み終えるまでは null） */
-function useNextMoveData() {
+export function useNextMoveData() {
   const [error, setError] = useState('');
   useEffect(() => {
     const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
@@ -70,6 +70,9 @@ export function NextMoveScreen() {
         </button>
         <button type="button" class="btn btn-wide" data-testid="nm-retry" disabled={stats.retryCount === 0} onClick={() => go('/next-move/retry')}>
           まちがえた問題を解き直す（{stats.retryCount}問）
+        </button>
+        <button type="button" class="btn btn-wide" data-testid="nm-history" disabled={stats.solved === 0} onClick={() => go('/next-move/history')}>
+          解いた履歴
         </button>
       </div>
 
