@@ -25,3 +25,19 @@
 `id` は局面から付け直す／`eval.sec60`→`answerEval`／`alternatives`（空なら入れない）→`alt`／`mainline`→`pv`（11 手まで）／
 `nearMisses`→`miss`（`pv` は惜しい手＋`refutation`、9 手まで）／`kind`：sute→捨て駒・sute-check→王手の捨て駒・chuai→中合い・atari→当たりに置く／
 `style`→`opening`／難易度は判定.csv か `difficulty` の 1・2・3→やさしい・ふつう・むずかしい／`last` は `work\候補.jsonl` の `lastMove`／`candidates`・`extra` は入れない
+
+## 段階 3（持ち主の指示 2026-12-04「main に入れて」「(a) で」＝Claude が入れる）
+
+### うまくいかなかったときの戻し方（持ち主が言ってから）
+戻せる印はタグ `before-tsugi-itte`（`d1eee62`、v0.61.1）。ただし **タグの中身へそのまま戻さない**：
+次の一手で端末の保存場所（IndexedDB）の版が 7 → 8 に上がったので、版 7 のアプリは更新済みの端末のデータを開けない。
+force push（履歴の書きかえ）もしない。
+
+1. `git switch main` → `git pull --rebase`
+2. `git revert -m 1 --no-commit <PR #2 を入れた merge commit>`（打ち消す変更を作る）
+3. `git checkout <同じ merge commit> -- src/storage/db.ts`（保存場所の版 8 は残す）
+4. `package.json` の version を上げる（例 0.63.1）→ 型チェックとテスト
+5. commit → `git pull --rebase=merges` → `git push origin main`（公開される）
+
+この手順は実際には試していない。戻すときは、版 8 のデータがある端末で開けることをテストで確かめてから push する。
+戻した版では次の一手の記録は画面に出ず、バックアップにも入らない（端末の中には残る）。
