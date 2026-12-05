@@ -354,7 +354,7 @@ for (const size of SIZES) {
 
       // まだ 1 問も解いていないタブ
       await page.goto('./#/next-move');
-      await expect(page.getByTestId('nm-recent-empty')).toBeVisible();
+      await expect(page.getByTestId('nm-summary')).toHaveText('まだ解いていません');
       await shot(page, size.name, 'nm-00-tab-empty');
       let p = await open(0);
       await shot(page, size.name, 'nm-01-ask');

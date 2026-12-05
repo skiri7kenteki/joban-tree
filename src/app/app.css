@@ -3146,32 +3146,117 @@ button.settings-row {
   font-size: var(--font-size-small);
 }
 
-.nm-buttons {
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-/* タブのいちばん上の「調子」：大きな正答率・差・●× の帯（カードにしない） */
-.nm-form {
+/* ---- タブ（v0.72.0。持ち主の画像をもとに組み直した 2026-12-05）：カードは影なし・縁の線だけ ---- */
+.nm-tab-card {
   margin-bottom: var(--space-3);
 }
 
-.nm-form p {
+.nm-tab-card p {
   margin: 0;
 }
 
-.nm-form-label,
-.nm-form-diff,
-.nm-band-note,
-.nm-trend-note {
+.nm-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* カードの見出し（最近の結果・今日の復習）：明朝。最近の結果は左に木の茶の短い線 */
+.nm-card-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--font-size-heading);
+  font-weight: 600;
+}
+
+.nm-card-head .nm-card-title {
+  padding-left: var(--space-2);
+  border-left: 3px solid var(--color-mark);
+  line-height: 1.2;
+}
+
+/* 次の問題のカード：左に駒の絵、右に小さい文字・見出し・主なボタン */
+.nm-next {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.nm-piece {
+  flex: none;
+  width: 84px;
+  height: 88px;
+}
+
+.nm-piece-edge,
+.nm-piece-q {
+  fill: none;
+  stroke: var(--color-mark-text);
+}
+
+.nm-piece-edge {
+  stroke-width: 14;
+}
+
+.nm-piece-q {
+  stroke-width: 24;
+}
+
+.nm-piece-dot {
+  fill: var(--color-mark-text);
+}
+
+.nm-next-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.nm-next-note {
+  min-height: 1.4em;
   font-size: var(--font-size-small);
 }
 
-.nm-form-main {
+.nm-next-title {
+  margin: var(--space-1) 0 var(--space-3);
+  font-family: var(--font-serif);
+  font-size: var(--font-size-title);
+  font-weight: 600;
+}
+
+.nm-start {
+  width: 100%;
+  min-height: 48px;
+  gap: var(--space-3);
+}
+
+/* 数字のカード：左に全体の正答率、縦の線、右に今日解いた数 */
+.nm-numbers {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
+}
+
+.nm-number {
+  flex: 1;
+  min-width: 0;
+}
+
+.nm-number + .nm-number {
+  margin-left: var(--space-4);
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--color-border);
+}
+
+.nm-number-label,
+.nm-number-note {
+  font-size: var(--font-size-small);
+}
+
+.nm-rate-bar {
+  height: 8px;
+  margin-top: var(--space-2);
+}
+
+.nm-rate-bar .nm-rate-fill {
+  background: var(--color-mark);
 }
 
 /* 大きな数字（正答率・解いた数） */
@@ -3189,40 +3274,80 @@ button.settings-row {
   font-weight: 400;
 }
 
-.nm-form-diff {
+/* 最近の結果：8 問ずつの 1 枚を横にめくる（scroll-snap）。下に通し番号、その下にページの点 */
+.nm-pages {
   display: flex;
-  align-items: baseline;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.nm-pages::-webkit-scrollbar {
+  display: none;
+}
+
+.nm-page {
+  flex: 0 0 100%;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  scroll-snap-align: start;
+}
+
+.nm-result-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-tag);
+  color: var(--color-text-muted);
+}
+
+.nm-result-cell .result-mark {
+  width: 22px;
+  height: 22px;
+}
+
+.nm-dots {
+  display: flex;
+  justify-content: center;
   gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
-.nm-form-diff strong {
-  font-size: var(--font-size-number);
+.nm-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-track);
 }
 
-.nm-form-diff .up {
-  color: var(--color-ok);
+.nm-dots span.on {
+  background: var(--color-mark);
 }
 
-.nm-form-diff .down {
-  color: var(--color-danger);
-}
-
-/* 最近 20 問の帯：●× を 1 行（左が古い。正解＝木の茶の ●、まちがい＝朱の ×）。5 問ごとに少し間をあける。
-   1 つの枠は画面の幅に合わせて 14px まで縮む（360px の画面で約 11px） */
-.nm-band {
+/* 今日の復習のカード：時計の絵・見出しと次の予定・右に普通のボタン */
+.nm-review-card {
   display: flex;
-  gap: 4px;
-  margin: var(--space-2) 0;
+  align-items: center;
+  gap: var(--space-3);
 }
 
-.nm-band-cell {
-  flex: 1 1 0;
-  max-width: 14px;
-  aspect-ratio: 1;
+.nm-clock {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: var(--color-mark);
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 
-.nm-band-cell:nth-child(5n + 1):not(:first-child) {
-  margin-left: 5px;
+.nm-review-body {
+  flex: 1;
+  min-width: 0;
 }
 
 /* 正誤の印（src/components/ResultMark.tsx。字体の ●× は端末で形が変わるので描く） */
@@ -3309,6 +3434,7 @@ button.settings-row {
 
 .nm-trend-note {
   margin: 0;
+  font-size: var(--font-size-small);
 }
 
 /* 文字のリンク（見に行くだけの操作：成績・解いた履歴・定跡帳で見る） */
@@ -3398,13 +3524,6 @@ button.settings-row {
 
 .nm-finished .btn + .btn {
   margin-top: var(--space-2);
-}
-
-/* タブの主なボタンが［先に復習する］のときの、下の小さな文字 */
-.nm-next-due {
-  margin: 0;
-  text-align: center;
-  font-size: var(--font-size-small);
 }
 
 /* 解く画面の上の行：手番（答えの後は正誤）、右に小さく経過時間 */
