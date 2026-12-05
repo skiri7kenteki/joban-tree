@@ -1,52 +1,62 @@
-// 次の一手のタブと成績の図（v0.69.0。持ち主の判断 2026-12-05）：最近の正答率と ●× の帯、進み具合の棒、正答率の移り変わりの折れ線。
+// 次の一手のタブと成績の図（v0.69.0〜。持ち主の判断 2026-12-05）：駒の絵、最近の結果（めくれる ●×）、進み具合の棒、正答率の移り変わりの折れ線。
 // 棒と帯は HTML と CSS、折れ線は手書きの SVG（ライブラリは足さない）。数えるのは src/next-move/records.ts の statsOf
 
 import { ResultMark } from '../components/ResultMark';
-import { percent, RECENT, TREND_SIZE, type NextMoveStats, type TrendPoint } from '../next-move/records';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { percent, RESULT_PAGE, TREND_SIZE, type TrendPoint } from '../next-move/records';
 
-/** 差の文字（「＋15」「−10」「±0」） */
-const diffText = (n: number) => (n > 0 ? `＋${n}` : n < 0 ? `−${-n}` : '±0');
-
-/** タブのいちばん上の「調子」：最近 20 問の正答率（初めての答え）・その前の 20 問との差・●× の帯 */
-export function Condition({ stats }: { stats: NextMoveStats }) {
-  const { recent, recentRate, recentDiff } = stats;
-  if (recentRate === null) {
-    return (
-      <section class="nm-form" data-testid="nm-summary">
-        <p class="muted" data-testid="nm-recent-empty">
-          まだ解いていません
-        </p>
-      </section>
-    );
-  }
-  const ok = recent.filter(Boolean).length;
+/** 次の問題のカードの、線だけの駒に「?」（持ち主の画像の形を測って描いた。2026-12-05） */
+export function QuestionPiece() {
   return (
-    <section class="nm-form" data-testid="nm-summary">
-      {/* 20 問に足りないうちは、数えた数を見出しに出す */}
-      <p class="muted nm-form-label">最近{recent.length}問の正答率</p>
-      <div class="nm-form-main">
-        <span class="nm-big nm-form-rate num" data-testid="nm-summary-rate">
-          {recentRate}
-          <small>%</small>
-        </span>
-        {recentDiff !== null && (
-          <span class="nm-form-diff" data-testid="nm-diff">
-            <strong class={recentDiff > 0 ? 'num up' : recentDiff < 0 ? 'num down' : 'num muted'}>{diffText(recentDiff)}</strong>
-            <span class="muted">その前の{RECENT}問より</span>
-          </span>
-        )}
-      </div>
-      <div class="nm-band" data-testid="nm-recent" role="img" aria-label={`左が古い順に ${recent.map((r) => (r ? '◯' : '×')).join('')}`}>
-        {recent.map((r, i) => (
-          <span key={i} class={r ? 'nm-band-cell ok' : 'nm-band-cell ng'} data-testid="nm-recent-chip" data-ok={r ? '1' : '0'}>
-            <ResultMark ok={r} />
-          </span>
+    <svg class="nm-piece" viewBox="40 30 500 520" aria-hidden="true">
+      <path class="nm-piece-edge" d="M294 52L446 140L508 532H78L142 140Z" />
+      <path class="nm-piece-q" d="M242 266V262A49.5 44 0 0 1 341 262C341 282 333 294 316 305C300 316 289 324 289 342V367" />
+      <circle class="nm-piece-dot" cx="291" cy="409" r="16.5" />
+    </svg>
+  );
+}
+
+/**
+ * 最近の結果：初めての答えを 8 問ずつの 1 枚にして、横にめくる（最大 5 枚。開いたときは最新の 1 枚）。
+ * 下に解いた順の通し番号、その下にページの点。めくるのはブラウザの横スクロール（scroll-snap）で、仕組みは足さない
+ */
+export function RecentResults({ results, from }: { results: readonly boolean[]; from: number }) {
+  const pages: { start: number; marks: readonly boolean[] }[] = [];
+  for (let i = 0; i < results.length; i += RESULT_PAGE) pages.push({ start: from + i, marks: results.slice(i, i + RESULT_PAGE) });
+  const [page, setPage] = useState(pages.length - 1);
+  const scroller = useRef<HTMLDivElement>(null);
+  // 開いたときは最新の 1 枚（いちばん右）を見せる
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+    setPage(pages.length - 1);
+  }, [pages.length]);
+  const onScroll = () => {
+    const el = scroller.current;
+    if (el && el.clientWidth > 0) setPage(Math.round(el.scrollLeft / el.clientWidth));
+  };
+  return (
+    <>
+      <div class="nm-pages" ref={scroller} onScroll={onScroll} data-testid="nm-recent">
+        {pages.map((p) => (
+          <div key={p.start} class="nm-page" data-testid="nm-recent-page">
+            {p.marks.map((ok, i) => (
+              <div key={i} class="nm-result-cell" data-testid="nm-recent-chip" data-ok={ok ? '1' : '0'} aria-label={`${p.start + i}問目 ${ok ? '正解' : 'まちがい'}`}>
+                <ResultMark ok={ok} />
+                <span class="num">{p.start + i}</span>
+              </div>
+            ))}
+          </div>
         ))}
       </div>
-      <p class="muted num nm-band-note" data-testid="nm-band-note">
-        {ok}／{recent.length} 正解
-      </p>
-    </section>
+      {pages.length > 1 && (
+        <div class="nm-dots" aria-hidden="true" data-testid="nm-recent-dots">
+          {pages.map((p, i) => (
+            <span key={p.start} class={i === page ? 'on' : undefined} />
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 

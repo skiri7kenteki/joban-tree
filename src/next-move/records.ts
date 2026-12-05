@@ -247,12 +247,12 @@ export interface NextMoveStats {
   nextDue: number | null;
   /** まだ解いていない数 */
   unsolvedCount: number;
-  /** 最近 20 問の、初めての答え（古い順。左から右へ新しく） */
-  recent: boolean[];
-  /** その正答率（まだ解いていなければ null） */
-  recentRate: number | null;
-  /** その前の 20 問の正答率との差（初めて解いた問題が 40 問に足りなければ null） */
-  recentDiff: number | null;
+  /** タブの「最近の結果」：最近の初めての答え（古い順。RESULT_PAGE 問ずつの区切りにそろえて、最大 RESULT_PAGES 枚分） */
+  results: boolean[];
+  /** results の 1 つ目が、初めて解いた順で何問目か（1 から） */
+  resultsFrom: number;
+  /** 今日答えた数（初めての答えと復習を合わせる。外した問題は数えない） */
+  todayCount: number;
   /** 正答率の移り変わり */
   trend: TrendPoint[];
   byKind: RateRow[];
@@ -264,7 +264,9 @@ export interface NextMoveStats {
 /** 難易度の並び（ほかの名前は後ろに） */
 const LEVEL_ORDER = ['やさしい', 'ふつう', 'むずかしい'];
 
-export const RECENT = 20;
+/** タブの「最近の結果」の 1 枚の問題数と枚数（持ち主の判断 2026-12-05：画像どおり 8 問とページの点） */
+export const RESULT_PAGE = 8;
+export const RESULT_PAGES = 5;
 /** 正答率の移り変わりのまとまりの問題数 */
 export const TREND_SIZE = 20;
 
@@ -312,9 +314,10 @@ export function statsOf(problems: readonly Problem[], records: readonly NextMove
   const answers = firsts.map((a) => a.ok);
   const ok = okCount(answers);
   const rateOf = (list: readonly boolean[]) => (list.length > 0 ? percent(okCount(list), list.length) : null);
-  const recent = answers.slice(-RECENT);
-  const recentRate = rateOf(recent);
-  const before = answers.slice(-RECENT * 2, -RECENT);
+  // 最近の結果：最新の 1 枚は途中でもよい。番号が 1〜8・9〜16… の区切りにそろうように、古い方の端を決める
+  const resultsFrom = answers.length === 0 ? 1 : Math.max(0, (Math.ceil(answers.length / RESULT_PAGE) - RESULT_PAGES) * RESULT_PAGE) + 1;
+  const today = dayStart(now);
+  const todayCount = attemptsOf(records).filter((a) => a.at >= today && activeIds.has(a.problemId)).length;
   const tagged = (key: (p: Problem) => string | undefined) =>
     firsts.flatMap((a) => {
       const name = key(activeIds.get(a.problemId)!);
@@ -329,9 +332,9 @@ export function statsOf(problems: readonly Problem[], records: readonly NextMove
     laterCount: state.later.length,
     nextDue: state.nextDue,
     unsolvedCount: state.unsolved.length,
-    recent,
-    recentRate,
-    recentDiff: before.length === RECENT ? recentRate! - rateOf(before)! : null,
+    results: answers.slice(resultsFrom - 1),
+    resultsFrom,
+    todayCount,
     trend: trendOf(answers),
     byKind: rows(tagged((p) => p.kind)),
     byOpening: rows(tagged((p) => p.opening)),

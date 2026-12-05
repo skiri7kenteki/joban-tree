@@ -253,9 +253,8 @@ describe('記録と成績', () => {
     expect(st.solved).toBe(2);
     expect(st.total).toBe(problems.length - 1);
     expect(st.rate).toBe(50);
-    expect(st.recent).toEqual([false, true]);
-    expect(st.recentRate).toBe(50);
-    expect(st.recentDiff).toBeNull();
+    expect(st.results).toEqual([false, true]);
+    expect(st.resultsFrom).toBe(1);
     expect(st.byKind.reduce((n, r) => n + r.total, 0)).toBe(2);
   });
 
@@ -263,7 +262,7 @@ describe('記録と成績', () => {
     const st = statsOf(problems, [attempt('p-gone', 1, true)]);
     expect(st.solved).toBe(0);
     expect(st.rate).toBeNull();
-    expect(st.recent).toEqual([]);
+    expect(st.results).toEqual([]);
   });
 
   it('難易度別は難易度のある問題だけ、やさしい→ふつう→むずかしいの順', () => {
@@ -279,16 +278,33 @@ describe('記録と成績', () => {
     return { list, recs: list.map((p, i) => attempt(p.id, i, ok(i))) };
   };
 
-  it('最近 20問の正答率は初めての答えだけ。その前の 20問との差は 40問から', () => {
-    // 前の 20 問は 10 正解（50%）、新しい 20 問は 13 正解（65%）。復習の答えは入れない
-    const { list, recs } = solvedInOrder(40, (i) => (i < 20 ? i % 2 === 0 : i < 33));
+  it('最近の結果は初めての答えだけ。8問ずつの区切りにそろえて 5枚（40問）まで', () => {
+    // 43 問：区切りは 1〜8・9〜16…。最新の 41〜43 は途中の 1 枚で、古い方は 9 問目から
+    const { list, recs } = solvedInOrder(43, (i) => i % 3 !== 0);
     const reviews = list.map((p, i) => attempt(p.id, 100 + i, false, { retry: true }));
     const st = statsOf(list, [...recs, ...reviews]);
-    expect(st.recent).toHaveLength(20);
-    expect([st.recentRate, st.recentDiff]).toEqual([65, 15]);
-    expect(statsOf(list, recs.slice(1)).recentDiff).toBeNull();
-    const few = statsOf(list, recs.slice(0, 8));
-    expect([few.recent.length, few.recentRate, few.recentDiff]).toEqual([8, 50, null]);
+    expect(st.resultsFrom).toBe(9);
+    expect(st.results).toHaveLength(35);
+    expect(st.results[0]).toBe(8 % 3 !== 0);
+    // 40 問ちょうどなら 1 問目から 40 問
+    const full = statsOf(list, recs.slice(0, 40));
+    expect([full.resultsFrom, full.results.length]).toEqual([1, 40]);
+    // 41 問なら 9 問目から（最新の 1 枚は 41 問目だけ）
+    const over = statsOf(list, recs.slice(0, 41));
+    expect([over.resultsFrom, over.results.length]).toEqual([9, 33]);
+  });
+
+  it('今日解いた数は、今日の初めての答えと復習を合わせる。外した問題は数えない', () => {
+    const day = (d: number, h = 12) => new Date(2026, 11, d, h).getTime();
+    const recs: NextMoveRecord[] = [
+      attempt(P(0).id, day(4, 22), true),
+      attempt(P(1).id, day(5, 1), false),
+      attempt(P(0).id, day(5, 9), true, { retry: true }),
+      attempt(P(2).id, day(5, 10), true),
+      hide(P(2).id, day(5, 11), true),
+    ];
+    expect(statsOf(problems, recs, day(5, 20)).todayCount).toBe(2);
+    expect(statsOf(problems, recs, day(6, 8)).todayCount).toBe(0);
   });
 
   it('正答率の移り変わりは、初めての答えを解いた順に 20問ずつ（最後は途中）', () => {

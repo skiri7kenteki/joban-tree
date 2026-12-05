@@ -1,5 +1,6 @@
 // 次の一手のタブ（#/next-move）と成績の画面（#/next-move/stats）。v0.62.0、持ち主と決めたこと 2026-12-03。
-// - タブ（v0.69.1）：調子（最近 20 問の正答率と差・●× の帯）、主なボタン（問題を解く→復習する→先に復習する）と［復習］［履歴］、正答率の移り変わり、成績へ
+// - タブ（v0.72.0。持ち主の画像をもとに組み直した 2026-12-05）：見出しの右に「履歴 ›」、次の問題のカード（駒の絵と主なボタン）、
+//   数字のカード（全体の正答率・今日解いた数）、最近の結果のカード（8 問ずつめくれる ●×・成績へ）、今日の復習のカード
 // - 成績：解いた数と進み具合の棒、正答率、20 問ごとの移り変わり、種類別・戦型別・難易度別の正答率、外した問題
 // 計算は src/next-move/records.ts、問題と記録の読み込みは ./nextMove.ts
 
@@ -7,7 +8,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { percent, stateOf, statsOf, type NextMoveStats, type RateRow, type TrendPoint } from '../next-move/records';
 import { ensureNextMove, ensureProblems, nextMoveRecords, problemSet, setHidden } from './nextMove';
 import { gameDate } from './GamesScreen';
-import { Condition, ProgressBar, TrendChart } from './NextMoveCharts';
+import { ProgressBar, QuestionPiece, RecentResults, TrendChart } from './NextMoveCharts';
 import { backTo, go } from './router';
 
 /** 問題と記録を読む（読み終えるまでは null） */
@@ -40,15 +41,34 @@ export function NextMoveScreen() {
           </span>
         )}
         <span class="spacer" />
+        {/* 見に行くだけの操作は文字のリンク。1 問も解いていなければ出さない */}
+        {stats.solved > 0 && (
+          <button type="button" class="text-link" data-testid="nm-history" onClick={() => go('/next-move/history')}>
+            履歴 ›
+          </button>
+        )}
       </div>
 
-      <Condition stats={stats} />
-      <Buttons stats={stats} />
-
-      {stats.solved > 0 && <TrendSection points={stats.trend} />}
-      <button type="button" class="text-link" data-testid="nm-stats-link" onClick={() => go('/next-move/stats')}>
-        成績をくわしく見る ›
-      </button>
+      <NextCard stats={stats} />
+      {stats.solved === 0 ? (
+        <p class="muted" data-testid="nm-summary">
+          まだ解いていません
+        </p>
+      ) : (
+        <>
+          <NumbersCard stats={stats} />
+          <section class="card nm-tab-card" data-testid="nm-results">
+            <div class="nm-card-head">
+              <h2 class="nm-card-title">最近の結果</h2>
+              <button type="button" class="text-link" data-testid="nm-stats-link" onClick={() => go('/next-move/stats')}>
+                成績 ›
+              </button>
+            </div>
+            <RecentResults results={stats.results} from={stats.resultsFrom} />
+          </section>
+          {stats.unsolvedCount > 0 && <ReviewCard stats={stats} />}
+        </>
+      )}
       {set.skipped > 0 && <p class="muted">形のおかしい問題が {set.skipped}問 あったので、出していません。</p>}
     </>
   );
@@ -65,41 +85,92 @@ function useRecountOnReturn() {
 }
 
 /**
- * タブのボタン。主なボタンは、まだの問題があれば［問題を解く］、無ければ［復習する］、今日の復習も無ければ［先に復習する］。
- * その下に［復習 n］と「解いた履歴」のリンク（主なボタンが復習のときはリンクだけ。1 問も解いていなければ主なボタンだけ）
+ * 次の問題のカード：左に駒の絵、右に小さい文字・「次の問題」・主なボタン。
+ * 主なボタンは、まだの問題があれば［問題を解く］、無ければ［復習する］、今日の復習も無ければ［先に復習する］（出せる問題が無ければ押せない）
  */
-function Buttons({ stats }: { stats: NextMoveStats }) {
-  const { unsolvedCount, reviewCount, laterCount, nextDue, solved } = stats;
+function NextCard({ stats }: { stats: NextMoveStats }) {
+  const { unsolvedCount, reviewCount, laterCount, nextDue } = stats;
   const main =
     unsolvedCount > 0
-      ? { label: `問題を解く（まだ ${unsolvedCount}問）`, path: '/next-move/play' }
+      ? { label: '問題を解く', note: `まだの問題 ${unsolvedCount}問`, path: '/next-move/play' }
       : reviewCount > 0
-        ? { label: `復習する（${reviewCount}問）`, path: '/next-move/review' }
+        ? { label: '復習する', note: `今日の復習 ${reviewCount}問`, path: '/next-move/review' }
         : laterCount > 0
-          ? { label: '先に復習する', path: '/next-move/ahead' }
+          ? { label: '先に復習する', note: nextDue !== null ? `次の予定は ${gameDate(nextDue)}` : '', path: '/next-move/ahead' }
           : null;
   return (
-    <div class="btn-row nm-buttons">
-      <button type="button" class="btn btn-primary btn-wide" data-testid="nm-start" disabled={!main} onClick={() => main && go(main.path)}>
-        {main ? main.label : '出せる問題がありません'}
-      </button>
-      {main?.path === '/next-move/ahead' && nextDue !== null && (
-        <p class="muted num nm-next-due" data-testid="nm-next-due">
-          次の予定は {gameDate(nextDue)}
+    <section class="card nm-tab-card nm-next" data-testid="nm-next-card">
+      <QuestionPiece />
+      <div class="nm-next-body">
+        <p class="muted num nm-next-note" data-testid={main?.path === '/next-move/ahead' ? 'nm-next-due' : 'nm-unsolved'}>
+          {main ? main.note : ''}
         </p>
-      )}
-      {solved > 0 && unsolvedCount > 0 && (
-        <button type="button" class="btn btn-wide" data-testid="nm-review" disabled={reviewCount === 0} onClick={() => go('/next-move/review')}>
-          復習 {reviewCount}
+        <h2 class="nm-next-title">次の問題</h2>
+        <button type="button" class="btn btn-primary nm-start" data-testid="nm-start" disabled={!main} onClick={() => main && go(main.path)}>
+          {main ? main.label : '出せる問題がありません'}
+          {main && <span aria-hidden="true">›</span>}
         </button>
-      )}
-      {/* 見に行くだけの操作は文字のリンク（デザインの見直し 2） */}
-      {solved > 0 && (
-        <button type="button" class="text-link" data-testid="nm-history" onClick={() => go('/next-move/history')}>
-          解いた履歴 ›
-        </button>
-      )}
-    </div>
+      </div>
+    </section>
+  );
+}
+
+/** 数字のカード：左に全体の正答率（初めての答え）と棒、右に今日解いた数（集計の数字。持ち主の判断 2026-12-05） */
+function NumbersCard({ stats }: { stats: NextMoveStats }) {
+  return (
+    <section class="card nm-tab-card nm-numbers" data-testid="nm-summary">
+      <div class="nm-number">
+        <p class="muted nm-number-label">全体の正答率</p>
+        <p class="nm-big num" data-testid="nm-summary-rate">
+          {stats.rate}
+          <small>%</small>
+        </p>
+        <p class="muted num nm-number-note" data-testid="nm-summary-count">
+          {stats.ok}／{stats.solved}問 正解
+        </p>
+        <div class="nm-progress-bar nm-rate-bar" role="img" aria-label={`正答率 ${stats.rate}%`}>
+          <span class="nm-rate-fill" style={{ width: `${stats.rate ?? 0}%` }} />
+        </div>
+      </div>
+      <div class="nm-number">
+        <p class="muted nm-number-label">今日 解いた数</p>
+        <p class="nm-big num" data-testid="nm-today">
+          {stats.todayCount}
+          <small>問</small>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** 復習のカード（まだの問題があるときだけ。無ければ主なボタンが復習になる）：今日の復習の数、無ければ［先に復習］と次の予定日 */
+function ReviewCard({ stats }: { stats: NextMoveStats }) {
+  const { reviewCount, laterCount, nextDue } = stats;
+  const ahead = reviewCount === 0 && laterCount > 0;
+  return (
+    <section class="card nm-tab-card nm-review-card">
+      <svg class="nm-clock" viewBox="0 0 34 34" aria-hidden="true">
+        <circle cx="17" cy="17" r="14" />
+        <path d="M17 9v8l6 3" />
+      </svg>
+      <div class="nm-review-body">
+        <h2 class="nm-card-title">今日の復習</h2>
+        {ahead && nextDue !== null && (
+          <p class="muted num nm-number-note" data-testid="nm-review-next">
+            次の予定は {gameDate(nextDue)}
+          </p>
+        )}
+      </div>
+      <button
+        type="button"
+        class="btn num"
+        data-testid="nm-review"
+        disabled={reviewCount === 0 && !ahead}
+        onClick={() => go(ahead ? '/next-move/ahead' : '/next-move/review')}
+      >
+        {ahead ? '先に復習 ›' : `${reviewCount}問 ›`}
+      </button>
+    </section>
   );
 }
 
@@ -171,7 +242,7 @@ export function NextMoveStatsScreen() {
   );
 }
 
-/** 正答率の移り変わり（見出しと折れ線）。タブと成績で同じもの */
+/** 正答率の移り変わり（見出しと折れ線）。成績の画面だけ（タブからは外した 2026-12-05） */
 function TrendSection({ points }: { points: readonly TrendPoint[] }) {
   return (
     <>
