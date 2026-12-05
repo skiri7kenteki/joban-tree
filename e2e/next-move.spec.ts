@@ -247,16 +247,17 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 翌日�
   await expect(page.getByTestId('nm-diff')).toHaveCount(0);
   await expect(page.getByTestId('nm-by-kind')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '正答率の移り変わり' })).toBeVisible();
-  if (solved <= 20) await expect(page.getByTestId('nm-trend-empty')).toHaveText('20問解くと出ます。');
+  if (solved <= 20) await expect(page.getByTestId('nm-trend-empty')).toContainText(`あと ${21 - solved}問で出ます`);
   for (const text of ['解いた問題', '今日の復習', '苦手な種類']) await expect(page.locator('body')).not.toContainText(text);
   // まちがえた日には、復習に出ない
   await expect(page.getByTestId('nm-review')).toHaveText('復習 0');
   await expect(page.getByTestId('nm-review')).toBeDisabled();
-  // ［復習］［履歴］は横に 1 行、44px 以上
+  // ［復習］の下に「解いた履歴 ›」のリンク。どちらも 44px 以上
   const review = (await page.getByTestId('nm-review').boundingBox())!;
   const history = (await page.getByTestId('nm-history').boundingBox())!;
-  expect(Math.abs(review.y - history.y)).toBeLessThanOrEqual(1);
+  expect(history.y).toBeGreaterThanOrEqual(review.y + review.height);
   expect(review.height).toBeGreaterThanOrEqual(44);
+  expect(history.height).toBeGreaterThanOrEqual(44);
 
   // 翌日：まちがえた問題が今日の復習に入る。全部正解する → 終わり
   await ageRecords(page, 1);
@@ -285,8 +286,15 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 翌日�
   await expect(page.getByTestId('nm-stats-rate')).toHaveText(`${Math.round(100 / solved)}%`);
   await expect(page.getByTestId('nm-stats-summary')).toContainText('初めての答え');
   for (const text of ['平均の時間', '復習で正解']) await expect(page.locator('body')).not.toContainText(text);
-  if (solved <= 20) await expect(page.getByTestId('nm-trend-empty')).toHaveText('20問解くと出ます。');
+  if (solved <= 20) await expect(page.getByTestId('nm-trend-empty')).toContainText(`あと ${21 - solved}問で出ます`);
   await expect(page.getByTestId('nm-by-kind').getByTestId('nm-rate-row')).not.toHaveCount(0);
+  // 5 問未満の行は棒を出さず「あと n問で出ます」。5 問以上の行は割合と数
+  for (const text of await page.getByTestId('nm-rate-row').allInnerTexts()) {
+    const count = /（(\d+)問）/.exec(text);
+    if (count) expect(Number(count[1])).toBeGreaterThanOrEqual(5);
+    else expect(text).toMatch(/あと [1-4]問で出ます/);
+  }
+  await expect(page.getByTestId('nm-rate-row').filter({ hasText: '問で出ます' })).not.toHaveCount(0);
   // 難易度のある問題が 1 問も無いので、難易度別は出さない
   expect(PROBLEMS.some((q) => q.level)).toBe(false);
   await expect(page.getByTestId('nm-by-level')).toHaveCount(0);

@@ -122,7 +122,7 @@ export function GamesScreen() {
               <span class="book-summary-label">相手が研究にない手</span>
               <span class="book-summary-value num" data-testid="games-summary-opp">
                 {summary.opp}
-                <small>回</small>
+                <small>局</small>
               </span>
             </div>
           </div>
@@ -193,7 +193,7 @@ function SpotRow({ spot }: { spot: NextSpot }) {
       </span>
       <span class="next-spot-count num" data-testid="next-spot-count">
         {spot.count}
-        <small>回</small>
+        <small>局</small>
       </span>
     </button>
   );

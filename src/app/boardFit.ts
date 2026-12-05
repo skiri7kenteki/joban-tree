@@ -123,7 +123,7 @@ export function useBoardFit(boardRef: ElementRef, measure: (board: HTMLElement) 
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(again) : null;
     const main = boardRef.current?.closest('.main');
     if (observer && main) observer.observe(main);
-    // 段階14：1 画面に収める画面は外の箱の高さが変わらないので、中の見出し・★ の行・一覧の枠の高さの変化も見る
+    // 段階14：1 画面に収める画面は外の箱の高さが変わらないので、中の見出し・盤の上の行・一覧の枠の高さの変化も見る
     const screen = boardRef.current?.closest('.board-screen');
     if (observer && screen) {
       for (const child of Array.from(screen.children)) observer.observe(child);

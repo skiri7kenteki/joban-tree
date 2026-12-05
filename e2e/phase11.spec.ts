@@ -231,11 +231,11 @@ test.describe('11-3 ⋯ のメニューと説明文', () => {
     await page.reload();
 
     await (await openStudyList(page)).getByTestId('study-item').click();
-    await expect(page.getByTestId('study-title')).toHaveText('横歩の手前');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('横歩の手前');
     // 初めての 1 回だけ：盤で指すと足される
     await expect(page.getByTestId('hint-book-write')).toBeVisible();
-    // ［復習］は ★ の行の中（行は増えない）
-    const head = (await page.getByTestId('book-head').boundingBox())!;
+    // ［稽古］は見出しの行の右端（行は増えない）
+    const head = (await page.getByTestId('book-menu').boundingBox())!;
     const review = (await page.getByTestId('book-head-review').boundingBox())!;
     expect(Math.abs(review.y + review.height / 2 - (head.y + head.height / 2))).toBeLessThan(2);
     expect(review.x).toBeGreaterThanOrEqual(head.x + head.width);
@@ -260,7 +260,7 @@ test.describe('11-3 ⋯ のメニューと説明文', () => {
     await expect(page.getByTestId('hint-answer-tap')).toBeVisible();
     // 定跡帳に戻ると、もう説明は出ない
     await page.goBack();
-    await expect(page.getByTestId('study-title')).toHaveText('横歩の手前');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('横歩の手前');
     await expect(page.getByTestId('hint-book-write')).toHaveCount(0);
     expect(await overflowing(page)).toEqual([]);
   });

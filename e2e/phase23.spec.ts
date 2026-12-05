@@ -98,7 +98,7 @@ for (const [w, h] of [
         const s = getComputedStyle(e.closest('li')!);
         return { bg: s.backgroundColor, shadow: s.boxShadow };
       });
-    expect(await style(0)).toEqual({ bg: 'rgb(243, 236, 226)', shadow: 'rgb(139, 107, 79) 3px 0px 0px 0px inset' });
+    expect(await style(0)).toEqual({ bg: 'rgba(0, 0, 0, 0)', shadow: 'rgb(139, 107, 79) 3px 0px 0px 0px inset' });
     expect((await style(1)).shadow).toBe('none');
 
     const el = await page.evaluate(() => ({ scroll: document.scrollingElement!.scrollHeight, client: document.scrollingElement!.clientHeight, wide: document.scrollingElement!.scrollWidth }));
@@ -137,7 +137,7 @@ test('行の ⋯ の窓の上に詳しい情報。⋯ を押しても行は選�
   await expect(detail).not.toContainText(MEMO);
   await dialog.getByRole('button', { name: '閉じる' }).click();
   await expect(page.getByTestId('study-position')).toContainText('17手目');
-  await expect(page.getByTestId('study-title')).toHaveText('青野流 △6二玉型');
+  await expect(page.locator('[data-current="true"] .book-names')).toHaveText('青野流 △6二玉型');
   await expect(page.getByTestId('study-book-head')).toHaveText('研究 3本');
 
   // 同じ手を指す研究手順は全部の名前（今たどっているものが先）

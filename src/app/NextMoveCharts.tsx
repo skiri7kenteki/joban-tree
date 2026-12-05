@@ -71,7 +71,8 @@ export function TrendChart({ points }: { points: readonly TrendPoint[] }) {
   if (points.length < 2) {
     return (
       <p class="muted" data-testid="nm-trend-empty">
-        {TREND_SIZE}問解くと出ます。
+        {/* 点が 2 つになるのは TREND_SIZE＋1 問目から */}
+        あと {TREND_SIZE + 1 - points.reduce((n, p) => n + p.total, 0)}問で出ます。
       </p>
     );
   }

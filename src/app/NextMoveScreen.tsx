@@ -46,7 +46,7 @@ export function NextMoveScreen() {
       <Buttons stats={stats} />
 
       {stats.solved > 0 && <TrendSection points={stats.trend} />}
-      <button type="button" class="nm-link" data-testid="nm-stats-link" onClick={() => go('/next-move/stats')}>
+      <button type="button" class="text-link" data-testid="nm-stats-link" onClick={() => go('/next-move/stats')}>
         成績をくわしく見る ›
       </button>
       {set.skipped > 0 && <p class="muted">形のおかしい問題が {set.skipped}問 あったので、出していません。</p>}
@@ -66,7 +66,7 @@ function useRecountOnReturn() {
 
 /**
  * タブのボタン。主なボタンは、まだの問題があれば［問題を解く］、無ければ［復習する］、今日の復習も無ければ［先に復習する］。
- * その下に［復習 n］［履歴］を横に並べる（主なボタンが復習のときは［履歴］だけ。1 問も解いていなければ主なボタンだけ）
+ * その下に［復習 n］と「解いた履歴」のリンク（主なボタンが復習のときはリンクだけ。1 問も解いていなければ主なボタンだけ）
  */
 function Buttons({ stats }: { stats: NextMoveStats }) {
   const { unsolvedCount, reviewCount, laterCount, nextDue, solved } = stats;
@@ -88,17 +88,16 @@ function Buttons({ stats }: { stats: NextMoveStats }) {
           次の予定は {gameDate(nextDue)}
         </p>
       )}
+      {solved > 0 && unsolvedCount > 0 && (
+        <button type="button" class="btn btn-wide" data-testid="nm-review" disabled={reviewCount === 0} onClick={() => go('/next-move/review')}>
+          復習 {reviewCount}
+        </button>
+      )}
+      {/* 見に行くだけの操作は文字のリンク（デザインの見直し 2） */}
       {solved > 0 && (
-        <div class="nm-sub-buttons">
-          {unsolvedCount > 0 && (
-            <button type="button" class="btn" data-testid="nm-review" disabled={reviewCount === 0} onClick={() => go('/next-move/review')}>
-              復習 {reviewCount}
-            </button>
-          )}
-          <button type="button" class="btn" data-testid="nm-history" onClick={() => go('/next-move/history')}>
-            履歴
-          </button>
-        </div>
+        <button type="button" class="text-link" data-testid="nm-history" onClick={() => go('/next-move/history')}>
+          解いた履歴 ›
+        </button>
       )}
     </div>
   );
@@ -185,7 +184,10 @@ function TrendSection({ points }: { points: readonly TrendPoint[] }) {
   );
 }
 
-/** 正答率のカード：名前｜棒｜「64%（14問）」 */
+/** 解いた数がこれより少ない種類は、棒を出さない（数問の正答率は大きくぶれるため。デザインの見直し 2） */
+const RATE_MIN = 5;
+
+/** 正答率のカード：名前｜棒｜「64%（14問）」。RATE_MIN 問未満は「あと n問で出ます」 */
 function RateCard({ title, rows, testId }: { title: string; rows: RateRow[]; testId: string }) {
   return (
     <>
@@ -201,12 +203,18 @@ function RateCard({ title, rows, testId }: { title: string; rows: RateRow[]; tes
             return (
               <div key={r.name} class="nm-rate-row" data-testid="nm-rate-row">
                 <span class="nm-rate-name">{r.name}</span>
-                <span class="nm-rate-bar" aria-hidden="true">
-                  <span class="nm-rate-fill" style={{ width: `${pct}%` }} />
-                </span>
-                <span class="nm-rate-num num">
-                  {pct}%<small>（{r.total}問）</small>
-                </span>
+                {r.total < RATE_MIN ? (
+                  <span class="muted num nm-rate-wait">あと {RATE_MIN - r.total}問で出ます</span>
+                ) : (
+                  <>
+                    <span class="nm-rate-bar" aria-hidden="true">
+                      <span class="nm-rate-fill" style={{ width: `${pct}%` }} />
+                    </span>
+                    <span class="nm-rate-num num">
+                      {pct}%<small>（{r.total}問）</small>
+                    </span>
+                  </>
+                )}
               </div>
             );
           })

@@ -7,15 +7,14 @@
 //   （足す・消す・ここで終わりにする・研究手順を消す・名前とメモを直す。この画面を開いている間だけ）。⋯ の「書き込む」を切にすると読むだけ
 // - 「この局面からの研究」の行の ⋯ で「この手から先を消す」。⋯ に、今の研究手順の操作（名前・メモ・稽古・KIF をコピー・ここで終わりにする・消す）、
 //   定跡帳の操作（まとめて稽古・取り消す・KIF で渡す・書き込む 入／切）。段階20-3 で「この局面」（ツリーを作る・ツリーで見る）と 1 本ずつの JSON・KIF で渡すを外した
-// - ★ の行を押すと、今の研究手順の名前・メモを直す
 // - 段階11-2：‹ › の行と手順の行（パンくず）をやめ、盤の下の固定バー（MoveBar）に。手数を押すと手順の一覧
-// - 段階11-3：⋯ は画面の下から（小見出し「この研究手順」「この局面」「定跡帳」・短い文字）。★ の行の右端に［復習］（段階19 から［稽古］）
+// - 段階11-3：⋯ は画面の下から（小見出し「この研究手順」「この局面」「定跡帳」・短い文字）。見出しの右端に［稽古］（今の研究手順の名前は一覧の選んでいる行。直すのは ⋯）
 // - 段階12-3：［復習］は金。「この局面からの研究」の見出しの左に「芽」の紋、行に、その手を通る研究手順の割合の棒（行の高さは変えない）
 // - 段階20-1：一覧の見出しの行に局面メモ（1 行目。押すと窓で読む・直す）。自分の手番で研究手順によって自分の手が違う（食い違い）とき、その手の行に印、
 //   手順前後で来るほかの研究手順の手は「手順前後」の行。行の ⋯ で「このままでよい」。KIF の書き出しに局面メモを入れる
 // - 段階20-2：一覧の見出しの行の右端に［エンジンに聞く］（src/app/AskEngine.tsx）
-// - 段階21-1：自分の手番の局面に候補の表（本命・次善・悪手。src/tree/candidates.ts、窓は src/app/CandidateDialogs.tsx）。行に印、研究手順の無い手は薄い行、
-//   見出しの行は表の要約（局面メモは候補の窓の下へ）。行の ⋯ で印を付け替える。食い違いは「どちらを本命にするか」。表の変更も「取り消す」で戻る
+// - 段階21-1：自分の手番の局面に候補の表（本命・次善・悪手。src/tree/candidates.ts、画面の部品は src/app/CandidateDialogs.tsx）。行に印、研究手順の無い手は薄い行、
+//   見出しの行は表の要約（局面メモは候補の表の下へ）。行の ⋯ で印を付け替える。食い違いは「どちらを本命にするか」。表の変更も「取り消す」で戻る
 // - 段階23：一覧の行は 2 段（指し手と札／研究手順の名前）。点の差・割合の棒・本数は出さず、詳しい情報は行の ⋯ の窓の上（RowDetail）。
 //   見出しの行は中身を出さず［候補・メモ］（相手の手番は［メモ］）
 // - 段階21-2：研究手順の無い悪手の行を押すと、盤の上で咎め方を ‹ › でたどる（「咎め方を見ています［戻る］」）。研究手順には入れない
@@ -32,7 +31,7 @@ import { buildBookIndex } from '../games/compare';
 import { conflictAt, positionId, studyMovesAt, type Conflict } from '../tree/positions';
 import { MARK_TEXT, candidatesKifLine, chooseMain, markText, refutation, setMark, setReason, tableOf, type Candidate, type CandidateMark } from '../tree/candidates';
 import { ensurePositions, isMarkedBad, noteAt, positionNotes, positionsNow, restoreTable, saveNote, saveTable, tableSnapshot, type TableSnapshot } from './positions';
-import { CandidateWindow, MarkChooser, MarkTag, MemoDialog, RowDetail } from './CandidateDialogs';
+import { CandidatePanel, MarkChooser, MarkTag, MemoDialog, RowDetail } from './CandidateDialogs';
 import { MainChoice } from './ConflictNotice';
 import { settings } from './settings';
 import { studyBookUrl } from './addToBook';
@@ -185,7 +184,6 @@ type BookDialog =
   | { kind: 'row'; move: string; branch: boolean }
   /** 研究手順が通っている手を悪手にする確認 */
   | { kind: 'bad'; move: string }
-  | { kind: 'cand' }
   | { kind: 'end' }
   | { kind: 'delete' }
   | { kind: 'memo' }
@@ -307,7 +305,12 @@ function BookViewScreen({
   const table = mine ? tableOf(positionsNow().get(positionId(side, sfen)), studyMoves) : [];
   /** 盤で指した手を、足さずにエンジンで調べる（局面が変わったらやめる） */
   const [picking, setPicking] = useState(false);
-  useEffect(() => setPicking(false), [sfen]);
+  /** 一覧の枠で候補の表を出している局面（局面が変わったら研究の一覧に戻る） */
+  const [candAt, setCandAt] = useState<string | null>(null);
+  useEffect(() => {
+    setPicking(false);
+    setCandAt(null);
+  }, [sfen]);
   /** 咎め方を見ている悪手と、何手目を見ているか（局面が変わったらやめる） */
   const [refute, setRefute] = useState<{ sfen: string; move: string; step: number } | null>(null);
   const refuteEntry = refute && refute.sfen === sfen ? table.find((c) => c.move === refute.move && c.mark === 'bad') : undefined;
@@ -319,25 +322,32 @@ function BookViewScreen({
     if (refuteGone) setRefute(null);
   }, [refuteGone]);
 
+  const showCand = mine && candAt === sfen && !refuteLine;
+  /** 一覧の代わりに咎め方か候補の表を出している */
+  const swapped = refuteLine !== null || showCand;
+
   // 段階14：1 画面に収める。「この局面からの研究」の枠の中で 3 行目まで見える盤の幅（一覧の行が少ない局面でも同じだけ空けて、盤の大きさを変えない）
   const boardRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const branchesRef = useRef<HTMLDivElement>(null);
-  /** 一覧を出していたときの盤の幅（咎め方の間は、この幅のまま） */
-  const listFit = useRef<number | null>(null);
+  /** 一覧を出していたときの盤の幅（咎め方・候補の表の間は、この幅のまま） */
+  const listFit = useRef<{ width: number; screen: number } | null>(null);
   const boardFit = useBoardFit(boardRef, (board) => {
     const frame = frameRef.current;
     const list = branchesRef.current;
     if (!frame || !list) return null;
-    if (refuteLine && listFit.current !== null) return listFit.current;
+    // 同じ画面の幅の間だけ前の値を使う（iPad を回したときなどは測り直す）
+    if (swapped && listFit.current?.screen === window.innerWidth) return listFit.current.width;
     const rows = list.querySelectorAll<HTMLElement>('.book-row:not(.book-empty)');
-    const width = measureFitFrame(board, frame, threeRowsNeed(frame, rows, list.querySelector<HTMLElement>('.candidates-head'), ROW_GUESS));
-    if (!refuteLine) listFit.current = width;
+    // 案内の 1 行（.book-note）は数えない：案内のために盤を縮めない
+    const note = rows.length > 0 ? (list.querySelector<HTMLElement>('.book-note')?.getBoundingClientRect().height ?? 0) : 0;
+    const width = measureFitFrame(board, frame, threeRowsNeed(frame, rows, list.querySelector<HTMLElement>('.candidates-head'), ROW_GUESS) - note);
+    if (!swapped && width !== null) listFit.current = { width, screen: window.innerWidth };
     return width;
   });
   useLayoutEffect(() => {
-    if (refuteLine && frameRef.current) frameRef.current.scrollTop = 0;
-  }, [refuteLine !== null]);
+    if (swapped && frameRef.current) frameRef.current.scrollTop = 0;
+  }, [swapped]);
   // 段階14：操作の結果の一言（コピーしました・読むだけ など）は、一覧の下ではなく画面の下の知らせで 5 秒（画面を広げない）
   useEffect(() => {
     if (!note) return;
@@ -602,13 +612,14 @@ function BookViewScreen({
     else setNote(TABLE_FULL);
   }
 
-  /** 研究手順の無い手の行：悪手で読み筋があれば咎め方を盤で、ほかは候補の窓 */
+  /** 研究手順の無い手の行：悪手で読み筋があれば咎め方を盤で、ほかは候補の表 */
   function openTableRow(move: string) {
     const entry = table.find((c) => c.move === move);
     if (entry?.mark === 'bad' && (refutation(sfen, entry)?.texts.length ?? 0) > 0) {
       input.clear();
       setNote('');
       setPicking(false);
+      setCandAt(null);
       setRefute({ sfen, move, step: 0 });
     } else openPositionWindow();
   }
@@ -618,6 +629,7 @@ function BookViewScreen({
     setRefute(null);
     setNote('');
     setDialog(null);
+    setCandAt(null);
     setPicking(true);
   }
 
@@ -739,8 +751,14 @@ function BookViewScreen({
     }
   }
 
-  /** この局面の窓（自分の手番は候補の表、相手の手番は局面メモ） */
-  const openPositionWindow = () => setDialog({ kind: mine ? 'cand' : 'memo' });
+  /** 自分の手番は一覧の枠を候補の表に入れ替える。相手の手番は局面メモの窓 */
+  const openPositionWindow = () => {
+    if (!mine) return setDialog({ kind: 'memo' });
+    setDialog(null);
+    setRefute(null);
+    setPicking(false);
+    setCandAt(sfen);
+  };
   const openRow = (move: string) => setDialog({ kind: 'row', move, branch: connections.branches.some((b) => b.move === move) });
   /** この手を指す研究手順（行の ⋯ の窓に出す。ほかのグループの手順前後も）。今たどっているものが先 */
   const studiesOfMove = (move: string) => {
@@ -775,35 +793,11 @@ function BookViewScreen({
         <button type="button" class="btn tree-menu-btn" aria-label="定跡帳の操作" data-testid="book-menu" onClick={() => setDialog({ kind: 'menu' })}>
           ⋯
         </button>
-      </div>
-
-      {/* 今たどっている研究手順の名前とメモの最初の 1 行（押すと名前・メモを直す）。右端に［復習］（段階11-3） */}
-      <div class="study-head">
-        {current ? (
-          <>
-            <button type="button" class="study-title study-title-line book-head-btn" data-testid="book-head" onClick={() => setDialog({ kind: 'fields' })}>
-              <span class="study-star" aria-hidden="true">
-                ★
-              </span>
-              <strong data-testid="study-title">{current.name}</strong>
-              {SHOW.comments && (
-                <span class="muted study-meta-inline" data-testid="study-meta">
-                  {firstLine(current.note) || 'メモなし'}
-                </span>
-              )}
-            </button>
-            <button type="button" class="btn btn-primary study-head-review" data-testid="book-head-review" onClick={() => go(`/practice/play/${current.id}`)}>
-              稽古
-            </button>
-          </>
-        ) : (
-          <p class="study-title study-title-line muted" data-testid="book-head-empty">
-            {gameNote && view.index === openLine?.length
-              ? gameNote
-              : pool.length === 0
-                ? '研究手順はまだありません。盤で指すと研究手順ができます'
-                : 'ここは研究の木の外です。指すと研究手順ができます'}
-          </p>
+        {/* 今たどっている研究手順の稽古。研究手順の名前は一覧の選んでいる行に出る（直すのは ⋯。デザインの見直し 2） */}
+        {current && (
+          <button type="button" class="btn head-review" data-testid="book-head-review" onClick={() => go(`/practice/play/${current.id}`)}>
+            稽古
+          </button>
         )}
       </div>
 
@@ -833,11 +827,8 @@ function BookViewScreen({
         </div>
 
         {/* 一覧の枠（段階14）：入りきらない分は、この中だけスクロール */}
-        <div class="tree-side board-frame" ref={frameRef}>
+        <div class="tree-side board-frame book-side" ref={frameRef}>
           <PromotionBox input={input} />
-          {/* 手順の一覧：広い画面は盤の横に常に。スマホ縦は固定バーの手数を押すと画面下から（段階11-5・11-2） */}
-          {wide && <KifuPanel rows={kifuRows} current={index} onJump={moveTo} />}
-
           {refuteLine && refuteEntry ? (
             <RefuteCard
               listRef={branchesRef}
@@ -848,8 +839,32 @@ function BookViewScreen({
               step={refuteStep}
               onClose={() => setRefute(null)}
             />
+          ) : showCand ? (
+            <CandidatePanel
+              listRef={branchesRef}
+              sfen={sfen}
+              prev={prevMove}
+              table={table}
+              memo={memo}
+              busy={busy}
+              onMenu={openRow}
+              onAsk={() => setDialog({ kind: 'ask' })}
+              onPick={startPicking}
+              onSaveMemo={(t) => void doSaveMemo(t)}
+              onAutoSaveMemo={(t) => void autoSaveMemo(t)}
+              onClose={() => setCandAt(null)}
+            />
           ) : (
           <BookBranches
+            note={
+              current
+                ? null
+                : gameNote && view.index === openLine?.length
+                  ? gameNote
+                  : pool.length === 0
+                    ? '研究手順はまだありません。盤で指すと研究手順ができます'
+                    : 'ここは研究の木の外です。指すと研究手順ができます'
+            }
             onTableRow={openTableRow}
             listRef={branchesRef}
             connections={connections}
@@ -872,6 +887,8 @@ function BookViewScreen({
             onPickCancel={() => setPicking(false)}
           />
           )}
+          {/* 手順の一覧：広い画面は盤の横の同じ欄で、研究の一覧の下に残りの高さいっぱい。スマホ縦は操作バーの手数を押すと画面下から（段階11-5・11-2） */}
+          {wide && <KifuPanel rows={kifuRows} current={index} onJump={moveTo} />}
         </div>
       </div>
 
@@ -916,6 +933,11 @@ function BookViewScreen({
           {current && (
             <>
               <p class="menu-section-title">この研究手順（★ {current.name}）</p>
+              {SHOW.comments && (
+                <p class="muted" data-testid="study-meta">
+                  {firstLine(current.note) || 'メモなし'}
+                </p>
+              )}
               <div class="dialog-actions dialog-actions-column">
                 <button type="button" class="btn" data-testid="book-edit-fields" onClick={() => setDialog({ kind: 'fields' })}>
                   {SHOW.comments ? '名前・メモ' : '名前を直す'}
@@ -1160,24 +1182,6 @@ function BookViewScreen({
         <MemoDialog title={place} side={side} initial={memo} busy={busy} onSave={(t) => void doSaveMemo(t)} onAutoSave={(t) => void autoSaveMemo(t)} onClose={() => setDialog(null)} />
       )}
 
-      {dialog?.kind === 'cand' && (
-        <CandidateWindow
-          title={place}
-          side={side}
-          sfen={sfen}
-          prev={prevMove}
-          table={table}
-          memo={memo}
-          busy={busy}
-          onMenu={openRow}
-          onAsk={() => setDialog({ kind: 'ask' })}
-          onPick={startPicking}
-          onSaveMemo={(t) => void doSaveMemo(t)}
-          onAutoSaveMemo={(t) => void autoSaveMemo(t)}
-          onClose={() => setDialog(null)}
-        />
-      )}
-
       {dialog?.kind === 'ask' && (
         <AskEngine
           sfen={sfen}
@@ -1256,7 +1260,7 @@ function RefuteCard({
     <div class="card candidates book-list" ref={listRef} data-testid="refute-card">
       <div class="candidates-head book-list-head">
         <strong class="conflict-word">咎め方を見ています</strong>
-        <button type="button" class="btn btn-primary book-ask refute-close" data-testid="refute-close" onClick={onClose}>
+        <button type="button" class="btn book-ask refute-close" data-testid="refute-close" onClick={onClose}>
           戻る
         </button>
       </div>
@@ -1304,6 +1308,7 @@ const ROW_GUESS = 44;
  * その局面で終わる研究手順は「ここで終わる研究」として下に。押すと、その手の局面へ進む（違う研究手順なら切り替える）
  */
 function BookBranches({
+  note,
   connections,
   current,
   outside,
@@ -1325,6 +1330,8 @@ function BookBranches({
   onPickCancel,
   onTableRow,
 }: {
+  /** 研究手順をたどっていないときの案内（研究の木の外・研究がまだ無い・実戦から開いた） */
+  note: string | null;
   connections: BookPosition<Study>;
   current: Study | null;
   /** 研究の木の外にいる */
@@ -1394,7 +1401,7 @@ function BookBranches({
         ) : (
           <>
             <strong data-testid="study-book-head">研究 {count}本</strong>
-            {/* 段階23：候補の表か局面メモがあるときだけ。押すと候補の窓（相手の手番は局面メモの窓） */}
+            {/* 段階23：候補の表か局面メモがあるときだけ。押すと一覧の枠が候補の表になる（相手の手番は局面メモの窓） */}
             {(table.length > 0 || (SHOW.comments && memo)) && (
               <button type="button" class="book-memo" data-testid={table.length > 0 ? 'book-table' : 'book-memo'} onClick={onSummary}>
                 <span class="book-memo-text">{summary}</span>
@@ -1408,6 +1415,13 @@ function BookBranches({
         )}
       </div>
       <ul class="candidate-list">
+        {note && (
+          <li>
+            <p class="muted book-note" data-testid="book-head-empty">
+              {note}
+            </p>
+          </li>
+        )}
         {branches.map((b) => {
           const isCurrent = b.studies.some((s) => s.id === current?.id) && !b.transposed;
           return (
@@ -1489,7 +1503,7 @@ function BookBranches({
             </li>
           );
         })}
-        {count === 0 && transposed.length === 0 && tableOnly.length === 0 && (
+        {!note && count === 0 && transposed.length === 0 && tableOnly.length === 0 && (
           <li>
             <p class="muted book-row book-empty" data-testid="study-book-empty">
               {outside ? '盤で指すと、ここから研究手順ができます。' : 'この局面からの研究はありません。'}

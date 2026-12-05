@@ -1,5 +1,5 @@
 // 段階21-3（v0.49.0）：見えにくい手の印と、稽古での知らせ。依頼 2026-11-25
-// - 候補の窓：本命に「見えにくい」の札と、目安であることの一言
+// - 候補の表：本命に「要暗記」の札と、目安であることの一言
 // - 稽古：その局面では盤の上に「ここは知らないと指せない手」。盤の大きさは変わらず 1 画面。まちがえたら記録に残る
 // エンジンは使わず、表を直接入れる（付け方の計算は tests/unit/candidates.test.ts、並びは tests/unit/practice.test.ts）
 import { expect, test, type Page } from '@playwright/test';
@@ -177,19 +177,19 @@ test('本命が研究の手でない局面・本命でない手の印では、�
   await expect(page.getByTestId('practice-hard')).toHaveCount(0);
 });
 
-test('候補の窓：本命に「見えにくい」の札と、目安の一言。本命を付け替えると消える', async ({ page }) => {
+test('候補の表：本命に「要暗記」の札と、目安の一言。本命を付け替えると消える', async ({ page }) => {
   await setup(page, TABLE);
   await page.goto(`./#/book/${KEY}/s-a/17`);
   await page.reload();
   await page.getByTestId('book-table').click();
-  const dialog = page.getByTestId('book-cand-dialog');
-  await expect(dialog.locator('[data-testid="cand-item"][data-move="5a6b"]').getByTestId('hard-tag')).toHaveText('見えにくい');
-  await expect(dialog.getByTestId('hard-note')).toContainText('エンジンの浅い読みでは出ない手');
+  const dialog = page.getByTestId('book-cand-panel');
+  await expect(dialog.locator('[data-testid="cand-item"][data-move="5a6b"]').getByTestId('hard-tag')).toHaveText('要暗記');
+  await expect(dialog.getByTestId('hard-note')).toContainText('少し読んだだけでは出てこない手');
   await dialog.locator('[data-testid="cand-item"][data-move="5a5b"]').getByTestId('cand-item-menu').click();
   await page.getByTestId('mark-main').click();
   await page.keyboard.press('Escape');
   if ((await page.getByTestId('book-cut-dialog').count()) > 0) await page.getByTestId('book-cut-dialog').getByRole('button', { name: '閉じる' }).click();
-  await page.getByTestId('book-table').click();
+  await expect(dialog.getByTestId('cand-item')).not.toHaveCount(0);
   await expect(dialog.getByTestId('hard-tag')).toHaveCount(0);
   await expect(dialog.getByTestId('hard-note')).toHaveCount(0);
 });

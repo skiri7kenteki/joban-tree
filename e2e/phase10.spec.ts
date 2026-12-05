@@ -78,15 +78,16 @@ test.describe('10-1 定跡帳で直接指して研究を足す', () => {
     // 空の定跡帳：出発点（17 手目）が開き、そのまま指せる
     await expect(page.getByTestId('book-title')).toHaveText('定跡帳横歩取り（先手番）');
     await expect(page.getByTestId('study-position')).toContainText('17手目');
+    // 案内は一覧の枠のいちばん上の 1 つだけ（空の行は重ねて出さない）
     await expect(page.getByTestId('book-head-empty')).toContainText('研究手順はまだありません');
-    await expect(page.getByTestId('study-book-empty')).toBeVisible();
+    await expect(page.getByTestId('study-book-empty')).toHaveCount(0);
 
     await play(page, '86', '84'); // △8四飛
     await expect(page.getByTestId('book-toast')).toContainText('△８四飛 を足しました');
     // 名前は、先手番の戦型のうちいちばん浅い基本図（15 手）の後から（段階10 の直し）
-    await expect(page.getByTestId('study-title')).toHaveText('△３三角 ▲３六飛 △８四飛');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('△３三角 ▲３六飛 △８四飛');
     await play(page, '36', '26'); // ▲2六飛
-    await expect(page.getByTestId('study-title')).toHaveText('△３三角 ▲３六飛 △８四飛 ▲２六飛');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('△３三角 ▲３六飛 △８四飛 ▲２六飛');
     await expect(page.getByTestId('study-position')).toContainText('19手目');
     await expect(page).toHaveURL(/#\/book\/[^/]+\/s-[\w-]+\/19$/);
 
@@ -108,7 +109,7 @@ test.describe('10-1 定跡帳で直接指して研究を足す', () => {
     await expect(page.getByTestId('book-title')).toHaveText('定跡帳平手から（先手番）');
     await expect(page.getByTestId('study-position')).toHaveText('初期局面');
     await play(page, '27', '26'); // ▲2六歩
-    await expect(page.getByTestId('study-title')).toHaveText('▲２六歩');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('▲２六歩');
     await backHome(page);
     await expect(page.getByTestId('book-group')).toHaveText([/その他（先手番）\s*研究 1本/]);
     // 一覧の研究手順を押すと、その終わりの局面で定跡帳（平手から）が開く
@@ -123,7 +124,7 @@ test.describe('10-1 定跡帳で直接指して研究を足す', () => {
     // 一覧から押すと、その研究手順の終わりの局面で定跡帳が開く
     await (await openStudyList(page)).getByTestId('study-item').click();
     await expect(page.getByTestId('book-title')).toHaveText('定跡帳横歩取り（先手番）');
-    await expect(page.getByTestId('study-title')).toHaveText('研究A');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('研究A');
     await expect(page.getByTestId('study-position')).toContainText('19手目');
     await page.getByTestId('study-prev').click();
     await page.getByTestId('study-prev').click();
@@ -136,7 +137,7 @@ test.describe('10-1 定跡帳で直接指して研究を足す', () => {
     // 別の手（△5二玉）→ 新しい研究手順
     await play(page, '51', '52');
     await expect(page.getByTestId('book-toast')).toContainText('△５二玉 を足しました');
-    await expect(page.getByTestId('study-title')).toHaveText('△３三角 ▲３六飛 △５二玉');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('△３三角 ▲３六飛 △５二玉');
     await page.getByTestId('study-prev').click();
     await expect(page.getByTestId('study-book-head')).toHaveText('研究 2本');
     await expect(page.getByTestId('study-book-branch')).toHaveCount(2);
@@ -152,7 +153,7 @@ test.describe('10-1 定跡帳で直接指して研究を足す', () => {
     // 終わりの局面で指す → 研究A が延びる（名前は自分で付けたものなので変えない）
     await play(page, '31', '22'); // △2二銀
     await expect(page.getByTestId('study-position')).toContainText('20手目');
-    await expect(page.getByTestId('study-title')).toHaveText('研究A');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('研究A');
     await page.getByTestId('book-toast-undo').click();
     await expect(page.getByTestId('study-position')).toContainText('19手目');
     await expect(page.getByTestId('study-last')).toBeDisabled();
@@ -204,7 +205,7 @@ test.describe('10-1 定跡帳で直接指して研究を足す', () => {
     await page.getByTestId('book-cut-ok').click();
     await expect(rows).toHaveCount(0);
     await expect(page.getByTestId('study-book-ending')).toContainText('研究A');
-    await expect(page.getByTestId('study-title')).toHaveText('研究A');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('研究A');
 
     // 取り消すと、研究A の ▲2六飛 が戻る
     await undoFromMenu(page);
@@ -216,16 +217,17 @@ test.describe('10-1 定跡帳で直接指して研究を足す', () => {
     await expect((await openStudyList(page)).getByTestId('study-item').filter({ hasText: '研究A' })).toContainText('19 手');
   });
 
-  test('ここで終わりにする・この研究手順を消す・名前を直す（⋯ と ★ の行から）', async ({ page }) => {
+  test('ここで終わりにする・この研究手順を消す・名前を直す（⋯ から）', async ({ page }) => {
     await openHome(page);
     await importStudies(page, [A, B]);
     await (await openStudyList(page)).getByTestId('study-item').filter({ hasText: '研究A' }).click();
-    // ★ の行を押すと名前を直す窓（自分の側は出さない）
-    await page.getByTestId('book-head').click();
+    // ⋯ の「名前を直す」で窓（自分の側は出さない）
+    await page.getByTestId('book-menu').click();
+    await page.getByTestId('book-edit-fields').click();
     await expect(page.getByTestId('study-side-black')).toHaveCount(0);
     await page.getByTestId('study-name').fill('本線');
     await page.getByTestId('study-save').click();
-    await expect(page.getByTestId('study-title')).toHaveText('本線');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('本線');
 
     // 17 手目でここで終わりにする：出発点なので使えない
     await page.getByTestId('study-first').click();
@@ -247,7 +249,7 @@ test.describe('10-1 定跡帳で直接指して研究を足す', () => {
     await page.getByTestId('book-delete-ok').click();
     await expect(page.getByTestId('book-head-empty')).toBeVisible();
     await undoFromMenu(page);
-    await expect(page.getByTestId('study-title')).toHaveText('本線');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('本線');
   });
 });
 
@@ -269,13 +271,13 @@ test.describe('定跡帳の出発点がずれる不具合の直し', () => {
     await expect(page.getByTestId('book-title')).toHaveText('定跡帳横歩取り（後手番）');
     await expect(page.getByTestId('study-position')).toContainText('16手目');
     await play(page, '34', '36'); // ▲3六飛
-    await expect(page.getByTestId('study-title')).toHaveText('▲３六飛');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('▲３六飛');
     await expect(page.getByTestId('study-first')).toHaveAttribute('aria-label', /△3三角（後手番）/);
     await expect(page.getByTestId('study-prev')).toBeEnabled();
     await page.getByTestId('study-prev').click();
     await expect(page.getByTestId('study-position')).toContainText('16手目');
     await play(page, '59', '58'); // ▲5八玉（青野流）
-    await expect(page.getByTestId('study-title')).toHaveText('▲５八玉');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('▲５八玉');
     await page.getByTestId('study-prev').click();
     const rows = page.getByTestId('study-book-branch');
     await expect(rows).toHaveCount(2);
@@ -298,12 +300,12 @@ test.describe('定跡帳の出発点がずれる不具合の直し', () => {
     await expect(page.getByTestId('study-position')).toContainText('15手目');
     await play(page, '22', '33'); // △3三角
     await play(page, '34', '36'); // ▲3六飛
-    await expect(page.getByTestId('study-title')).toHaveText('△３三角 ▲３六飛');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('△３三角 ▲３六飛');
     await expect(page.getByTestId('study-first')).toHaveAttribute('aria-label', /基本図/);
     await page.getByTestId('study-first').click();
     await expect(page.getByTestId('study-position')).toContainText('15手目');
     await play(page, '51', '52'); // △5二玉
-    await expect(page.getByTestId('study-title')).toHaveText('△５二玉');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('△５二玉');
     await page.getByTestId('study-prev').click();
     await expect(page.getByTestId('study-book-branch')).toHaveCount(2);
   });

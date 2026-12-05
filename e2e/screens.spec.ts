@@ -109,7 +109,7 @@ for (const size of SIZES) {
       await shot(page, size.name, 'book-table');
       await page.getByTestId('book-table').click();
       await shot(page, size.name, 'candidates');
-      await page.getByTestId('book-cand-dialog').getByRole('button', { name: '閉じる' }).click();
+      await page.getByTestId('cand-close').click();
       await page.getByTestId('book-branch-menu').nth(1).click();
       await shot(page, size.name, 'row-menu');
       await page.getByTestId('book-cut-dialog').getByRole('button', { name: '閉じる' }).click();

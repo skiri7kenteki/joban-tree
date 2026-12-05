@@ -130,7 +130,7 @@ test.describe('8-1 登録（エンジンを使わない）', () => {
     await page.getByTestId('kif-paste-add').click();
     await expect(page).toHaveURL(/#\/book\/[^/]+\/s-[\w-]+\/3$/);
     await expect(page.getByTestId('book-title')).toHaveText('定跡帳平手から（先手番）');
-    await expect(page.getByTestId('study-title')).toHaveText('▲７六歩 △３四歩 ▲２六歩');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('▲７六歩 △３四歩 ▲２六歩');
     await expect(page.getByTestId('study-position')).toHaveText('3手目 ▲２六歩');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 
@@ -182,7 +182,7 @@ test.describe('8-1 登録（エンジンを使わない）', () => {
     await expect(page.getByTestId('kif-paste-moves')).toHaveText('18 手：横歩取り △3三角（後手番） → ▲３六飛 △８四飛');
     await page.getByTestId('kif-paste-add').click();
     await expect(page.getByTestId('book-title')).toHaveText('定跡帳横歩取り（後手番）');
-    await expect(page.getByTestId('study-title')).toHaveText('▲３六飛 △８四飛');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('▲３六飛 △８四飛');
 
     // 同じ手順：足さずに知らせ、定跡帳で開ける
     await page.getByRole('button', { name: '‹ 一覧' }).click();
@@ -191,7 +191,7 @@ test.describe('8-1 登録（エンジンを使わない）', () => {
     await page.getByTestId('kif-paste-add').click();
     await expect(page.getByTestId('kif-paste-exists')).toContainText('研究手順「▲３六飛 △８四飛」としてすでにあります');
     await page.getByTestId('kif-paste-open-existing').click();
-    await expect(page.getByTestId('study-title')).toHaveText('▲３六飛 △８四飛');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('▲３六飛 △８四飛');
 
     // 戦型の出発点そのもの（先手番の基本図ちょうど）・香落ちは足さない
     await page.getByRole('button', { name: '‹ 一覧' }).click();

@@ -12,7 +12,7 @@ const base = '7g7f 3c3d 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b';
 const mk = (id: string, name: string, tail: string, updatedAt: number): Study => ({
   id,
   name,
-  note: `${name}のメモ。長めのメモでも、盤の画面には全文を出さない（★ の行を押すと開く）`,
+  note: `${name}のメモ。長めのメモでも、盤の画面には全文を出さない`,
   moves: `${base} ${tail}`.split(' '),
   mySide: 'black',
   createdAt: 1,
@@ -37,12 +37,12 @@ async function setup(page: Page) {
   await expect(page.getByTestId('study-count')).toHaveText(`研究手順 ${STUDIES.length} 本`);
 }
 
-/** 盤の幅の下限（持ち主の判断 2026-12-04：盤は小さくしない）。デザインの見直しの前の実測から、字体の違いの分（10px）を引いた値 */
+/** 盤の幅の下限（持ち主の判断 2026-12-04：盤は小さくしない）。実測から、字体の違いの分（10px）を引いた値。定跡帳は見出しを 1 行にした後（2026-12-05） */
 const FLOORS: Record<string, { book: number; practice: number }> = {
-  '360×640': { book: 220, practice: 284 },
-  '360×740': { book: 287, practice: 342 },
+  '360×640': { book: 240, practice: 284 },
+  '360×740': { book: 330, practice: 342 },
   '390×844': { book: 372, practice: 372 },
-  '412×800': { book: 342, practice: 394 },
+  '412×800': { book: 387, practice: 394 },
   '1180×820': { book: 500, practice: 500 },
 };
 
@@ -78,7 +78,7 @@ for (const [w, h] of [
     const wide = w > h;
     await setup(page);
 
-    // 定跡帳の盤：研究候補は枠の中。盤の下に［取り消す］［まとめて復習］・メモは出さない（⋯ と ★ の行から）
+    // 定跡帳の盤：研究候補は枠の中。盤の下に［取り消す］［まとめて復習］・メモは出さない（⋯ から）
     await page.goto('./');
     await (await openStudyList(page)).getByTestId('study-item').first().click();
     await page.getByTestId('study-prev').click();
@@ -96,8 +96,8 @@ for (const [w, h] of [
       await expect(rows.last()).toBeInViewport({ ratio: 0.99, timeout: 500 });
     }).toPass();
     expect((await page.getByTestId('study-nav').boundingBox())!.y).toBeCloseTo(barBefore, 0);
-    // 360×640 以外のスマホ縦では 3 行目まで見える（360×640 は盤を 220px より小さくしないので 2 行。持ち主の判断 2026-11-22）
-    if (!wide && h > 640) {
+    // スマホ縦では 3 行目まで見える（360×640 も、見出しを 1 行にしてから入る）
+    if (!wide) {
       await rows.first().scrollIntoViewIfNeeded();
       const third = (await rows.nth(2).boundingBox())!;
       expect(third.y + third.height).toBeLessThanOrEqual(h);

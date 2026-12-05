@@ -91,8 +91,8 @@ test('通して指す：まちがえたら正解を指して続く → 明日。
 
   await expect(page.getByTestId('practice-card')).toHaveAttribute('data-phase', 'end');
   await expect(page.getByTestId('practice-end')).toContainText('18手目');
-  await expect(page.getByTestId('practice-end')).toContainText('次は明日');
-  await expect(page.locator('.practice-step.on')).toHaveText('明日');
+  await expect(page.getByTestId('practice-end')).toContainText('まちがえました');
+  await expect(page.getByTestId('practice-next-date')).toContainText('次回：明日（');
   await expect(page.locator('[data-testid="practice-pip"].ng')).toHaveCount(1);
   await expect(page.locator('[data-testid="practice-pip"].ok')).toHaveCount(2);
   // 終わった後は、さかのぼって見られる
@@ -116,8 +116,8 @@ test('通して指す：まちがえたら正解を指して続く → 明日。
   await waitAsk(page, 21);
   await play(page, '63', '64');
   // 同じ日の 2 回目：全部正解でも明日のまま
-  await expect(page.getByTestId('practice-end')).toContainText('全部正解。次は 明日');
-  await expect(page.locator('.practice-step.on')).toHaveText('明日');
+  await expect(page.getByTestId('practice-end')).toContainText('全部正解');
+  await expect(page.getByTestId('practice-next-date')).toContainText('次回：明日（');
 
   // 日をまたいだことにしてもう一度：3 日後
   await moveToYesterday(page, A.id);
@@ -128,8 +128,8 @@ test('通して指す：まちがえたら正解を指して続く → 明日。
   await play(page, '71', '72');
   await waitAsk(page, 21);
   await play(page, '63', '64');
-  await expect(page.getByTestId('practice-end')).toContainText('全部正解。次は 3日後');
-  await expect(page.locator('.practice-step.on')).toHaveText('3日');
+  await expect(page.getByTestId('practice-end')).toContainText('全部正解');
+  await expect(page.getByTestId('practice-next-date')).toContainText('次回：3日後（');
 });
 
 test('実戦で違う手を指した研究手順が、今日の稽古のいちばん上', async ({ page }) => {

@@ -55,7 +55,7 @@ test.describe('9-2 研究手順どうしをつないで見る', () => {
     await expect(page.getByTestId('study-position')).toContainText('15手目');
     await expect(page.getByTestId('study-first')).toHaveAttribute('aria-label', /基本図/);
     await expect(page.getByTestId('study-prev')).toBeDisabled();
-    await expect(page.getByTestId('study-title')).toHaveText('研究A');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('研究A');
     // 17 手目（▲3六飛 の後）へ
     await page.getByTestId('study-next').click();
     await page.getByTestId('study-next').click();
@@ -72,7 +72,7 @@ test.describe('9-2 研究手順どうしをつないで見る', () => {
     await expect(page.getByTestId('study-book-head')).toHaveText('研究 2本');
     // ▲5八玉 → 研究B に切り替わる。研究B はここで終わる
     await rows.filter({ hasText: '▲５八玉' }).click();
-    await expect(page.getByTestId('study-title')).toHaveText('研究B');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('研究B');
     await expect(page).toHaveURL(/#\/book\/[^/]+\/s-b\/19$/);
     await expect(page.getByTestId('study-book-head')).toHaveText('研究 1本');
     await expect(page.getByTestId('study-book-ending')).toContainText('研究B');
@@ -81,7 +81,7 @@ test.describe('9-2 研究手順どうしをつないで見る', () => {
     // 定跡帳の盤で指すと研究B が延びる（段階10-1。研究B・20 手目）
     await play(page, '51', '52');
     await expect(page).toHaveURL(/#\/book\/[^/]+\/s-b\/20$/);
-    await expect(page.getByTestId('study-title')).toHaveText('研究B');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('研究B');
     await expect(page.getByTestId('study-position')).toContainText('20手目');
 
     // 出発点（15 手目）へ戻って 17 手目へ：今いちばん最近直したのは研究B。研究C へ切り替えて、その終わり
@@ -91,7 +91,7 @@ test.describe('9-2 研究手順どうしをつないで見る', () => {
     await page.getByTestId('study-next').click();
     await expect(page.getByTestId('study-position')).toContainText('17手目');
     await rows.filter({ hasText: '研究C' }).click();
-    await expect(page.getByTestId('study-title')).toHaveText('研究C');
+    await expect(page.locator('[data-current="true"] .book-names')).toHaveText('研究C');
 
     // まとめて稽古（段階14：⋯ の中。段階19 で復習→稽古）
     await page.getByTestId('book-menu').click();

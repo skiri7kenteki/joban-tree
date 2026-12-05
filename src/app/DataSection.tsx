@@ -358,7 +358,7 @@ export function BackupNudge({ studies }: { studies: readonly Study[] }) {
     <div class="notice backup-nudge" role="status" data-testid="backup-nudge">
       <span class="backup-nudge-text">しばらくバックアップしていません</span>
       <button type="button" class="btn btn-ghost" data-testid="backup-nudge-open" onClick={() => go('/settings/data')}>
-        設定で保存
+        設定で保存 ›
       </button>
       <button
         type="button"

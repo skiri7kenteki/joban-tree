@@ -87,7 +87,7 @@ export function SyncNudge() {
     <div class="notice backup-nudge" role="status" data-testid="sync-nudge">
       <span class="backup-nudge-text">{LATE_TEXT}</span>
       <button type="button" class="btn btn-ghost" data-testid="sync-nudge-open" onClick={() => go('/settings/sync')}>
-        設定で同期
+        設定で同期 ›
       </button>
       <button
         type="button"

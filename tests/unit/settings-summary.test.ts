@@ -4,8 +4,8 @@ import { evalSummary, lastBackupSummary, lastSyncSummary, skipSameSummary, warsN
 
 describe('設定のタブの行の今の値', () => {
   it('早送り', () => {
-    expect(skipSameSummary(true)).toBe('早送り する');
-    expect(skipSameSummary(false)).toBe('早送り しない');
+    expect(skipSameSummary(true)).toBe('早送りする');
+    expect(skipSameSummary(false)).toBe('早送りしない');
   });
 
   it('将棋ウォーズの名前（空なら未設定）', () => {

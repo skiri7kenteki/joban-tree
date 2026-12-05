@@ -68,9 +68,9 @@ test('手順前後：同じ局面に別の手順で来る研究手順の手は�
   await expect(page.getByTestId('study-book-branch')).toHaveCount(2);
   await expect(page.getByTestId('book-transposed-tag')).toHaveCount(1);
   await expect(page.getByTestId('book-conflict-tag')).toHaveCount(2);
-  const before = await page.getByTestId('study-title').textContent();
+  const before = await page.locator('[data-current="true"] .book-names').textContent();
   await page.getByTestId('study-book-branch').filter({ has: page.getByTestId('book-transposed-tag') }).click();
-  await expect(page.getByTestId('study-title')).not.toHaveText(before ?? '');
+  await expect(page.locator('[data-current="true"] .book-names')).not.toHaveText(before ?? '');
   await expect(page.getByTestId('book-toast')).toContainText('の手順に切り替えました');
   // 盤は次の局面へ進む
   await expect(page.getByTestId('study-position')).toContainText('4手目');

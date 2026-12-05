@@ -83,6 +83,18 @@
   }
 }
 
+/* iPad 横の盤の画面の「‹ 行き先」は、44px の正方形にせず文字の幅だけ広げる（詰まらないように） */
+@media (min-width: 768px) and (orientation: landscape) {
+  .app:not(.has-tabs) .screen-header > .btn.btn-back:not(.btn-back-labeled) {
+    flex: none;
+    gap: 0.3em;
+    width: auto;
+    margin-right: var(--space-2);
+    padding: 0 var(--space-2);
+    white-space: nowrap;
+  }
+}
+
 .tree-title {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -693,28 +705,15 @@
   margin: 0 0 var(--space-1);
 }
 
-/* 段階11-3：★ の行の右端の［復習］。名前の方を … で縮める */
+/* 盤の上の行（稽古・次の一手・実戦）：長い文字は縮める */
 .study-head > .study-title {
   flex: 1 1 auto;
   min-width: 0;
 }
 
-.study-head > .book-head-btn {
-  align-items: center;
-}
-
-.study-head-review {
-  flex: none;
-}
-
 .study-title {
   margin: 0;
   overflow-wrap: anywhere;
-}
-
-.study-meta {
-  margin: 0;
-  font-size: var(--font-size-small);
 }
 
 /* 「この局面からの研究」・定跡帳（段階9-2）：次の手ごとの研究手順。名前は 1 行（入りきらなければ …）。今見ている研究手順の手に印 */
@@ -781,14 +780,6 @@
   max-width: 70%;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.study-meta-inline {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: var(--font-size-small);
 }
 
 /* 研究手順の書き出し：選ぶ一覧 */
@@ -900,19 +891,6 @@
 }
 
 /* ---- 段階10-1：定跡帳で直接指して研究を足す ---- */
-
-/* ★ の行（押すと名前・メモを直す）：見た目は今までの 1 行のまま */
-.book-head-btn {
-  width: 100%;
-  min-height: var(--touch-min);
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
 
 .book-empty {
   display: flex;
@@ -1157,7 +1135,6 @@
 }
 
 .kifu-row.current {
-  background: var(--color-mark-soft);
   color: var(--color-text);
   box-shadow: inset 3px 0 0 var(--color-mark);
   font-weight: bold;
@@ -1209,8 +1186,23 @@
 }
 
 .kifu-open::after {
-  content: ' ▾';
+  content: '▾';
+  margin-left: 2px;
   color: var(--color-text-muted);
+  font-size: var(--font-size-tag);
+}
+
+/* 狭いスマホ（360px など）でも「117手目 △5三桂不成」まで切れないように */
+@media (max-width: 374px) {
+  .move-bar-center {
+    font-size: 15px;
+    letter-spacing: -0.03em;
+  }
+
+  .kifu-open::after {
+    margin-left: 0;
+    font-size: 10px;
+  }
 }
 
 @media (min-width: 768px) and (orientation: landscape) {
@@ -1228,7 +1220,6 @@
 .move-bar-inner {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
   height: var(--movebar-h);
 }
 
@@ -1259,7 +1250,7 @@
   min-width: 0;
   height: var(--touch-min);
   margin: 0;
-  padding: 0 var(--space-1);
+  padding: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1420,7 +1411,7 @@ button.move-bar-center.move-bar-action {
   color: var(--color-text-muted);
 }
 
-/* 定跡帳の盤の画面：★ の行の名前は明朝体 */
+/* 盤の上の行の太字は明朝体 */
 .study-head strong {
   font-family: var(--font-serif);
   font-weight: 600;
@@ -1620,9 +1611,8 @@ button.move-bar-center.move-bar-action {
   padding-left: var(--space-2);
 }
 
-/* 今たどっている研究手順の行：木の茶の左の線と淡い茶の地 */
+/* 今たどっている研究手順の行：木の茶の左の線だけ */
 .book-list .candidate-list li:has(.book-current) {
-  background: var(--color-mark-soft);
   box-shadow: inset 3px 0 0 var(--color-mark);
 }
 
@@ -1726,7 +1716,7 @@ button.move-bar-center.move-bar-action {
 /* 盤のすぐ下の操作バー（段階14。前は画面の下に固定）：墨の塗り・白い文字・カードと同じ角の丸み */
 .board-col .move-bar {
   margin-top: var(--space-2);
-  padding: 0 var(--space-2);
+  padding: 0;
   border-radius: var(--radius-card);
   background: var(--color-primary);
 }
@@ -1819,11 +1809,35 @@ button.move-bar-center.move-bar-action {
 .backup-nudge-text {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
   font-size: var(--font-size-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 見た目は 36px の 1 行。ボタンは上下に 4px はみ出して、押せる範囲を 44px に保つ */
+.notice.backup-nudge {
+  height: 36px;
+  padding-block: 0;
 }
 
 .backup-nudge .btn-ghost {
   flex: none;
+  min-height: var(--touch-min);
+  margin-block: -4px;
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-small);
+}
+
+@media (max-width: 374px) {
+  .backup-nudge-text,
+  .backup-nudge .btn-ghost:not(.backup-nudge-close) {
+    font-size: var(--font-size-tag);
+  }
+
+  .backup-nudge .btn-ghost {
+    padding-inline: var(--space-1);
+  }
 }
 
 .backup-nudge-close {
@@ -2058,28 +2072,6 @@ button.move-bar-center.move-bar-action {
   line-height: 1;
 }
 
-/* 次の稽古までの間隔の並び（今の段を墨で塗る） */
-.practice-ladder {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  align-items: center;
-  font-size: var(--font-size-small);
-  color: var(--color-text-muted);
-}
-
-.practice-step {
-  padding: 1px 5px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-chip);
-}
-
-.practice-step.on {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-primary-text);
-}
-
 .practice-after {
   display: flex;
   flex-direction: column;
@@ -2215,43 +2207,23 @@ button.move-bar-center.move-bar-action {
   display: inline-flex;
   align-items: center;
   padding: 2px var(--space-2);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-mark);
   border-radius: var(--radius-chip);
   font-size: var(--font-size-tag);
   line-height: 1.4;
-  color: var(--color-text-muted);
+  color: var(--color-mark-text);
   white-space: nowrap;
 }
 
-.kind-opp {
-  border-color: var(--color-mark);
-  color: var(--color-mark-text);
-  background: var(--color-mark-soft);
-}
-
+/* 注意・まちがいは朱。ほか（補足・状態）は上の木の茶（.kind-opp・.kind-next・.kind-beyond・.kind-hard も） */
 .kind-mine {
   border-color: var(--color-danger);
   color: var(--color-danger);
 }
 
-/* 次の一手の答えの「2週間後に復習」：木の茶 */
-.kind-next {
-  border-color: var(--color-mark);
-  color: var(--color-mark-text);
-}
-
-/* 稽古の「ここは知らないと指せない手」（段階21-3）：白い地に灰の太めの縁と太字（ほかの理由の印と見分ける） */
+/* 稽古の「ここは知らないと指せない手」（段階21-3）：理由の印の上に重ねるので白い地 */
 .kind-hard {
-  border: 2px solid var(--color-text-muted);
-  padding-block: 1px;
   background: var(--color-surface);
-  color: var(--color-text);
-  font-weight: 700;
-}
-
-.kind-beyond {
-  border-color: var(--color-ok);
-  color: var(--color-ok);
 }
 
 /* 貼り付けの窓 */
@@ -2324,7 +2296,7 @@ button.move-bar-center.move-bar-action {
   padding: 0 var(--space-2);
   border: 1px solid var(--color-mark);
   border-radius: var(--radius-chip);
-  background: var(--color-mark-soft);
+  background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
   font-size: var(--font-size-small);
@@ -2344,7 +2316,7 @@ button.move-bar-center.move-bar-action {
   display: inline-flex;
   align-items: center;
   margin-left: var(--space-1);
-  padding: 0 6px;
+  padding: 0 var(--space-2);
   border: 1px solid var(--color-danger);
   border-radius: var(--radius-chip);
   color: var(--color-danger);
@@ -2495,7 +2467,7 @@ button.move-bar-center.move-bar-action {
   display: inline-flex;
   align-items: center;
   margin-left: var(--space-1);
-  padding: 0 6px;
+  padding: 0 var(--space-2);
   border: 1px solid;
   border-radius: var(--radius-chip);
   font-family: system-ui, sans-serif;
@@ -2514,7 +2486,7 @@ button.move-bar-center.move-bar-action {
 
 .mark-alt {
   border-color: var(--color-mark);
-  background: var(--color-mark-soft);
+  background: var(--color-surface);
   color: var(--color-mark-text);
 }
 
@@ -2534,7 +2506,7 @@ button.move-bar-center.move-bar-action {
   font-weight: 400;
 }
 
-/* 候補の窓 */
+/* 候補の表 */
 .cand-list {
   margin: 0 0 var(--space-2);
   padding: 0;
@@ -2586,12 +2558,23 @@ button.move-bar-center.move-bar-action {
   min-height: 72px;
 }
 
-/* 行の ⋯ の窓：印の付け替え */
+/* 行の ⋯ の窓：印の付け替え（本命・次善・悪手の 3 つを同じ幅で） */
 .mark-choice {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--space-2);
   margin: var(--space-2) 0;
+}
+
+/* 「表から外す」と、その下の「この手から先を消す」は、線と余白で印の 3 つから離す */
+.mark-remove-row {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.mark-chooser + .menu-section-title {
+  margin-top: var(--space-5);
 }
 
 .mark-reason {
@@ -2650,18 +2633,18 @@ button.move-bar-center.move-bar-action {
   border-radius: var(--radius-card);
 }
 
-/* 段階21-3：見えにくい手の札（候補の窓・エンジンに聞くの窓） */
+/* 段階21-3：見えにくい手の札（候補の表・エンジンに聞くの窓） */
 .hard-tag {
   display: inline-flex;
   margin-left: var(--space-1);
-  padding: 0 6px;
-  border: 1px solid var(--color-text-muted);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-mark);
   border-radius: var(--radius-chip);
   background: var(--color-surface);
-  color: var(--color-text);
+  color: var(--color-mark-text);
   font-family: system-ui, sans-serif;
   font-size: var(--font-size-tag);
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.5;
   white-space: nowrap;
   vertical-align: middle;
@@ -2680,7 +2663,7 @@ button.move-bar-center.move-bar-action {
 .book-list-head .refute-close::after {
   content: '';
   position: absolute;
-  inset: -7px 0;
+  inset: -8px 0;
 }
 
 .refute-move {
@@ -2827,10 +2810,9 @@ button.move-bar-center.move-bar-action {
 
 /* 研究にある手の印（木の茶の縁） */
 .ask-has {
-  padding: 0 6px;
+  padding: 0 var(--space-2);
   border: 1px solid var(--color-mark);
   border-radius: var(--radius-chip);
-  background: var(--color-mark-soft);
   color: var(--color-mark-text);
   font-size: var(--font-size-tag);
   line-height: 1.5;
@@ -3010,11 +2992,19 @@ button.move-bar-center.move-bar-action {
 
 /* 段階22-4：定跡帳の行の「手順前後」の小さな印 */
 .transposed-tag {
+  display: inline-flex;
+  align-items: center;
   margin-left: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-mark);
+  border-radius: var(--radius-chip);
+  color: var(--color-mark-text);
+  font-family: system-ui, sans-serif;
   font-size: var(--font-size-tag);
   font-weight: 400;
-  color: var(--color-mark);
+  line-height: 1.5;
   white-space: nowrap;
+  vertical-align: middle;
 }
 
 /* 設定の整理：設定のタブは「グループの小見出し＋白いカードの中の行」 */
@@ -3090,6 +3080,10 @@ button.settings-row {
   flex: none;
   color: var(--color-text-muted);
   font-size: 20px;
+}
+
+.settings-list.settings-reset {
+  margin-top: var(--space-6);
 }
 
 .settings-row.danger {
@@ -3201,34 +3195,24 @@ button.settings-row {
   background: var(--color-danger);
 }
 
-/* 解いた履歴の ◯×の札（正解＝淡い茶の地に木の茶、まちがい＝淡い朱の地に朱） */
+/* 解いた履歴の ◯×の札（正解＝墨の塗り、まちがい＝白い地に朱の縁） */
 .nm-chip {
   display: flex;
   align-items: center;
   justify-content: center;
   height: 26px;
-  border: 1px solid var(--color-mark);
+  border: 1px solid var(--color-primary);
   border-radius: var(--radius-chip);
-  background: var(--color-mark-soft);
-  color: var(--color-mark-text);
-  font-size: var(--font-size-small);
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  font-size: var(--font-size-tag);
   font-weight: 700;
 }
 
 .nm-chip.ng {
   border-color: var(--color-danger);
-  background: var(--color-danger-soft);
+  background: var(--color-surface);
   color: var(--color-danger);
-}
-
-/* ［復習 n］［履歴］は横に並べる */
-.nm-sub-buttons {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.nm-sub-buttons .btn {
-  flex: 1;
 }
 
 /* 成績：解いた数の進み具合の棒 */
@@ -3275,8 +3259,8 @@ button.settings-row {
   margin: 0;
 }
 
-/* 文字のリンク（成績へ） */
-.nm-link {
+/* 文字のリンク（見に行くだけの操作：成績・解いた履歴・定跡帳で見る） */
+.text-link {
   align-self: flex-start;
   min-height: var(--touch-min);
   padding: 0;
@@ -3287,7 +3271,7 @@ button.settings-row {
   cursor: pointer;
 }
 
-.nm-link:disabled {
+.text-link:disabled {
   color: var(--color-text-muted);
 }
 
@@ -3330,6 +3314,12 @@ button.settings-row {
 .nm-rate-num {
   min-width: 6.5em;
   text-align: right;
+}
+
+.nm-rate-wait {
+  grid-column: 2 / -1;
+  text-align: right;
+  font-size: var(--font-size-small);
 }
 
 .nm-rate-num small {
@@ -3421,9 +3411,23 @@ button.settings-row {
   padding-inline: var(--space-2);
 }
 
-/* 解いている間の操作バーの［答えを見る］は、バーの幅いっぱい */
-.nm-giveup {
-  flex: 1;
+/* 解いている間は操作バーの場所に白い［答えを見る］（幅いっぱい）。高さは操作バーと同じ（52px と上の間）で、盤の大きさを変えない */
+.nm-ask-bar {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  margin-top: var(--space-2);
+}
+
+.nm-ask-bar .nm-giveup {
+  margin: 0;
+}
+
+/* 解く前は下の場所に枠を出さない（場所の高さは答えの後と同じ。デザインの見直し 2） */
+.nm-card[data-phase='ask'] {
+  border-color: transparent;
+  background: transparent;
+  text-align: center;
 }
 
 /* 解く画面のカードは、盤の下の残りの高さいっぱい（解く前と答えの後で同じ。中身で盤の大きさを変えない） */
@@ -3492,9 +3496,8 @@ div.nm-cmp-row {
   min-height: 36px;
 }
 
-/* 今見ている行：木の茶の左の線と淡い茶の地（定跡帳の一覧の今の行と同じ） */
+/* 今見ている行：木の茶の左の線だけ（定跡帳の一覧の今の行と同じ） */
 .nm-cmp-row[aria-pressed='true'] {
-  background: var(--color-mark-soft);
   box-shadow: inset 3px 0 0 var(--color-mark);
 }
 
@@ -3511,11 +3514,6 @@ div.nm-cmp-row {
 .nm-cmp-tags .kind-tag {
   padding: 1px 6px;
   font-size: 12px;
-}
-
-.nm-cmp-you {
-  border-color: var(--color-text-muted);
-  color: var(--color-text);
 }
 
 /* 差は評価値の左。幅が足りないときは評価値の上に折り返す */
@@ -3672,4 +3670,65 @@ div.nm-cmp-row {
 
 .nm-history-note {
   margin-top: var(--space-3);
+}
+
+/* ---- デザインの見直し 2（持ち主の判断 2026-12-05） ---- */
+
+/* 定跡帳の見出しの［稽古］：白い地に縁のボタン（盤の画面の黒い塗りは操作バー） */
+.app:not(.has-tabs) .screen-header > .head-review {
+  flex: none;
+}
+
+/* 研究手順をたどっていないときの案内（一覧の枠のいちばん上） */
+.book-note {
+  margin: 0;
+  padding: var(--space-2) 0;
+  font-size: var(--font-size-small);
+}
+
+/* iPad 横：盤の右は 1 枚の欄。上が研究の一覧（候補の表・咎め方）、下が棋譜欄で、残りの高さいっぱい */
+@media (min-width: 768px) and (orientation: landscape) {
+  .app:not(.has-tabs) .board-screen .board-frame.book-side {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    margin: var(--space-2) 0 var(--space-3) var(--space-3);
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    scrollbar-gutter: auto;
+  }
+
+  .app:not(.has-tabs) .book-side > .candidates {
+    flex: 0 0 auto;
+    max-height: 60%;
+    margin: 0;
+    padding-block: var(--space-2);
+    overflow-y: auto;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .app:not(.has-tabs) .book-side > .cand-panel {
+    max-height: 75%;
+  }
+
+  .book-side > .kifu-panel {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+    border: 0;
+    border-top: 1px solid var(--color-border);
+    border-radius: 0;
+  }
+
+  .book-side > .kifu-panel .kifu-list {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
 }

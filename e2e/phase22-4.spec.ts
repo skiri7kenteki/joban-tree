@@ -56,7 +56,7 @@ test('一覧は定跡帳ごとに 1 行。「その他」の行は平手から�
   // 行を押すと、その研究手順の終わりの局面
   await list.getByTestId('study-item').filter({ hasText: '飛車先から' }).click();
   await expect(list).toHaveCount(0);
-  await expect(page.getByTestId('study-title')).toHaveText('飛車先から');
+  await expect(page.locator('[data-current="true"] .book-names')).toHaveText('飛車先から');
   await expect(page.getByTestId('study-position')).toContainText('5手目');
   // 読み込み直しても、その他の分だけのまま
   await page.reload();
@@ -91,16 +91,16 @@ test('手順前後：相手の手番にも合流する。押すと次の局面�
   await noSideScroll(page);
 
   await page.getByTestId('study-book-branch').filter({ hasText: '飛車先から' }).click();
-  await expect(page.getByTestId('study-title')).toHaveText('飛車先から');
+  await expect(page.locator('[data-current="true"] .book-names')).toHaveText('飛車先から');
   await expect(page.getByTestId('study-position')).toContainText('4手目 △４四歩');
   await expect(page.getByTestId('book-toast')).toHaveText('「飛車先から」の手順に切り替えました');
 
   // 同じ局面から盤で △4四歩 を指しても、研究手順は足さずに進むだけ
   await page.goto(book);
   await page.reload();
-  await expect(page.getByTestId('study-title')).toHaveText('角道から');
+  await expect(page.locator('[data-current="true"] .book-names')).toHaveText('角道から');
   await play(page, '43', '44');
-  await expect(page.getByTestId('study-title')).toHaveText('飛車先から');
+  await expect(page.locator('[data-current="true"] .book-names')).toHaveText('飛車先から');
   await expect(page.getByTestId('book-toast')).toContainText('の手順に切り替えました');
   await page.goto('./#/');
   await expect(page.getByTestId('study-count')).toHaveText('研究手順 2 本');
@@ -136,7 +136,7 @@ test('一覧で直した・消した後は、前の書き込みの取り消し�
   // 一言は窓の中に出る
   await expect(list.getByTestId('study-list-message')).toContainText('直しました');
   await list.getByRole('button', { name: '閉じる' }).click();
-  await expect(page.getByTestId('study-title')).toHaveText('一覧で直した名前');
+  await expect(page.locator('[data-current="true"] .book-names')).toHaveText('一覧で直した名前');
   await page.getByTestId('book-menu').click();
   await expect(page.getByTestId('book-undo')).toBeDisabled();
 });
@@ -168,6 +168,6 @@ test('ほかのグループの研究手順の自分の手は「手順前後：�
   await page.getByTestId('mark-alt').click();
   await expect(page.getByTestId('book-transposed').getByTestId('book-mark-tag')).toHaveText('次善');
   await page.getByTestId('book-transposed').click();
-  await expect(page.getByTestId('study-title')).toHaveText('別の順の研究');
+  await expect(page.locator('[data-current="true"] .book-names')).toHaveText('別の順の研究');
   await expect(page.getByTestId('book-title')).not.toContainText('横歩取り');
 });

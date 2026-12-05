@@ -104,11 +104,11 @@
   --chip-main-bg: #2d2d2d;
   --chip-main-text: #ffffff;
   --chip-good-bg: #ffffff;
-  --chip-good-text: #66635e;
-  --chip-good-line: #e8e3da;
-  --chip-dubious-bg: #fbeae6;
+  --chip-good-text: #7a5c42;
+  --chip-good-line: #8b6b4f;
+  --chip-dubious-bg: #ffffff;
   --chip-dubious-text: #b3311f;
-  --chip-dubious-line: #e3b3aa;
+  --chip-dubious-line: #b3311f;
   --color-unverified: #66635e;
 
   --font-sans: system-ui, -apple-system, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;

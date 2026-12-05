@@ -35,8 +35,6 @@ export interface PracticeRecord {
 
 /** 間隔（日）。最後の 60 日はくり返す */
 export const STEP_DAYS = [1, 3, 7, 14, 30, 60] as const;
-/** 間隔の名前（終わりの画面に並べる） */
-export const STEP_LABELS = ['明日', '3日', '1週', '2週', '1か月', '2か月'] as const;
 /** 「身についた」とみなす段（1 週以上空く） */
 export const LEARNED_STEP = 2;
 /** はじめての研究手順を 1 日に出す数 */

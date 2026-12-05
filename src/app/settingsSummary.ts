@@ -9,7 +9,7 @@ function monthDay(t: number): string {
 }
 
 export function skipSameSummary(skip: boolean): string {
-  return skip ? '早送り する' : '早送り しない';
+  return skip ? '早送りする' : '早送りしない';
 }
 
 export function warsNameSummary(name: string): string {

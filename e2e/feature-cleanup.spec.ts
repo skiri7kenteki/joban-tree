@@ -128,8 +128,8 @@ test('定跡帳と稽古に、研究手順のメモ・局面メモ・理由が�
   await page.getByTestId('book-table').click();
   await expect(page.getByTestId('cand-item')).toHaveCount(2);
   await expect(page.getByTestId('book-memo-text')).toHaveCount(0);
-  await noHidden(page, '候補の窓');
-  await close(page);
+  await noHidden(page, '候補の表');
+  await page.getByTestId('cand-close').click();
   await page.getByTestId('book-branch-menu').first().click();
   await expect(page.getByTestId('mark-main')).toBeVisible();
   await expect(page.getByTestId('mark-reason')).toHaveCount(0);
@@ -155,13 +155,14 @@ test('定跡帳と稽古に、研究手順のメモ・局面メモ・理由が�
   await close(page);
   await page.getByTestId('book-menu').click();
   await expect(page.getByTestId('book-open-cand')).toHaveText('候補の表');
+  await expect(page.getByTestId('study-meta')).toHaveCount(0);
   await noHidden(page, '定跡帳の ⋯');
   await expect(page.getByTestId('book-edit-fields')).toHaveText('名前を直す');
   await page.getByTestId('book-edit-fields').click();
   await expect(page.getByTestId('study-note')).toHaveCount(0);
   await page.getByTestId('study-name').fill('直した名前');
   await page.getByTestId('study-save').click();
-  await expect(page.getByTestId('study-title')).toHaveText('直した名前');
+  await expect(page.locator('[data-current="true"] .book-names')).toHaveText('直した名前');
   // 相手の手番の ⋯ には、局面の窓の入口が無い
   await page.getByTestId('study-prev').click();
   await page.getByTestId('book-menu').click();

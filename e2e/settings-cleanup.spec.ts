@@ -38,7 +38,7 @@ test('設定のタブは 390×844 で 1 画面に収まり、行は 48px 以上'
     expect(box.height).toBeGreaterThanOrEqual(48);
     expect(box.y + box.height).toBeLessThanOrEqual(tabTop);
   }
-  await expect(page.getByTestId('settings-value-practice')).toHaveText('早送り する');
+  await expect(page.getByTestId('settings-value-practice')).toHaveText('早送りする');
   await expect(page.getByTestId('settings-value-games')).toHaveText('未設定');
   await expect(page.getByTestId('settings-value-data')).toHaveText('未バックアップ');
   await expect(page.getByTestId('settings-value-sync')).toHaveText('未同期');
@@ -101,7 +101,7 @@ test('下の画面で変えた設定は、戻って開き直しても残り、�
   await page.getByTestId('eval-mini').click();
   await page.getByTestId('settings-back').click();
   await page.reload();
-  await expect(page.getByTestId('settings-value-practice')).toHaveText('早送り しない');
+  await expect(page.getByTestId('settings-value-practice')).toHaveText('早送りしない');
   await expect(page.getByTestId('settings-value-games')).toHaveText('sample_user');
   await expect(page.getByTestId('settings-value-engine')).toHaveText('つようら王11mini');
 
@@ -111,12 +111,12 @@ test('下の画面で変えた設定は、戻って開き直しても残り、�
   await expect(dialog).toContainText('すべての設定を初期値に戻しますか？（ウォーズの名前は消えません）');
   await page.getByTestId('reset-cancel').click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByTestId('settings-value-practice')).toHaveText('早送り しない');
+  await expect(page.getByTestId('settings-value-practice')).toHaveText('早送りしない');
   await expect(page.getByTestId('settings-value-engine')).toHaveText('つようら王11mini');
   // 戻す：ウォーズの名前は残る
   await page.getByTestId('reset-settings').click();
   await page.getByTestId('reset-confirm').click();
-  await expect(page.getByTestId('settings-value-practice')).toHaveText('早送り する');
+  await expect(page.getByTestId('settings-value-practice')).toHaveText('早送りする');
   await expect(page.getByTestId('settings-value-engine')).toHaveText('つようら王11micro');
   await expect(page.getByTestId('settings-value-games')).toHaveText('sample_user');
 });

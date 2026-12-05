@@ -109,7 +109,6 @@ const backToHistory = () => backTo('/next-move/history');
 function Header({ kicker, label, fromHistory }: { kicker: string; label: string; fromHistory?: boolean }) {
   return (
     <div class="screen-header">
-      {/* 「次の一手」は 4 文字で戻るボタンの幅に入らないので、iPad 横でも「‹」だけ（読み上げの名前には残す） */}
       <button
         type="button"
         class="btn btn-ghost btn-back"
@@ -117,7 +116,7 @@ function Header({ kicker, label, fromHistory }: { kicker: string; label: string;
         data-testid="nm-back"
         onClick={fromHistory ? backToHistory : () => backTo('/next-move')}
       >
-        ‹
+        ‹<span class="back-text"> {fromHistory ? '解いた履歴' : '次の一手'}</span>
       </button>
       <h1 class="tree-title book-title" data-testid="nm-title">
         <span class="book-kicker">{kicker}</span>
@@ -141,9 +140,15 @@ function Finished({ mode, onContinue }: { mode: NextMoveMode; onContinue: (next:
           </p>
         )}
         {mode !== 'ahead' && <ContinueButton state={state} onContinue={onContinue} />}
-        <button type="button" class="btn btn-wide" data-testid={mode === 'play' ? 'nm-finished-stats' : 'nm-finished-tab'} onClick={() => (mode === 'play' ? go('/next-move/stats') : backTo('/next-move'))}>
-          {mode === 'play' ? '成績を見る' : 'タブに戻る'}
-        </button>
+        {mode === 'play' ? (
+          <button type="button" class="text-link" data-testid="nm-finished-stats" onClick={() => go('/next-move/stats')}>
+            成績を見る ›
+          </button>
+        ) : (
+          <button type="button" class="btn btn-wide" data-testid="nm-finished-tab" onClick={() => backTo('/next-move')}>
+            タブに戻る
+          </button>
+        )}
       </div>
     </>
   );
@@ -333,21 +338,19 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
               </span>
             </MoveBar>
           ) : (
-            // 解いている間の操作バー：真ん中に［答えを見る（まちがいにします）］だけ（‹ › は答えの後）
-            <div class="move-bar" data-testid="nm-nav">
-              <div class="move-bar-inner">
-                <button
-                  type="button"
-                  class="move-bar-center move-bar-action nm-giveup"
-                  data-testid="nm-giveup"
-                  onClick={() => {
-                    input.clear();
-                    void answer('gaveup');
-                  }}
-                >
-                  答えを見る（まちがいにします）
-                </button>
-              </div>
+            // 解いている間は、操作バーの場所に白地に縁の［答えを見る（まちがいにします）］だけ（黒い塗りは前に進む操作だけ。高さはバーと同じで盤を動かさない）
+            <div class="nm-ask-bar" data-testid="nm-nav">
+              <button
+                type="button"
+                class="btn btn-wide nm-giveup"
+                data-testid="nm-giveup"
+                onClick={() => {
+                  input.clear();
+                  void answer('gaveup');
+                }}
+              >
+                答えを見る（まちがいにします）
+              </button>
             </div>
           )}
         </div>
@@ -486,7 +489,7 @@ function CompareItem({ row, moveLabel, alt, gap, view, onView }: { row: CompareR
       <span class="nm-cmp-tags">
         {row.kind === 'answer' && <span class="chip chip-main">正解</span>}
         {alt && <span class="kind-tag">別解</span>}
-        {row.mine && <span class="kind-tag nm-cmp-you">あなた</span>}
+        {row.mine && <span class="kind-tag">あなた</span>}
       </span>
       <span class="nm-cmp-value">
         {gap !== null && <span class="muted nm-cmp-gap">2番目より {gap} 良い</span>}

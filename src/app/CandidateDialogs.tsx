@@ -1,5 +1,5 @@
 // 候補の表の窓と部品（段階21-1、v0.47.0〜。持ち主の判断 2026-11-25「すべておすすめの通りで」。計算は src/tree/candidates.ts）。
-// - 候補の窓：見出しの行の要約（か ⋯ の「候補・局面メモ」）から画面の下に。手ごとに印・評価値・読み筋。局面メモはいちばん下
+// - 候補の表：見出しの行の「候補」（か ⋯ の「候補の表」）で、盤の下の枠の中身が入れ替わる（盤は見えたまま）。手ごとに印・評価値・読み筋。局面メモはいちばん下
 // - 印の付け替え：行の ⋯ の窓の中の「本命・次善・悪手・表から外す」。理由は打ちたいときだけ
 // - どれも文字を打たなくても使える
 
@@ -20,20 +20,20 @@ export function MarkTag({ mark, text, testId }: { mark: CandidateMark; text: str
   );
 }
 
-/** 見えにくい手の札（段階21-3） */
+/** 見えにくい手の札（段階21-3）。画面の言葉は「要暗記」 */
 export function HardTag() {
   return (
     <span class="hard-tag" data-testid="hard-tag">
-      見えにくい
+      要暗記
     </span>
   );
 }
 
-/** 「見えにくい」の説明（目安であること） */
+/** 「要暗記」の説明（目安であること） */
 export function HardNote() {
   return (
     <p class="muted memo-sub" data-testid="hard-note">
-      見えにくい＝エンジンの浅い読みでは出ない手（目安）
+      要暗記＝少し読んだだけでは出てこない手（目安）
     </p>
   );
 }
@@ -213,10 +213,9 @@ export function MemoDialog({
   );
 }
 
-/** 自分の手番の候補の窓。局面メモはいちばん下 */
-export function CandidateWindow({
-  title,
-  side,
+/** 自分の手番の候補の表。定跡帳の一覧の枠の中身を入れ替えて出す（盤は隠さない）。局面メモはいちばん下 */
+export function CandidatePanel({
+  listRef,
   sfen,
   prev,
   table,
@@ -229,9 +228,7 @@ export function CandidateWindow({
   onAutoSaveMemo,
   onClose,
 }: {
-  /** 「17手目 ▲5八玉 の局面」 */
-  title: string;
-  side: Side;
+  listRef: { current: HTMLDivElement | null };
   sfen: string;
   prev: string | undefined;
   table: readonly Candidate[];
@@ -248,10 +245,13 @@ export function CandidateWindow({
 }) {
   const condition = conditionText(table);
   return (
-    <Dialog title="自分の手の候補" onClose={onClose} testId="book-cand-dialog" sheet>
-      <p class="muted memo-sub">
-        {title}（{side === 'black' ? '☗先手' : '☖後手'}の定跡帳）
-      </p>
+    <div class="card candidates book-list cand-panel" ref={listRef} data-testid="book-cand-panel">
+      <div class="candidates-head book-list-head">
+        <strong>自分の手の候補</strong>
+        <button type="button" class="btn book-ask refute-close" data-testid="cand-close" onClick={onClose}>
+          戻る
+        </button>
+      </div>
       {table.length === 0 ? (
         <>
           <p class="muted" data-testid="cand-empty">
@@ -298,10 +298,10 @@ export function CandidateWindow({
       {SHOW.comments && (
         <div class="cand-memo">
           <p class="menu-section-title">局面メモ</p>
-          <MemoEditor initial={memo} busy={busy} rows={2} onSave={onSaveMemo} onAutoSave={onAutoSaveMemo} />
+          <MemoEditor key={memo} initial={memo} busy={busy} rows={2} onSave={onSaveMemo} onAutoSave={onAutoSaveMemo} />
         </div>
       )}
-    </Dialog>
+    </div>
   );
 }
 
@@ -339,11 +339,6 @@ export function MarkChooser({
             {MARK_TEXT[mark]}
           </button>
         ))}
-        {entry && (
-          <button type="button" class="btn" data-testid="mark-remove" disabled={busy} onClick={() => onMark(null)}>
-            表から外す
-          </button>
-        )}
       </div>
       {SHOW.comments && entry && (
         <div class="mark-reason">
@@ -359,6 +354,14 @@ export function MarkChooser({
           />
           <button type="button" class="btn" data-testid="mark-reason-save" disabled={busy || reason.trim() === (entry.reason ?? '')} onClick={() => onReason(reason)}>
             保存
+          </button>
+        </div>
+      )}
+      {/* 外す操作は印の 3 つから離す（押しまちがえないように。デザインの見直し 2） */}
+      {entry && (
+        <div class="mark-remove-row">
+          <button type="button" class="btn" data-testid="mark-remove" disabled={busy} onClick={() => onMark(null)}>
+            表から外す
           </button>
         </div>
       )}

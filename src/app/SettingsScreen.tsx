@@ -144,10 +144,13 @@ function SettingsTop() {
         <div class="settings-row">
           <RowContent icon="info" name="バージョン情報" value={`v${APP_VERSION}`} valueTestId="app-version" arrow={false} />
         </div>
+      </Group>
+      {/* 危ない操作は、上のまとまりから離す（デザインの見直し 2） */}
+      <div class="settings-list settings-reset">
         <button type="button" class="settings-row danger" data-testid="reset-settings" onClick={() => setConfirmReset(true)}>
           <RowContent icon="reset" name="設定を初期値に戻す" arrow={false} />
         </button>
-      </Group>
+      </div>
 
       {confirmReset && (
         <Dialog title="設定を初期値に戻す" onClose={() => setConfirmReset(false)} testId="reset-dialog">

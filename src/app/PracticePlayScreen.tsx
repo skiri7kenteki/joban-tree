@@ -14,7 +14,7 @@ import { Board } from '../components/Board';
 import { MoveBar } from '../components/MoveBar';
 import { OnceHint } from '../components/OnceHint';
 import { PromotionBox, useMoveInput } from '../components/useMoveInput';
-import { STEP_LABELS, REASON_TEXT, judgeAnswer, nextRecord, practicePlies, practiceStart, startOfDay, type PracticeReason, type PracticeRecord } from '../practice/practice';
+import { REASON_TEXT, judgeAnswer, nextRecord, practicePlies, practiceStart, startOfDay, type PracticeReason, type PracticeRecord } from '../practice/practice';
 import { practiceRowLabel, todayOrder } from '../practice/groups';
 import { answerKey, skipStart, wrongPliesOf } from '../practice/skip';
 import { studyPositions } from '../review/studyReview';
@@ -497,8 +497,8 @@ function StudyPlay({
           {phase.kind === 'end' && (
             <div class="practice-after">
               {SHOW.comments && study.note && <p class="study-note practice-note">{study.note}</p>}
-              <button type="button" class="btn btn-wide" data-testid="practice-book" onClick={() => go(studyBookUrl(study))}>
-                定跡帳で見る
+              <button type="button" class="text-link" data-testid="practice-book" onClick={() => go(studyBookUrl(study))}>
+                定跡帳で見る ›
               </button>
             </div>
           )}
@@ -517,7 +517,7 @@ function textAt(sfen: string, usi: string, prev?: string): string {
   }
 }
 
-/** 1 本終わったときのカード：結果・次の稽古の日（段の並び）・次へ */
+/** 1 本終わったときのカード：結果・次の稽古の日・次へ */
 function EndCard({
   record,
   saveError,
@@ -538,7 +538,7 @@ function EndCard({
     <>
       {mistakes.length === 0 ? (
         <p class="status-ok" data-testid="practice-end">
-          全部正解。次は {days === 1 ? '明日' : `${days}日後`}（{record ? gameDate(record.dueAt) : ''}）です。
+          全部正解。
         </p>
       ) : (
         <p data-testid="practice-end">
@@ -549,18 +549,13 @@ function EndCard({
               {p + 1}手目 {texts[p]}
             </strong>
           ))}{' '}
-          をまちがえました。次は明日です。
+          をまちがえました。
         </p>
       )}
       {record && (
-        <div class="practice-ladder" data-testid="practice-ladder" aria-label="次の稽古までの間隔">
-          <span>次：</span>
-          {STEP_LABELS.map((l, i) => (
-            <span key={l} class={i === record.step ? 'practice-step on' : 'practice-step'}>
-              {l}
-            </span>
-          ))}
-        </div>
+        <p class="muted num" data-testid="practice-next-date">
+          次回：{days === 1 ? '明日' : `${days}日後`}（{gameDate(record.dueAt)}）
+        </p>
       )}
       {saveError && <p class="status-ng">記録を保存できませんでした（{saveError}）</p>}
       <button type="button" class="btn btn-primary btn-wide" data-testid="practice-next" onClick={onNext}>

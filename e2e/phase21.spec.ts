@@ -83,12 +83,12 @@ test('行の印と見出しの行のボタン → 候補の窓 → 行の ⋯ �
 
   // 候補の窓：評価値と読み筋
   await page.getByTestId('book-table').click();
-  const dialog = page.getByTestId('book-cand-dialog');
+  const dialog = page.getByTestId('book-cand-panel');
   await expect(dialog.getByTestId('cand-item')).toHaveCount(3);
   await expect(dialog.getByTestId('cand-item').first()).toContainText('+45 ▲３六歩 △７二銀');
   await expect(dialog.getByTestId('cand-item').last()).toContainText('咎め方：');
   await expect(dialog).toContainText('3秒・テスト');
-  await dialog.getByRole('button', { name: '閉じる' }).click();
+  await page.getByTestId('cand-close').click();
 
   // △5二玉 を本命に（前の本命は次善）→ 取り消し
   await page.getByTestId('book-branch-menu').nth(1).click();
@@ -197,7 +197,7 @@ test.describe('エンジンを使う', () => {
     await ask.getByTestId('ask-save-ok').click();
     await page.getByTestId('book-table').click();
     await expect(page.locator('[data-testid="cand-item"][data-move="9c9d"]')).toBeVisible();
-    await page.getByTestId('book-cand-dialog').getByRole('button', { name: '閉じる' }).click();
+    await page.getByTestId('cand-close').click();
     // 研究手順は増えていない
     await expect(page.getByTestId('study-book-head')).toHaveText('研究 2本');
     await page.getByTestId('book-toast-undo').click();

@@ -163,7 +163,7 @@ test('稽古：悪手はまちがい。咎め方を自動で見せて戻り、�
 
   await finish(page);
   await expect(page.getByTestId('practice-end')).toContainText('18手目 △６二玉');
-  await expect(page.getByTestId('practice-end')).toContainText('次は明日');
+  await expect(page.getByTestId('practice-next-date')).toContainText('次回：明日（');
 });
 
 test('咎め方を見ている間に悪手の印を外すと終わり、取り消しても勝手に戻らない', async ({ page }) => {
