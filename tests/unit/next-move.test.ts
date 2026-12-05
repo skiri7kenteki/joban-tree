@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import bundled from '../../src/data/next-move/problems.json';
 import samples from './next-move-samples.json';
-import { checkProblems, compareOf, evalLabel, gapOf, judgeMove, lastMoveText, lineOf, problemIdOf, problemIssue, type Problem } from '../../src/next-move/problems';
+import { checkProblems, compareOf, evalLabel, gapOf, judgeMove, lineOf, problemIdOf, problemIssue, type Problem } from '../../src/next-move/problems';
 import { sfenKey } from '../../src/shogi/position';
 import {
   hiddenIds,
@@ -166,24 +166,6 @@ describe('手の比べ（答えの画面）', () => {
     expect(gapOf({ ...base, answerEval: 35281 })).toBeNull();
     expect(gapOf({ ...base, answerEval: -2, miss: [{ move: 'b', eval: -99986, pv: ['b'] }] })).toBeNull();
     expect(gapOf({ ...base, answerEval: -700 })).toBeNull();
-  });
-});
-
-describe('直前の手の文字', () => {
-  it('指した後の局面から文字にする（打った手・成った手も。打は紛らわしいときだけ）', () => {
-    expect(lastMoveText('lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL b - 3', '3c3d')).toBe('△３四歩');
-    expect(lastMoveText('4k4/9/9/9/4B4/9/9/9/4K4 w - 2', 'B*5e')).toBe('▲５五角');
-    expect(lastMoveText('4k4/9/4+P4/9/9/9/9/9/4K4 w - 2', '5d5c+')).toBe('▲５三歩成');
-  });
-
-  it('行き先に指した側の駒が無いときは出さない', () => {
-    expect(lastMoveText('4k4/9/9/9/9/9/9/9/4K4 w - 2', '5f5e')).toBeNull();
-  });
-
-  it('同梱の問題はどれも直前の手が文字になる', () => {
-    for (const p of checkProblems(bundled).problems) {
-      if (p.last) expect(lastMoveText(p.sfen, p.last)).toMatch(/^[▲△]/);
-    }
   });
 });
 

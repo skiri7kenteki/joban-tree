@@ -3152,7 +3152,7 @@ button.settings-row {
   margin: 0;
 }
 
-/* 文字のリンク（成績へ・この問題を外す） */
+/* 文字のリンク（成績へ） */
 .nm-link {
   align-self: flex-start;
   min-height: var(--touch-min);
@@ -3236,7 +3236,7 @@ button.settings-row {
   padding: var(--space-3);
 }
 
-/* 解く画面の上の行：手番と「次の一手は？」、右に小さく経過時間 */
+/* 解く画面の上の行：手番（答えの後は正誤）、右に小さく経過時間 */
 .nm-head {
   justify-content: space-between;
 }
@@ -3292,18 +3292,6 @@ button.settings-row {
   padding-inline: var(--space-2);
 }
 
-/* 見出しの右の［この問題を外す］：小さい文字の普通のボタン（高さ 44px） */
-.screen-header > .nm-hide {
-  flex: none;
-  min-height: var(--touch-min);
-  padding: 0 var(--space-2);
-  font-size: var(--font-size-small);
-}
-
-.screen-header > .nm-hide.on {
-  color: var(--color-text-muted);
-}
-
 /* 解いている間の操作バーの［答えを見る］は、バーの幅いっぱい */
 .nm-giveup {
   flex: 1;
@@ -3321,11 +3309,6 @@ button.settings-row {
   max-height: 340px;
   margin-bottom: 0;
   padding-block: 6px;
-}
-
-/* 直前の手（解く前） */
-.nm-prev-move strong {
-  font-size: var(--font-size-heading);
 }
 
 /* 手の比べと札：入りきらないときはこの枠の中だけスクロールする（2 行は必ず見せる） */

@@ -3,11 +3,11 @@
 // 持ち主と決めたこと 2026-12-03：
 // - 解く前は種類・戦型・難易度を出さない。ヒントは無い。経過時間は小さく出すだけ（制限なし）
 // - 盤で 1 手指して答える。正解（answer か alt）・惜しい手（miss のどれか。まちがい）・ほかの手（まちがい）。操作バーの真ん中の［答えを見る］もまちがい
-// - 解く前のカードには、直前の手を文字で出す（持ち主の判断 2026-12-04）
+// - 直前の手は盤の色で分かるので、文字では出さない（持ち主の判断 2026-12-05）
 // - 答えの画面（正解のときも同じ。すぐ次へは進まない）：手の比べ（正解と惜しい手を評価値と差つきで。押すとその手順）・札（種類・戦型・難易度）。
 //   本線か咎め方を ‹ › でたどる。解説の文章は出さない
 // - 盤は手番の側が手前（後手番の問題は後手が手前。答えの画面で手順をたどっても向きは変えない。持ち主の判断 2026-12-04）
-// - 1 回答えるごとに記録（src/app/nextMove.ts）。答えの画面の［この問題を外す］で出題しない（元に戻せる）
+// - 1 回答えるごとに記録（src/app/nextMove.ts）
 // - 盤の画面の決まり（DESIGN.md「画面の決まり」の 3）：1 画面に収める。盤の大きさは決まった高さ（CARD_NEED）を下に残して決める（カードの中身で変えない）
 
 import type { ComponentChildren } from 'preact';
@@ -15,11 +15,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Board } from '../components/Board';
 import { MoveBar } from '../components/MoveBar';
 import { PromotionBox, useMoveInput } from '../components/useMoveInput';
-import { compareOf, evalLabel, gapOf, judgeMove, lastMoveText, lineOf, type CompareRow, type Line, type Problem, type Verdict } from '../next-move/problems';
-import { hiddenIds, pickRetry, pickUnsolved, stateOf, timeText } from '../next-move/records';
+import { compareOf, evalLabel, gapOf, judgeMove, lineOf, type CompareRow, type Line, type Problem, type Verdict } from '../next-move/problems';
+import { pickRetry, pickUnsolved, stateOf, timeText } from '../next-move/records';
 import { moveText, sideToMove } from '../shogi/position';
 import { boardFitProps, measureFitFrame, useBoardFit } from './boardFit';
-import { ensureNextMove, ensureProblems, nextMoveRecords, problemSet, saveAttempt, setHidden } from './nextMove';
+import { ensureNextMove, ensureProblems, nextMoveRecords, problemSet, saveAttempt } from './nextMove';
 import { backTo, go } from './router';
 
 /** play＝まだ解いていない問題を続けて、retry＝解き直しを続けて、one＝解いた履歴から選んだ 1 問 */
@@ -89,7 +89,7 @@ export function NextMovePlayScreen({ mode, problemId }: { mode: NextMoveMode; pr
 const backToHistory = () => backTo('/next-move/history');
 
 /** 見出し：‹、小さい文字で画面の種類、大きい明朝で名前。‹ の戻り先は次の一手のタブ（履歴から解くときは解いた履歴） */
-function Header({ kicker, label, right, fromHistory }: { kicker: string; label: string; right?: ComponentChildren; fromHistory?: boolean }) {
+function Header({ kicker, label, fromHistory }: { kicker: string; label: string; fromHistory?: boolean }) {
   return (
     <div class="screen-header">
       {/* 「次の一手」は 4 文字で戻るボタンの幅に入らないので、iPad 横でも「‹」だけ（読み上げの名前には残す） */}
@@ -106,7 +106,6 @@ function Header({ kicker, label, right, fromHistory }: { kicker: string; label: 
         <span class="book-kicker">{kicker}</span>
         <span class="book-label">{label}</span>
       </h1>
-      {right}
     </div>
   );
 }
@@ -172,7 +171,6 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
 
   const mainLine = lineOf(problem.sfen, problem.pv, problem.last);
   const line: Line = view === 'main' ? mainLine : lineOf(problem.sfen, problem.miss![view].pv, problem.last);
-  const prevText = problem.last ? lastMoveText(problem.sfen, problem.last) : null;
   const turn = sideToMove(problem.sfen);
   const turnText = turn === 'black' ? '☗ 先手番' : '☖ 後手番';
   const text = (usi: string) => {
@@ -257,14 +255,12 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
 
   return (
     <div class="board-screen nm-board-screen">
-      <Header kicker={kicker} label={mode === 'retry' ? '解き直し' : '次の一手は？'} fromHistory={mode === 'one'} right={answered && <HideButton problemId={problem.id} />} />
+      <Header kicker={kicker} label={mode === 'retry' ? '解き直し' : '次の一手は？'} fromHistory={mode === 'one'} />
 
       <div class="study-head">
         <p class="study-title study-title-line practice-head nm-head" data-testid="nm-head">
           {!answered ? (
-            <span data-testid="nm-turn">
-              <strong>{turnText}</strong>　次の一手は？
-            </span>
+            <strong data-testid="nm-turn">{turnText}</strong>
           ) : ok ? (
             <span class="nm-result ok" data-testid="nm-result" data-ok="1">
               ◯ 正解
@@ -324,14 +320,7 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
         <div class="tree-side board-frame" ref={frameRef}>
           <section class="card review-prompt nm-card" data-testid="nm-card" data-phase={answered ? 'answer' : 'ask'}>
             {!answered ? (
-              <>
-                {prevText && (
-                  <p class="nm-prev-move" data-testid="nm-prev-move">
-                    直前 <strong>{prevText}</strong>
-                  </p>
-                )}
-                <p class="muted">盤で指して答える</p>
-              </>
+              <p class="muted">盤で指して答える</p>
             ) : (
               <AnswerCard
                 problem={problem}
@@ -483,25 +472,6 @@ function CompareItem({ row, moveLabel, alt, gap, view, onView }: { row: CompareR
   return (
     <button type="button" class="nm-cmp-row" {...attrs} aria-pressed={view === line} onClick={() => onView(line)}>
       {body}
-    </button>
-  );
-}
-
-/** 見出しの右の［この問題を外す］（答えの後だけ。外すと出題しない・成績に数えない。もう一度押すと戻す） */
-function HideButton({ problemId }: { problemId: string }) {
-  const hidden = hiddenIds(nextMoveRecords.value ?? []).has(problemId);
-  const [busy, setBusy] = useState(false);
-  async function toggle() {
-    setBusy(true);
-    try {
-      await setHidden(problemId, !hidden);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <button type="button" class={hidden ? 'btn nm-hide on' : 'btn nm-hide'} data-testid="nm-hide" aria-pressed={hidden} disabled={busy} onClick={() => void toggle()}>
-      {hidden ? '外しました（戻す）' : 'この問題を外す'}
     </button>
   );
 }
