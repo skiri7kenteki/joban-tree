@@ -1,6 +1,6 @@
-// 次の一手の問題を入れかえる道具（scripts/next-move-import.mjs）：作り物のフォルダで、× を外す・難易度・書き出す中身を確かめる
+// 次の一手の問題を入れかえる道具（scripts/next-move-import.mjs）：作り物のフォルダで、× を外す・難易度・書き出す中身・フォルダを 2 つつなぐことを確かめる
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,6 +39,20 @@ function run(rows: string[]): string {
   return readFileSync(out, 'utf8');
 }
 
+/** 作り物の問題づくりのフォルダを 1 つ作る（判定.csv は判定なし） */
+function makeFolder(name: string, list: typeof source): string {
+  const d = join(dir, name);
+  const folders = ['1_捨て駒_王手でない', '2_捨て駒_王手', '3_中合い', '4_当たりに置く'];
+  mkdirSync(d, { recursive: true });
+  writeFileSync(join(d, 'problems.json'), JSON.stringify({ problems: list }));
+  folders.forEach((f, i) => {
+    mkdirSync(join(d, f), { recursive: true });
+    const rows = i === 0 ? list.map((p) => `Q${p.id.split('-').pop()},捨て駒,${p.style},,,`) : [];
+    writeFileSync(join(d, f, '判定.csv'), `﻿番号,種類,戦型,判定（◯△×）,難易度,ひとこと\r\n${rows.join('\r\n')}\r\n`);
+  });
+  return d;
+}
+
 describe('問題を入れかえる道具', () => {
   it('× の問題は入れず、難易度と評価値（60 秒）を写す。書き出しはアプリの確かめを通る', () => {
     const text = run([`Q01,捨て駒,${source[0].style},×,,`, `Q02,捨て駒,${source[1].style},◯,３,"良い, 手"`]);
@@ -50,5 +64,29 @@ describe('問題を入れかえる道具', () => {
 
   it('番号の行の戦型が合わないときは止まる', () => {
     expect(() => run(['Q01,捨て駒,矢倉ではない,,,', `Q02,捨て駒,${source[1].style},,,`])).toThrow();
+  });
+
+  it('フォルダを 2 つ渡すと、つないで 1 つのファイルに書く（--out で書き出し先）', () => {
+    const a = makeFolder('t5', [source[0]]);
+    const b = makeFolder('t6', [{ ...source[1], id: 't6-sute-01' }]);
+    const out = join(dir, 'both.json');
+    execFileSync(process.execPath, [SCRIPT, a, b, '--out', out], { stdio: 'pipe' });
+    const r = checkProblems(JSON.parse(readFileSync(out, 'utf8')));
+    expect(r.skipped).toBe(0);
+    expect(r.problems.map((q) => q.sfen)).toEqual([source[0].sfen, source[1].sfen]);
+  });
+
+  it('2 つのフォルダの間で同じ局面があったら、何も書かずに止めて、重なった問題を出す', () => {
+    const a = makeFolder('c5', [source[0]]);
+    const b = makeFolder('c6', [{ ...source[0], id: 't6-sute-01', source: { ...source[0].source, date: '2026-03-04' } }]);
+    const out = join(dir, 'clash.json');
+    let message = '';
+    try {
+      execFileSync(process.execPath, [SCRIPT, a, b, '--out', out], { stdio: 'pipe' });
+    } catch (error) {
+      message = String((error as { stderr: Buffer }).stderr);
+    }
+    expect(message).toContain('c5 t5-sute-01 と c6 t6-sute-01');
+    expect(existsSync(out)).toBe(false);
   });
 });

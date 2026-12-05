@@ -1,9 +1,11 @@
 // 次の一手の問題を入れかえる道具（仕様は .claude/rules/next-move.md）。
 //
-//   node scripts/next-move-import.mjs <問題づくりのフォルダ（trial5）> [書き出し先]
+//   node scripts/next-move-import.mjs <問題づくりのフォルダ（trial5）> [<フォルダ（trial6）> …] [--out 書き出し先]
+//   （フォルダ 1 つのときは、前と同じく 2 つ目に書き出し先の .json を書いてもよい）
 //
-// <フォルダ>\problems.json と 4 つの 判定.csv、work\候補.jsonl を読んで（読むだけ）、
-// src/data/next-move/problems.json を書く。判定が × の問題は入れない。
+// それぞれの <フォルダ>\problems.json と 4 つの 判定.csv、work\候補.jsonl を読んで（読むだけ）、
+// つないで 1 つの src/data/next-move/problems.json を書く。判定が × の問題は入れない。
+// フォルダの間で同じ局面（同じ id）の問題があったら、何も書かずに止める（どれとどれが重なったかを出す）。
 // 問題の形の確かめと id はアプリと同じもの（src/next-move/problems.ts）を使う。
 // 対局者の名前やファイル名は書き出さない（出どころは floodgate・日付・何手目だけ）。
 
@@ -136,35 +138,65 @@ function convert(p, judge, lastMoves) {
   };
 }
 
-const [dir, out = fileURLToPath(new URL('../src/data/next-move/problems.json', import.meta.url))] = process.argv.slice(2);
-if (!dir) fail('問題づくりのフォルダを指定してください。例：node scripts/next-move-import.mjs "%USERPROFILE%\\tsugi-itte\\trial5"');
-
-const source = JSON.parse(readText(path.join(dir, 'problems.json')).replace(/^﻿/, ''));
-const judges = readJudges(dir);
-const lastMoves = readLastMoves(dir);
-const problems = [];
-const seen = new Set();
-let rejected = 0;
-let judged = 0;
-for (const p of source.problems) {
-  if (!KINDS[p.kind]) fail(`${p.id} の種類を知りません：${p.kind}`);
-  const number = `Q${p.id.split('-').pop()}`;
-  const judge = judges.get(`${p.kind}:${number}`);
-  if (!judge) fail(`${p.id} の行（${number}）が判定.csv にありません`);
-  if (judge.style !== p.style) fail(`${p.id} と判定.csv の ${number} の戦型が違います（番号がずれていないか確かめてください）`);
-  if (!GOOD.has(judge.verdict) && !BAD.has(judge.verdict)) fail(`${p.id} の判定が ◯△× ではありません：${judge.verdict}`);
-  if (judge.verdict) judged++;
-  if (BAD.has(judge.verdict)) {
-    rejected++;
-    continue;
+/** 引数を読む：フォルダ（1 つ以上）と書き出し先（--out。フォルダ 1 つのときは前と同じく 2 つ目の .json も書き出し先） */
+function readArgs(args) {
+  const dirs = [];
+  let out = fileURLToPath(new URL('../src/data/next-move/problems.json', import.meta.url));
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--out') out = args[++i];
+    else dirs.push(args[i]);
   }
-  const q = convert(p, judge, lastMoves);
-  const issue = problemIssue(q);
-  if (issue) fail(`${p.id} がアプリの確かめを通りません（${issue}）`);
-  if (seen.has(q.id)) fail(`${p.id} と同じ局面の問題がもう 1 つあります`);
-  seen.add(q.id);
-  problems.push(q);
+  if (dirs.length === 2 && /\.json$/i.test(dirs[1]) && !fs.existsSync(path.join(dirs[1], 'problems.json'))) out = dirs.pop();
+  return { dirs, out };
 }
+
+/** 1 つのフォルダの問題をアプリの形にする。× で外した数と判定の付いた行の数も返す */
+function importFolder(dir) {
+  const source = JSON.parse(readText(path.join(dir, 'problems.json')).replace(/^﻿/, ''));
+  const judges = readJudges(dir);
+  const lastMoves = readLastMoves(dir);
+  const list = [];
+  let rejected = 0;
+  let judged = 0;
+  for (const p of source.problems) {
+    if (!KINDS[p.kind]) fail(`${p.id} の種類を知りません：${p.kind}`);
+    const number = `Q${p.id.split('-').pop()}`;
+    const judge = judges.get(`${p.kind}:${number}`);
+    if (!judge) fail(`${p.id} の行（${number}）が判定.csv にありません`);
+    if (judge.style !== p.style) fail(`${p.id} と判定.csv の ${number} の戦型が違います（番号がずれていないか確かめてください）`);
+    if (!GOOD.has(judge.verdict) && !BAD.has(judge.verdict)) fail(`${p.id} の判定が ◯△× ではありません：${judge.verdict}`);
+    if (judge.verdict) judged++;
+    if (BAD.has(judge.verdict)) {
+      rejected++;
+      continue;
+    }
+    const q = convert(p, judge, lastMoves);
+    const issue = problemIssue(q);
+    if (issue) fail(`${p.id} がアプリの確かめを通りません（${issue}）`);
+    list.push({ from: p.id, q });
+  }
+  return { list, total: source.problems.length, rejected, judged };
+}
+
+const { dirs, out } = readArgs(process.argv.slice(2));
+if (dirs.length === 0) fail('問題づくりのフォルダを指定してください。例：node scripts/next-move-import.mjs "%USERPROFILE%\tsugi-itte\trial5" "%USERPROFILE%\tsugi-itte\trial6"');
+
+const problems = [];
+const seen = new Map(); // 問題の id → 「フォルダ 元の番号」
+const clashes = [];
+const counts = [];
+for (const dir of dirs) {
+  const name = path.basename(path.resolve(dir));
+  const r = importFolder(dir);
+  for (const { from, q } of r.list) {
+    const here = `${name} ${from}`;
+    if (seen.has(q.id)) clashes.push(`${seen.get(q.id)} と ${here}`);
+    else seen.set(q.id, here);
+    problems.push(q);
+  }
+  counts.push(`${name}：入れた ${r.list.length}（元 ${r.total}・× で外した ${r.rejected}・判定の付いた行 ${r.judged}）`);
+}
+if (clashes.length > 0) fail(`同じ局面の問題があります：\n  ${clashes.join('\n  ')}\n`);
 if (problems.length === 0) fail('入れる問題がありません');
 
 // 1 問を 1 行にする（差分で見やすく、ファイルも大きくしない）
@@ -172,7 +204,8 @@ fs.writeFileSync(out, `{\n"problems": [\n${problems.map((q) => JSON.stringify(q)
 
 const countBy = (key) => problems.reduce((o, q) => ({ ...o, [q[key] ?? 'なし']: (o[q[key] ?? 'なし'] ?? 0) + 1 }), {});
 console.log(`書きました：${out}`);
-console.log(`入れた問題 ${problems.length}（元 ${source.problems.length}・× で外した ${rejected}・判定の付いた行 ${judged}）`);
+console.log(`入れた問題 ${problems.length}`);
+for (const c of counts) console.log(`  ${c}`);
 console.log(`直前の手あり ${problems.filter((q) => q.last).length}`);
 console.log('種類', countBy('kind'));
 console.log('戦型', countBy('opening'));
