@@ -72,7 +72,7 @@ const turnText = (p: Problem) => (p.sfen.split(' ')[1] === 'w' ? '☖ 後手番'
 async function plainAsk(page: Page, headings = 1) {
   await expect(page.getByTestId('nm-turn')).toHaveText(turnText(await currentProblem(page)));
   expect((await page.locator('body').innerText()).split('次の一手は？').length - 1).toBe(headings);
-  await expect(page.getByTestId('nm-card')).toHaveText('盤で指して答える答えを見た問題は、明日また出ます');
+  await expect(page.getByTestId('nm-card')).toHaveText('盤で指して答える');
 }
 
 /** 問題を外した印を保存場所に入れる（画面に外すボタンは無い。前に外した問題・同期で届いた印と同じ形）。読み直して反映する */

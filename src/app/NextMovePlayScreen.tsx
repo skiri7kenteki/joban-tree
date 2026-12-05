@@ -358,13 +358,7 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
         <div class="tree-side board-frame" ref={frameRef}>
           <section class="card review-prompt nm-card" data-testid="nm-card" data-phase={answered ? 'answer' : 'ask'}>
             {!answered ? (
-              <>
-                <p class="muted">盤で指して答える</p>
-                {/* 答えを見ると記録は×になる。責める言い方にせず、明日また出ることを伝える（持ち主の依頼 2026-12-05） */}
-                <p class="muted nm-ask-note" data-testid="nm-ask-note">
-                  答えを見た問題は、明日また出ます
-                </p>
-              </>
+              <p class="muted">盤で指して答える</p>
             ) : (
               <AnswerCard
                 problem={problem}
