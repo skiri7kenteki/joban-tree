@@ -155,7 +155,7 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 翌日�
   await expect(page.getByTestId('nm-sample')).toHaveCount(0);
   // 1 問も解いていないとき：調子は「まだ解いていません」と主なボタンだけ
   await expect(page.getByTestId('nm-summary')).toHaveText('まだ解いていません');
-  for (const id of ['nm-review', 'nm-history', 'nm-by-kind', 'nm-summary-rate']) await expect(page.getByTestId(id)).toHaveCount(0);
+  for (const id of ['nm-review', 'nm-history', 'nm-by-kind', 'nm-trend', 'nm-trend-empty', 'nm-summary-rate']) await expect(page.getByTestId(id)).toHaveCount(0);
   await expect(page.getByTestId('nm-start')).toHaveText(`問題を解く（まだ ${PROBLEMS.length}問）`);
 
   // 1 問目：正解（解く前は種類・戦型を出さない。盤の画面にタブは出さない）
@@ -234,7 +234,7 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 翌日�
   const wrong = 2 + gaveUp;
   const solved = wrong + 1;
 
-  // タブ：調子の数字・帯・種類別。集計の 3 つと苦手な種類の文章は無い
+  // タブ：調子の数字・帯・移り変わり（種類別は無い）。集計の 3 つと苦手な種類の文章は無い
   await page.getByTestId('nm-back').click();
   await expect(page.getByTestId('nm-start')).toHaveText(`問題を解く（まだ ${PROBLEMS.length - solved}問）`);
   const shown = Math.min(solved, 20);
@@ -245,7 +245,9 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 翌日�
   await expect(page.getByTestId('nm-recent-chip').first()).toHaveAttribute('data-ok', String(okShown));
   await expect(page.getByTestId('nm-band-note')).toHaveText(`${okShown}／${shown} 正解`);
   await expect(page.getByTestId('nm-diff')).toHaveCount(0);
-  await expect(page.getByTestId('nm-by-kind').getByTestId('nm-rate-row')).not.toHaveCount(0);
+  await expect(page.getByTestId('nm-by-kind')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '正答率の移り変わり' })).toBeVisible();
+  if (solved <= 20) await expect(page.getByTestId('nm-trend-empty')).toHaveText('20問解くと出ます。');
   for (const text of ['解いた問題', '今日の復習', '苦手な種類']) await expect(page.locator('body')).not.toContainText(text);
   // まちがえた日には、復習に出ない
   await expect(page.getByTestId('nm-review')).toHaveText('復習 0');
@@ -611,7 +613,7 @@ test('復習の途中で日をまたぐと、終わりの画面の［復習す�
 
 test.describe('タブと成績の図（390×844）', () => {
   test.use({ viewport: { width: 390, height: 844 } });
-  test('調子の差・帯は 20 個まで・苦手な種類は朱・移り変わりの折れ線。調子とボタンは 1 画面に入る', async ({ page }) => {
+  test('調子の差・帯は 20 個まで・タブと成績の移り変わりの折れ線。調子とボタンは 1 画面に入る', async ({ page }) => {
     await page.goto('./#/next-move');
     await expect(page.getByTestId('nm-summary')).toBeVisible();
     // 45 問：前の 20 問（6〜25 問目）より新しい 20 問の方が正解が多い形
@@ -628,7 +630,14 @@ test.describe('タブと成績の図（390×844）', () => {
     // 帯は 1 行
     const cells = await page.getByTestId('nm-recent-chip').evaluateAll((es) => new Set(es.map((e) => Math.round(e.getBoundingClientRect().top))).size);
     expect(cells).toBe(1);
-    await expect(page.locator('[data-testid="nm-rate-row"][data-weak="1"]')).toHaveCount(1);
+    // タブ：種類別は無く、ボタンの下に移り変わりの折れ線（45 問＝点が 3 つ）
+    await expect(page.getByTestId('nm-by-kind')).toHaveCount(0);
+    await expect(page.getByTestId('nm-trend-dot')).toHaveCount(3);
+    const start = (await page.getByTestId('nm-history').boundingBox())!;
+    const trend = (await page.getByTestId('nm-trend').boundingBox())!;
+    const link = (await page.getByTestId('nm-stats-link').boundingBox())!;
+    expect(trend.y).toBeGreaterThanOrEqual(start.y + start.height);
+    expect(link.y).toBeGreaterThanOrEqual(trend.y + trend.height);
     const tabbar = (await page.getByTestId('tabbar').boundingBox())!;
     for (const id of ['nm-summary', 'nm-start', 'nm-history']) {
       const box = (await page.getByTestId(id).boundingBox())!;
@@ -641,7 +650,7 @@ test.describe('タブと成績の図（390×844）', () => {
     await expect(page.getByTestId('nm-trend-dot').last()).toHaveClass(/partial/);
     await expect(page.getByTestId('nm-trend-dot').first()).not.toHaveClass(/partial/);
     await expect(page.getByTestId('nm-trend')).toContainText('41〜');
-    await expect(page.locator('[data-testid="nm-rate-row"][data-weak="1"]')).toHaveCount(0);
+    await expect(page.getByTestId('nm-by-kind').getByTestId('nm-rate-row')).not.toHaveCount(0);
     await expect(page.getByTestId('nm-hidden')).toHaveCount(0);
     expect(await page.evaluate(() => document.scrollingElement!.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });

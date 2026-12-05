@@ -3325,16 +3325,6 @@ button.settings-row {
   text-align: right;
 }
 
-/* 苦手な種類（タブ）：名前と棒を朱に */
-.nm-rate-row.weak .nm-rate-name {
-  color: var(--color-danger);
-  font-weight: 700;
-}
-
-.nm-rate-row.weak .nm-rate-fill {
-  background: var(--color-danger);
-}
-
 .nm-rate-num small {
   color: var(--color-text-muted);
   font-size: var(--font-size-tag);
