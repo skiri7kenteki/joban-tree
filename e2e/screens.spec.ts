@@ -415,6 +415,54 @@ for (const size of SIZES) {
       await page.getByTestId('nm-next').click();
       await expect(page.getByTestId('nm-history-row').first()).toHaveAttribute('data-problem-id', many.id);
       await shot(page, size.name, 'nm-14-history-hands');
+      // 復習（v0.68.0）：記録を 1 日前のことにして、タブ・解く画面・答えの画面・終わりの画面
+      const age = () =>
+        page.evaluate(
+          () =>
+            new Promise<void>((resolve) => {
+              const r = indexedDB.open('joban-tree');
+              r.onsuccess = () => {
+                const tx = r.result.transaction('nextMove', 'readwrite');
+                const store = tx.objectStore('nextMove');
+                const g = store.getAll();
+                g.onsuccess = () => g.result.forEach((x) => store.put({ ...x, at: x.at - 86400000 }));
+                tx.oncomplete = () => resolve();
+              };
+            }),
+        );
+      await age();
+      await page.goto('./#/next-move');
+      await page.reload();
+      await shot(page, size.name, 'nm-15-tab-review');
+      await page.getByTestId('nm-review').click();
+      await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
+      await shot(page, size.name, 'nm-16-review-ask');
+      for (let n = 0; await page.getByTestId('nm-giveup').isVisible(); n++) {
+        const id = (await page.getByTestId('nm-board').getAttribute('data-problem'))!;
+        const q = NM.find((x) => x.id === id)!;
+        await move(q, q.answer);
+        if (n === 0) await shot(page, size.name, 'nm-17-review-answer');
+        await page.getByTestId('nm-next').click();
+        await expect(page.getByTestId('nm-finished').or(page.getByTestId('nm-giveup'))).toBeVisible();
+      }
+      await shot(page, size.name, 'nm-18-review-finished');
+      // まだの問題が 0 で今日の復習も無いタブ（［先に復習する］）
+      await page.evaluate(
+        (ids) =>
+          new Promise<void>((resolve) => {
+            const r = indexedDB.open('joban-tree');
+            r.onsuccess = () => {
+              const tx = r.result.transaction('nextMove', 'readwrite');
+              ids.forEach((problemId, i) => tx.objectStore('nextMove').put({ id: `a-all-${i}`, problemId, at: Date.now() + i, ok: true, ms: 1000, retry: true }));
+              tx.oncomplete = () => resolve();
+            };
+          }),
+        NM.map((q) => q.id),
+      );
+      await page.goto('./#/next-move');
+      await page.reload();
+      await expect(page.getByTestId('nm-next-due')).toBeVisible();
+      await shot(page, size.name, 'nm-19-tab-ahead');
     });
   });
 }

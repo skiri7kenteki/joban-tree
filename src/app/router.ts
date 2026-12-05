@@ -2,8 +2,8 @@
 //   #/           … 定跡帳のタブ（研究手順の一覧。アプリを開くといつもここ。段階11-1）
 //   #/practice   … 稽古のタブ（段階19。前の「復習」のタブ #/reviews もここへ）
 //   #/practice/play[/<研究手順の id>] … 稽古（今日の稽古を続けて／その 1 本）。#/practice/group/<定跡帳の key> … そのグループの稽古
-//   #/next-move  … 次の一手のタブ（v0.62.0）。#/next-move/play〔まだ解いていない問題を続けて〕・#/next-move/retry〔解き直しを続けて〕・#/next-move/stats〔成績〕
-//     #/next-move/history〔解いた履歴。v0.64.0〕・#/next-move/problem/<問題の id>〔その 1 問だけ解き直す〕
+//   #/next-move  … 次の一手のタブ（v0.62.0）。#/next-move/play〔まだ解いていない問題を続けて〕・#/next-move/review〔今日の復習を続けて〕・#/next-move/ahead〔先に復習〕・#/next-move/stats〔成績〕
+//     #/next-move/history〔解いた履歴。v0.64.0〕・#/next-move/problem/<問題の id>〔その 1 問だけ解く〕
 //   #/games      … 実戦のタブ（実戦の一覧。段階18）
 //   #/game/<id>  … 実戦 1 局の照らし合わせの結果（段階18）
 //   #/book/<グループの key>[/<研究手順の id>/<手数>] … 定跡帳として見る（そのグループの研究手順をつないだツリー。段階9-2）。
@@ -27,7 +27,7 @@ export type Route =
   | { name: 'practice' }
   | { name: 'practice-play'; study?: string; group?: string }
   | { name: 'next-move' }
-  | { name: 'next-move-play'; mode: 'play' | 'retry' | 'one'; problemId?: string }
+  | { name: 'next-move-play'; mode: 'play' | 'review' | 'ahead' | 'one'; problemId?: string }
   | { name: 'next-move-history' }
   | { name: 'next-move-stats' }
   | { name: 'games' }
@@ -51,7 +51,9 @@ function parse(hash: string): Route {
   if (playGroup) return { name: 'practice-play', group: safeDecode(playGroup[1]) };
   if (path === '/next-move') return { name: 'next-move' };
   if (path === '/next-move/play') return { name: 'next-move-play', mode: 'play' };
-  if (path === '/next-move/retry') return { name: 'next-move-play', mode: 'retry' };
+  // /next-move/retry は前の版の「解き直し」の URL
+  if (path === '/next-move/review' || path === '/next-move/retry') return { name: 'next-move-play', mode: 'review' };
+  if (path === '/next-move/ahead') return { name: 'next-move-play', mode: 'ahead' };
   if (path === '/next-move/stats') return { name: 'next-move-stats' };
   if (path === '/next-move/history') return { name: 'next-move-history' };
   const one = /^\/next-move\/problem\/([^/]+)$/.exec(path);

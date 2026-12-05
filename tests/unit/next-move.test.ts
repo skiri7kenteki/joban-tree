@@ -11,7 +11,10 @@ import {
   mergeNextMove,
   newAttemptId,
   nextMoveProblem,
-  pickRetry,
+  dayStart,
+  dueDay,
+  pickAhead,
+  pickReview,
   pickUnsolved,
   stateOf,
   statsOf,
@@ -170,25 +173,76 @@ describe('手の比べ（答えの画面）', () => {
 });
 
 describe('記録と成績', () => {
-  it('まだ解いていない問題・解き直し（最後にまちがえた、その古い順）・外した問題', () => {
+  /** 2026 年 12 月 d 日の h 時（端末の日付） */
+  const day = (d: number, h = 12) => new Date(2026, 11, d, h).getTime();
+
+  it('まだ解いていない問題・今日の復習・外した問題', () => {
     const recs: NextMoveRecord[] = [
-      attempt(P(0).id, 1, false),
-      attempt(P(1).id, 2, false),
-      attempt(P(2).id, 3, true),
-      attempt(P(0).id, 4, true, { retry: true }),
-      attempt(P(3).id, 5, false),
-      hide(P(5).id, 6, true),
+      attempt(P(0).id, day(1, 10), false),
+      attempt(P(1).id, day(1, 11), false),
+      attempt(P(2).id, day(1, 12), true),
+      attempt(P(3).id, day(1, 9), false),
+      hide(P(5).id, day(1, 13), true),
     ];
-    const s = stateOf(problems, recs);
+    const s = stateOf(problems, recs, day(2, 8));
     expect(s.unsolved.map((p) => p.id)).toEqual([P(4).id]);
-    expect(s.retry.map((p) => p.id)).toEqual([P(1).id, P(3).id]);
+    // まちがいは翌日から（同じ予定日なら、解いた時刻の古い順）。正解はまだ先
+    expect(s.review.map((p) => p.id)).toEqual([P(3).id, P(0).id, P(1).id]);
+    expect(s.later.map((p) => p.id)).toEqual([P(2).id]);
+    expect(s.nextDue).toBe(dayStart(day(15)));
     expect(s.hidden.map((p) => p.id)).toEqual([P(5).id]);
     expect(pickUnsolved(s, new Set())?.id).toBe(P(4).id);
     expect(pickUnsolved(s, new Set([P(4).id]))).toBeNull();
-    expect(pickRetry(s, new Set([P(1).id]))?.id).toBe(P(3).id);
+    // 続けて解いている間は、出した問題を続けて出さない
+    expect(pickReview(s, new Set([P(3).id]))?.id).toBe(P(0).id);
+    expect(pickReview(s, new Set(s.review.map((p) => p.id)))).toBeNull();
   });
 
-  it('正答率は初めて解いたときの答え。解き直しは別に数える。外した問題は数えない', () => {
+  it('予定日は日付で数える：まちがいは 1 日後、正解は 14 日後', () => {
+    const night = attempt(P(0).id, day(1, 23), false);
+    expect(dueDay(night)).toBe(dayStart(day(2)));
+    expect(stateOf(problems, [night], day(1, 23)).review).toEqual([]);
+    expect(stateOf(problems, [night], day(2, 0)).review.map((p) => p.id)).toEqual([P(0).id]);
+    const ok = attempt(P(0).id, day(1, 23), true);
+    expect(dueDay(ok)).toBe(dayStart(day(15)));
+    expect(stateOf(problems, [ok], day(14, 23)).review).toEqual([]);
+    expect(stateOf(problems, [ok], day(15, 0)).review).toHaveLength(1);
+  });
+
+  it('復習の答え（retry）で予定日が変わる。予定日の古い順。外した問題と問題集に無い問題は入らない', () => {
+    const recs: NextMoveRecord[] = [
+      attempt(P(0).id, day(1), false),
+      attempt(P(1).id, day(3), false),
+      attempt(P(2).id, day(2), false),
+      attempt(P(3).id, day(1), false),
+      attempt('p-gone', day(1), false),
+      hide(P(3).id, day(1, 13), true),
+    ];
+    expect(stateOf(problems, recs, day(5)).review.map((p) => p.id)).toEqual([P(0).id, P(2).id, P(1).id]);
+    const after = stateOf(problems, [...recs, attempt(P(0).id, day(5), true, { retry: true }), attempt(P(2).id, day(5), false, { retry: true })], day(5, 15));
+    expect(after.review.map((p) => p.id)).toEqual([P(1).id]);
+    expect(after.later.map((p) => p.id)).toEqual([P(2).id, P(0).id]);
+    expect(after.nextDue).toBe(dayStart(day(6)));
+  });
+
+  it('先に復習：予定日の近い順。今日答えた問題は後ろに回し、ほかに無ければ出す', () => {
+    const recs: NextMoveRecord[] = [
+      attempt(P(0).id, day(3), true),
+      attempt(P(1).id, day(1), true),
+      attempt(P(2).id, day(5, 9), false),
+    ];
+    const s = stateOf(problems, recs, day(5, 12));
+    expect(s.review).toEqual([]);
+    const seen = new Set<string>();
+    const order: string[] = [];
+    for (let p = pickAhead(s, seen, day(5, 12)); p; p = pickAhead(s, seen, day(5, 12))) {
+      seen.add(p.id);
+      order.push(p.id);
+    }
+    expect(order).toEqual([P(1).id, P(0).id, P(2).id]);
+  });
+
+  it('正答率は初めて解いたときの答え。復習は別に数える。外した問題は数えない', () => {
     const recs: NextMoveRecord[] = [
       attempt(P(0).id, 1, false, { ms: 4000 }),
       attempt(P(1).id, 2, true, { ms: 2000 }),

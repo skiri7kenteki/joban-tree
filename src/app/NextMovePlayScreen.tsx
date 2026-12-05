@@ -1,4 +1,5 @@
-// 次の一手を解く画面（#/next-move/play〔まだ解いていない問題から無作為に続けて〕・#/next-move/retry〔解き直しを古い順に続けて〕・
+// 次の一手を解く画面（#/next-move/play〔まだ解いていない問題から無作為に続けて〕・#/next-move/review〔今日の復習を予定日の古い順に続けて〕・
+// #/next-move/ahead〔予定日の前の問題を先に復習〕・
 // #/next-move/problem/<問題の id>〔解いた履歴から、その 1 問だけ。v0.64.0〕）。v0.62.0〜。
 // 持ち主と決めたこと 2026-12-03：
 // - 解く前は種類・戦型・難易度を出さない。ヒントは無い。経過時間は小さく出すだけ（制限なし）
@@ -16,14 +17,18 @@ import { Board } from '../components/Board';
 import { MoveBar } from '../components/MoveBar';
 import { PromotionBox, useMoveInput } from '../components/useMoveInput';
 import { compareOf, evalLabel, gapOf, judgeMove, lineOf, type CompareRow, type Line, type Problem, type Verdict } from '../next-move/problems';
-import { pickRetry, pickUnsolved, stateOf, timeText } from '../next-move/records';
+import { pickAhead, pickReview, pickUnsolved, stateOf, timeText, type NextMoveState } from '../next-move/records';
 import { moveText, sideToMove } from '../shogi/position';
 import { boardFitProps, measureFitFrame, useBoardFit } from './boardFit';
 import { ensureNextMove, ensureProblems, nextMoveRecords, problemSet, saveAttempt } from './nextMove';
+import { gameDate } from './GamesScreen';
 import { backTo, go } from './router';
 
-/** play＝まだ解いていない問題を続けて、retry＝解き直しを続けて、one＝解いた履歴から選んだ 1 問 */
-export type NextMoveMode = 'play' | 'retry' | 'one';
+/** play＝まだ解いていない問題を続けて、review＝今日の復習、ahead＝先に復習（予定日の前）、one＝解いた履歴から選んだ 1 問 */
+export type NextMoveMode = 'play' | 'review' | 'ahead' | 'one';
+
+/** 解く画面の見出し */
+const LABELS: Record<NextMoveMode, string> = { play: '次の一手は？', review: '復習', ahead: '先に復習', one: '次の一手は？' };
 
 /** 答えの画面でたどる手順（手の比べのどの行を見ているか。'main'＝本線、数字＝惜しい手の何番目の咎め方） */
 type View = NonNullable<CompareRow['line']>;
@@ -35,7 +40,7 @@ export function NextMovePlayScreen({ mode, problemId }: { mode: NextMoveMode; pr
   const set = problemSet.value;
   const records = nextMoveRecords.value;
   const [error, setError] = useState('');
-  /** 今続けて解いている間に出した問題（解き直しでまたまちがえても、続けては出さない） */
+  /** 今続けて解いている間に出した問題（同じ問題を続けては出さない） */
   const seen = useRef(new Set<string>());
   /** 今の問題（null は残りなし。undefined はまだ選んでいない） */
   const [current, setCurrent] = useState<Problem | null | undefined>(undefined);
@@ -53,7 +58,8 @@ export function NextMovePlayScreen({ mode, problemId }: { mode: NextMoveMode; pr
     const state = stateOf(problemSet.value?.problems ?? [], nextMoveRecords.value ?? []);
     // 履歴から：id で 1 問に決める（問題集に無い・外してあるときは null）
     if (mode === 'one') return state.active.find((q) => q.id === problemId) ?? null;
-    const p = mode === 'retry' ? pickRetry(state, seen.current) : pickUnsolved(state, seen.current);
+    const pick = mode === 'review' ? pickReview : mode === 'ahead' ? pickAhead : pickUnsolved;
+    const p = pick(state, seen.current);
     if (p) seen.current.add(p.id);
     return p;
   }
@@ -66,14 +72,25 @@ export function NextMovePlayScreen({ mode, problemId }: { mode: NextMoveMode; pr
 
   if (error) return <p class="status-ng">{error}</p>;
   if (!set || !records || current === undefined) return <p class="muted">読み込み中…</p>;
-  if (current === null) return mode === 'one' ? <Missing /> : <Finished mode={mode} />;
+  /** 解き終えた画面の主なボタン：別の出し方ならその画面へ。今と同じ出し方（日をまたいで復習がまた入った）なら、ここで始め直す */
+  function resume(next: 'review' | 'ahead') {
+    if (next !== mode) {
+      go(`/next-move/${next}`);
+      return;
+    }
+    seen.current.clear();
+    setCurrent(pickNext());
+    setCount(1);
+  }
+
+  if (current === null) return mode === 'one' ? <Missing /> : <Finished mode={mode} onContinue={resume} />;
   return (
     <ProblemView
       key={`${count}:${current.id}`}
       problem={current}
       mode={mode}
       count={count}
-      rest={mode === 'retry' ? stateOf(set.problems, records).retry.filter((p) => !seen.current.has(p.id)).length : null}
+      rest={mode === 'review' ? stateOf(set.problems, records).review.filter((p) => !seen.current.has(p.id)).length : null}
       onNext={() => {
         if (mode === 'one') {
           backToHistory();
@@ -110,18 +127,36 @@ function Header({ kicker, label, fromHistory }: { kicker: string; label: string;
   );
 }
 
-/** 出す問題が無いとき */
-function Finished({ mode }: { mode: NextMoveMode }) {
+/** 出す問題が無いとき（解き終えた）。続けて解けるものがあれば、主なボタンで続ける */
+function Finished({ mode, onContinue }: { mode: NextMoveMode; onContinue: (next: 'review' | 'ahead') => void }) {
+  const state = stateOf(problemSet.value?.problems ?? [], nextMoveRecords.value ?? []);
   return (
     <>
-      <Header kicker="次の一手" label={mode === 'retry' ? '解き直し' : '問題'} />
+      <Header kicker="次の一手" label={mode === 'play' ? '問題' : LABELS[mode]} />
       <div class="card nm-finished" data-testid="nm-finished">
-        <p>{mode === 'retry' ? '解き直す問題はありません。' : '全部の問題を解きました。'}</p>
-        <button type="button" class="btn btn-primary btn-wide" data-testid="nm-finished-stats" onClick={() => go('/next-move/stats')}>
-          成績を見る
+        {mode === 'play' ? <p>全部の問題を解きました。</p> : <p>{mode === 'review' ? '今日の復習は終わりました。' : 'ひと通り復習しました。'}</p>}
+        {mode !== 'play' && state.nextDue !== null && (
+          <p class="muted num" data-testid="nm-finished-next">
+            次は {gameDate(state.nextDue)}
+          </p>
+        )}
+        {mode !== 'ahead' && <ContinueButton state={state} onContinue={onContinue} />}
+        <button type="button" class="btn btn-wide" data-testid={mode === 'play' ? 'nm-finished-stats' : 'nm-finished-tab'} onClick={() => (mode === 'play' ? go('/next-move/stats') : backTo('/next-move'))}>
+          {mode === 'play' ? '成績を見る' : 'タブに戻る'}
         </button>
       </div>
     </>
+  );
+}
+
+/** 解き終えた画面の主なボタン：今日の復習があれば復習、無ければ先に復習（どちらも無ければ出さない） */
+function ContinueButton({ state, onContinue }: { state: NextMoveState; onContinue: (next: 'review' | 'ahead') => void }) {
+  const review = state.review.length;
+  if (review === 0 && state.later.length === 0) return null;
+  return (
+    <button type="button" class="btn btn-primary btn-wide" data-testid="nm-finished-continue" onClick={() => onContinue(review > 0 ? 'review' : 'ahead')}>
+      {review > 0 ? `復習する（${review}問）` : '先に復習する'}
+    </button>
   );
 }
 
@@ -251,11 +286,11 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
   const boardFit = useBoardFit(boardRef, (board) => (frameRef.current ? measureFitFrame(board, frameRef.current, CARD_NEED) : null));
 
   const ok = answered?.verdict === 'correct';
-  const kicker = mode === 'one' ? '履歴から' : mode === 'retry' ? `解き直し ${count}問目${rest !== null ? `（あと ${rest}問）` : ''}` : `次の一手 ${count}問目`;
+  const kicker = mode === 'one' ? '履歴から' : `次の一手 ${count}問目${rest !== null ? `（あと ${rest}問）` : ''}`;
 
   return (
     <div class="board-screen nm-board-screen">
-      <Header kicker={kicker} label={mode === 'retry' ? '解き直し' : '次の一手は？'} fromHistory={mode === 'one'} />
+      <Header kicker={kicker} label={LABELS[mode]} fromHistory={mode === 'one'} />
 
       <div class="study-head">
         <p class="study-title study-title-line practice-head nm-head" data-testid="nm-head">
@@ -376,11 +411,10 @@ function AnswerCard({
             {problem.opening}
           </span>
           {problem.level && <span class="kind-tag">{problem.level}</span>}
-          {!ok && (
-            <span class="kind-tag kind-mine" data-testid="nm-to-retry">
-              解き直しに入れました
-            </span>
-          )}
+          {/* 次にいつ出るか（日数は records.ts の REVIEW_DAYS_OK・REVIEW_DAYS_WRONG） */}
+          <span class={ok ? 'kind-tag kind-next' : 'kind-tag kind-mine'} data-testid="nm-next-review">
+            {ok ? '2週間後に復習' : '明日 復習'}
+          </span>
         </p>
       </CompareList>
       {/* 記録が残らない知らせは、スクロールする枠の外（隠れないように） */}

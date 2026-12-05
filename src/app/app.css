@@ -2227,6 +2227,12 @@ button.move-bar-center.move-bar-action {
   color: var(--color-danger);
 }
 
+/* 次の一手の答えの「2週間後に復習」：木の茶 */
+.kind-next {
+  border-color: var(--color-mark);
+  color: var(--color-mark-text);
+}
+
 /* 稽古の「ここは知らないと指せない手」（段階21-3）：白い地に灰の太めの縁と太字（ほかの理由の印と見分ける） */
 .kind-hard {
   border: 2px solid var(--color-text-muted);
@@ -3234,6 +3240,17 @@ button.settings-row {
 
 .nm-finished {
   padding: var(--space-3);
+}
+
+.nm-finished .btn + .btn {
+  margin-top: var(--space-2);
+}
+
+/* タブの主なボタンが［先に復習する］のときの、下の小さな文字 */
+.nm-next-due {
+  margin: 0;
+  text-align: center;
+  font-size: var(--font-size-small);
 }
 
 /* 解く画面の上の行：手番（答えの後は正誤）、右に小さく経過時間 */
