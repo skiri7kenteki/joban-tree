@@ -143,8 +143,9 @@ function readArgs(args) {
   const dirs = [];
   let out = fileURLToPath(new URL('../src/data/next-move/problems.json', import.meta.url));
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--out') out = args[++i];
-    else dirs.push(args[i]);
+    if (args[i] !== '--out') dirs.push(args[i]);
+    else if (args[i + 1] && args[i + 1] !== '--out') out = args[++i];
+    else fail('--out のあとに書き出し先のファイルを書いてください');
   }
   if (dirs.length === 2 && /\.json$/i.test(dirs[1]) && !fs.existsSync(path.join(dirs[1], 'problems.json'))) out = dirs.pop();
   return { dirs, out };
@@ -179,7 +180,7 @@ function importFolder(dir) {
 }
 
 const { dirs, out } = readArgs(process.argv.slice(2));
-if (dirs.length === 0) fail('問題づくりのフォルダを指定してください。例：node scripts/next-move-import.mjs "%USERPROFILE%\tsugi-itte\trial5" "%USERPROFILE%\tsugi-itte\trial6"');
+if (dirs.length === 0) fail('問題づくりのフォルダを指定してください。例：node scripts/next-move-import.mjs "%USERPROFILE%\\tsugi-itte\\trial5" "%USERPROFILE%\\tsugi-itte\\trial6"');
 
 const problems = [];
 const seen = new Map(); // 問題の id → 「フォルダ 元の番号」
