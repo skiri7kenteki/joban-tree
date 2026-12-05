@@ -121,7 +121,7 @@ async function oldColors(page: Page): Promise<string[]> {
 }
 
 test.describe('12-1 色・文字・部品の土台（段階16 で明るい対局室）', () => {
-  test('どの画面も明るい地に白いカード。見出しは帯なし、主なボタン・操作バー・選んでいる切り替えは墨、下のタブは白。藍と金はどこにも残らない', async ({ page }) => {
+  test('どの画面も明るい地に白いカード。見出しは帯なし、主なボタンは木の茶、操作バーは墨、下のタブは白。藍と金はどこにも残らない', async ({ page }) => {
     await openHome(page);
     await page.getByTestId('study-import-file').setInputFiles({
       name: 's.json',
@@ -146,8 +146,8 @@ test.describe('12-1 色・文字・部品の土台（段階16 で明るい対局
     expect(await style('.tree-group', 'background-color')).toBe('rgba(0, 0, 0, 0)');
     expect(await style('.tree-group .tree-list', 'background-color')).toBe('rgb(255, 255, 255)');
     expect(await style('.tree-group .tree-row', 'box-shadow')).toBe('none');
-    // 主なボタンは墨の塗りに白い文字（グラデーションも影もなし）
-    expect(await style('[data-testid="study-register"]', 'background-color')).toBe('rgb(45, 45, 45)');
+    // 主なボタンは木の茶の塗りに白い文字（グラデーションも影もなし。持ち主の判断 2026-12-05）
+    expect(await style('[data-testid="study-register"]', 'background-color')).toBe('rgb(122, 92, 66)');
     expect(await style('[data-testid="study-register"]', 'color')).toBe('rgb(255, 255, 255)');
     expect(await style('[data-testid="study-register"]', 'background-image')).toBe('none');
     expect(await style('[data-testid="study-register"]', 'box-shadow')).toBe('none');

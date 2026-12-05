@@ -95,6 +95,9 @@ test('通して指す：まちがえたら正解を指して続く → 明日。
   await expect(page.getByTestId('practice-next-date')).toContainText('次回：明日（');
   await expect(page.locator('[data-testid="practice-pip"].ng')).toHaveCount(1);
   await expect(page.locator('[data-testid="practice-pip"].ok')).toHaveCount(2);
+  // まちがいは丸でなく × の形（透明な地に 2 本の棒）
+  const cross = await page.locator('[data-testid="practice-pip"].ng').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e, '::before').backgroundColor, getComputedStyle(e, '::after').transform !== 'none']);
+  expect(cross).toEqual(['rgba(0, 0, 0, 0)', 'rgb(179, 49, 31)', true]);
   // 終わった後は、さかのぼって見られる
   await page.getByTestId('practice-prev').click();
   await expect(page.getByTestId('practice-position')).toContainText('21手目');

@@ -6,6 +6,7 @@
 // 一覧の元は src/next-move/records.ts の historyOf
 
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { ResultMark } from '../components/ResultMark';
 import { Board } from '../components/Board';
 import type { Problem } from '../next-move/problems';
 import { HISTORY_LIMIT, historyOf, statsOf, type HistoryRow } from '../next-move/records';
@@ -105,8 +106,8 @@ function Row({ row }: { row: HistoryRow }) {
       <SmallBoard problem={problem} />
       <span class="nm-history-info">
         <span class="nm-history-last">
-          <span class={last.ok ? 'nm-chip ok' : 'nm-chip ng'} data-testid="nm-history-mark" aria-label={last.ok ? '正解' : 'まちがい'}>
-            {last.ok ? '◯' : '×'}
+          <span class={last.ok ? 'nm-chip ok' : 'nm-chip ng'} data-testid="nm-history-mark" role="img" aria-label={last.ok ? '正解' : 'まちがい'}>
+            {last.ok ? <ResultMark ok /> : '×'}
           </span>
           <span class="num" data-testid="nm-history-date">
             {dateTimeText(last.at)}

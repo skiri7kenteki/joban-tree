@@ -27,7 +27,7 @@
   --color-border: #e8e3da;
   --color-text: #2d2d2d;
   --color-text-muted: #66635e;
-  /* 墨（主の色）：主なボタン・盤の下の操作バー・選んでいるタブと切り替え・知らせ */
+  /* 墨（主の色）：盤の下の操作バー・選んでいるタブ・知らせ（盤を動かす所と知らせ。持ち主の判断 2026-12-05） */
   --color-primary: #2d2d2d;
   --color-primary-text: #ffffff;
   --color-primary-muted: rgba(255, 255, 255, 0.72);
@@ -36,6 +36,9 @@
   --color-mark: #8b6b4f;
   --color-mark-text: #7a5c42;
   --color-mark-soft: #f3ece2;
+  /* 前に進む操作（主なボタン）の塗りとその上の文字。チェックの印・エンジンに聞くの探索中の棒も（持ち主の判断 2026-12-05） */
+  --color-action: #7a5c42;
+  --color-action-text: #ffffff;
   /* 知らせ（墨の地）の上の文字のボタン */
   --color-mark-on-primary: #e9d9c2;
   --color-danger: #b3311f;
@@ -100,9 +103,10 @@
   --color-eval-bad: #b3311f;
   --color-eval-even: #2d2d2d;
 
-  /* ラベル（段階16、持ち主の判断 2026-11-22）：本線＝墨の塗りに白い文字、有力＝白い地に線と灰の文字、疑問手＝淡い朱の地に朱の文字と縁（咎められる手） */
-  --chip-main-bg: #2d2d2d;
-  --chip-main-text: #ffffff;
+  /* ラベル：本線・本命・正解＝淡い木の地に木の茶の文字と縁（太字。持ち主の判断 2026-12-05）、有力＝白い地に線と灰の文字、疑問手＝淡い朱の地に朱の文字と縁（咎められる手） */
+  --chip-main-bg: #f3ece2;
+  --chip-main-text: #7a5c42;
+  --chip-main-line: #8b6b4f;
   --chip-good-bg: #ffffff;
   --chip-good-text: #7a5c42;
   --chip-good-line: #8b6b4f;

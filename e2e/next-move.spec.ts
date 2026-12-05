@@ -166,7 +166,9 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 翌日�
   await expect(page.getByTestId('nm-kind')).toHaveCount(0);
   const p1 = await currentProblem(page);
   await play(page, p1.answer);
-  await expect(page.getByTestId('nm-result')).toHaveText('◯ 正解');
+  await expect(page.getByTestId('nm-result')).toHaveText('正解');
+  // 正解は ● を描く
+  await expect(page.getByTestId('nm-result').locator('circle')).toHaveCount(1);
   await expect(page.getByTestId('nm-line')).toHaveText(`正解 1／${p1.pv.length}手`);
   await expect(page.getByTestId('nm-kind')).toHaveText(p1.kind);
   await expect(page.getByTestId('nm-opening')).toHaveText(p1.opening);
@@ -269,7 +271,7 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 翌日�
     await expect(page.getByTestId('nm-title')).toContainText('復習');
     await plainAsk(page, 0);
     await play(page, (await currentProblem(page)).answer);
-    await expect(page.getByTestId('nm-result')).toHaveText('◯ 正解');
+    await expect(page.getByTestId('nm-result')).toHaveText('正解');
     await expect(page.getByTestId('nm-next-review')).toHaveText('2週間後に復習');
     await page.getByTestId('nm-next').click();
   }
@@ -454,7 +456,7 @@ for (const { name, index } of [
       await expect(mine).toHaveAttribute('aria-pressed', 'false');
     }
     await play(page, p.answer);
-    await expect(page.getByTestId('nm-result')).toHaveText('◯ 正解');
+    await expect(page.getByTestId('nm-result')).toHaveText('正解');
     // 手順をたどって手番が変わっても回さない
     for (const button of ['nm-first', 'nm-next-move', 'nm-next-move', 'nm-last']) {
       await page.getByTestId(button).click();
@@ -514,11 +516,12 @@ test('解いた履歴：一覧の行を押すと同じ問題をもう一度解�
   await expect(page.getByTestId('nm-board').getByTestId('board')).toHaveAttribute('data-sfen', p.sfen);
   await expect(page.getByTestId('nm-kind')).toHaveCount(0);
   await play(page, p.answer);
-  await expect(page.getByTestId('nm-result')).toHaveText('◯ 正解');
+  await expect(page.getByTestId('nm-result')).toHaveText('正解');
   await expect(page.getByTestId('nm-next')).toHaveText('履歴に戻る');
   await page.getByTestId('nm-next').click();
   await expect(row.getByTestId('nm-history-count')).toHaveText('2回 解いて 1回 正解');
-  await expect(row.getByTestId('nm-history-mark')).toHaveText('◯');
+  await expect(row.getByTestId('nm-history-mark')).toHaveAttribute('aria-label', '正解');
+  await expect(row.getByTestId('nm-history-mark').locator('circle')).toHaveCount(1);
   // 保存した答え：1 回目は初めて、履歴から解いた 2 回目は初めてでない答え
   expect((await storedRecords(page)).sort((a, b) => a.at - b.at).map((r) => r.retry)).toEqual([false, true]);
 
@@ -635,9 +638,18 @@ test.describe('タブと成績の図（390×844）', () => {
     await expect(page.getByTestId('nm-diff')).toContainText(diff > 0 ? `＋${diff}` : diff < 0 ? `−${-diff}` : '±0');
     await expect(page.getByTestId('nm-diff')).toContainText('その前の20問より');
     await expect(page.getByTestId('nm-recent-chip')).toHaveCount(20);
-    // 帯は 1 行
-    const cells = await page.getByTestId('nm-recent-chip').evaluateAll((es) => new Set(es.map((e) => Math.round(e.getBoundingClientRect().top))).size);
-    expect(cells).toBe(1);
+    // 帯は 360・390・412px で 1 行。正解は ●、まちがいは ×。5 問ごとに間が広い
+    for (const width of [360, 412, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const boxes = await page.getByTestId('nm-recent-chip').evaluateAll((es) => es.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+      expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(1);
+      expect(boxes[19].right).toBeLessThanOrEqual(width - 20 + 0.5);
+      expect(boxes[0].width).toBeGreaterThanOrEqual(11);
+      expect(boxes[0].width).toBeLessThanOrEqual(14);
+      expect(boxes[5].left - boxes[4].right).toBeGreaterThan(boxes[4].left - boxes[3].right + 4);
+    }
+    await expect(page.locator('[data-testid="nm-recent-chip"][data-ok="1"] circle')).toHaveCount(count(25, 45));
+    await expect(page.locator('[data-testid="nm-recent-chip"][data-ok="0"] path')).toHaveCount(20 - count(25, 45));
     // タブ：種類別は無く、ボタンの下に移り変わりの折れ線（45 問＝点が 3 つ）
     await expect(page.getByTestId('nm-by-kind')).toHaveCount(0);
     await expect(page.getByTestId('nm-trend-dot')).toHaveCount(3);

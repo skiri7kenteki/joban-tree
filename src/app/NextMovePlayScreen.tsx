@@ -13,6 +13,7 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { ResultMark } from '../components/ResultMark';
 import { Board } from '../components/Board';
 import { MoveBar } from '../components/MoveBar';
 import { PromotionBox, useMoveInput } from '../components/useMoveInput';
@@ -303,7 +304,8 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
             <strong data-testid="nm-turn">{turnText}</strong>
           ) : ok ? (
             <span class="nm-result ok" data-testid="nm-result" data-ok="1">
-              ◯ 正解
+              <ResultMark ok />
+              正解
             </span>
           ) : (
             <span class="nm-result ng" data-testid="nm-result" data-ok="0">

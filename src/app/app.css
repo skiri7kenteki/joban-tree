@@ -20,11 +20,11 @@
   color: var(--color-danger);
 }
 
-/* 選んでいる切り替え：墨の塗りに白い文字（段階16） */
+/* 選んでいる切り替え：淡い木の地に木の茶の文字と縁（持ち主の判断 2026-12-05） */
 .btn-toggle.on {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-primary-text);
+  border-color: var(--color-mark);
+  background: var(--color-mark-soft);
+  color: var(--color-mark-text);
   font-weight: 600;
 }
 
@@ -308,6 +308,8 @@
 .chip-main {
   background: var(--chip-main-bg);
   color: var(--chip-main-text);
+  box-shadow: inset 0 0 0 1px var(--chip-main-line);
+  font-weight: 700;
 }
 
 .chip-good {
@@ -851,7 +853,7 @@
   flex: 0 0 auto;
   width: 22px;
   height: 22px;
-  accent-color: var(--color-primary);
+  accent-color: var(--color-action);
 }
 
 .study-delete-bar {
@@ -2020,7 +2022,7 @@ button.move-bar-center.move-bar-action {
   transform: translateY(-50%);
 }
 
-/* 自分の手の数だけの丸（正解＝木の茶、まちがい＝朱、今答える手＝太い縁） */
+/* 自分の手の数だけの丸（正解＝木の茶の ●、まちがい＝朱の ×、今答える手＝太い縁） */
 .practice-pips {
   display: inline-flex;
   flex-wrap: wrap;
@@ -2046,9 +2048,29 @@ button.move-bar-center.move-bar-action {
   background: var(--color-mark);
 }
 
+/* まちがいは丸でなく × の形（色が分かりにくくても分かるように） */
 .practice-pip.ng {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.practice-pip.ng::before,
+.practice-pip.ng::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: -1px;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
   background: var(--color-danger);
-  border-color: var(--color-danger);
+  transform: rotate(45deg);
+}
+
+.practice-pip.ng::after {
+  transform: rotate(-45deg);
 }
 
 .practice-pip.now {
@@ -2470,7 +2492,7 @@ button.move-bar-center.move-bar-action {
 
 /* ---- 段階21-1：自分の手の候補表 ---- */
 
-/* 印の札：本命は墨の塗り、次善は木の茶、悪手は朱 */
+/* 印の札：本命は淡い木の地に太字、次善は白い地に木の茶、悪手は朱 */
 .mark-tag {
   display: inline-flex;
   align-items: center;
@@ -2487,9 +2509,10 @@ button.move-bar-center.move-bar-action {
 }
 
 .mark-main {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-primary-text);
+  border-color: var(--chip-main-line);
+  background: var(--chip-main-bg);
+  color: var(--chip-main-text);
+  font-weight: 700;
 }
 
 .mark-alt {
@@ -2754,7 +2777,7 @@ button.move-bar-center.move-bar-action {
   display: block;
   height: 100%;
   width: 0;
-  background: var(--color-primary);
+  background: var(--color-action);
   animation-name: ask-grow;
   animation-timing-function: linear;
   animation-fill-mode: forwards;
@@ -2873,7 +2896,7 @@ button.move-bar-center.move-bar-action {
   flex: 0 0 auto;
   width: 22px;
   height: 22px;
-  accent-color: var(--color-primary);
+  accent-color: var(--color-action);
 }
 
 .basic-text {
@@ -3128,7 +3151,7 @@ button.settings-row {
   gap: var(--space-2);
 }
 
-/* タブのいちばん上の「調子」：大きな正答率・差・◯× の帯（カードにしない） */
+/* タブのいちばん上の「調子」：大きな正答率・差・●× の帯（カードにしない） */
 .nm-form {
   margin-bottom: var(--space-3);
 }
@@ -3184,37 +3207,58 @@ button.settings-row {
   color: var(--color-danger);
 }
 
-/* 最近 20 問の帯：20 個の四角を 1 行（左が古い。正解＝木の茶、まちがい＝朱） */
+/* 最近 20 問の帯：●× を 1 行（左が古い。正解＝木の茶の ●、まちがい＝朱の ×）。5 問ごとに少し間をあける。
+   1 つの枠は画面の幅に合わせて 14px まで縮む（360px の画面で約 11px） */
 .nm-band {
-  display: grid;
-  grid-template-columns: repeat(20, minmax(0, 1fr));
-  gap: 3px;
-  max-width: 420px;
-  margin: var(--space-1) 0;
+  display: flex;
+  gap: 4px;
+  margin: var(--space-2) 0;
 }
 
 .nm-band-cell {
+  flex: 1 1 0;
+  max-width: 14px;
   aspect-ratio: 1;
-  border-radius: 3px;
-  background: var(--color-mark);
 }
 
-.nm-band-cell.ng {
-  background: var(--color-danger);
+.nm-band-cell:nth-child(5n + 1):not(:first-child) {
+  margin-left: 5px;
 }
 
-/* 解いた履歴の ◯×の札（正解＝墨の塗り、まちがい＝白い地に朱の縁） */
+/* 正誤の印（src/components/ResultMark.tsx。字体の ●× は端末で形が変わるので描く） */
+.result-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.result-mark circle {
+  fill: var(--color-mark);
+}
+
+.result-mark path {
+  fill: none;
+  stroke: var(--color-danger);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+}
+
+/* 解いた履歴の正誤の札（正解＝淡い木の地に木の茶の ●、まちがい＝白い地に朱の縁と ×） */
 .nm-chip {
   display: flex;
   align-items: center;
   justify-content: center;
   height: 26px;
-  border: 1px solid var(--color-primary);
+  border: 1px solid var(--color-mark);
   border-radius: var(--radius-chip);
-  background: var(--color-primary);
-  color: var(--color-primary-text);
+  background: var(--color-mark-soft);
   font-size: var(--font-size-tag);
   font-weight: 700;
+}
+
+.nm-chip .result-mark {
+  width: 14px;
+  height: 14px;
 }
 
 .nm-chip.ng {
@@ -3379,6 +3423,15 @@ button.settings-row {
 
 .nm-result.ok {
   color: var(--color-mark-text);
+}
+
+/* 「● 正解」の ● */
+.nm-result .result-mark {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: var(--space-1);
+  vertical-align: -2px;
 }
 
 .nm-result.ng {
@@ -3566,7 +3619,7 @@ div.nm-cmp-row {
 
 /* ---- 次の一手：解いた履歴（v0.64.0） ---- */
 
-/* 絞り込み：chip を 44px の押せる大きさにした切り替え（選んでいる方は墨の塗り） */
+/* 絞り込み：chip を 44px の押せる大きさにした切り替え（選んでいる方は淡い木の地） */
 .nm-filter {
   display: flex;
   gap: var(--space-2);
@@ -3586,9 +3639,10 @@ div.nm-cmp-row {
 }
 
 .nm-filter .chip[aria-pressed='true'] {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-primary-text);
+  border-color: var(--color-mark);
+  background: var(--color-mark-soft);
+  color: var(--color-mark-text);
+  font-weight: 600;
 }
 
 /* 1 枚のカードに、線で区切った行 */

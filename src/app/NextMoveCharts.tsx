@@ -1,12 +1,13 @@
-// 次の一手のタブと成績の図（v0.69.0。持ち主の判断 2026-12-05）：最近の正答率と ◯× の帯、進み具合の棒、正答率の移り変わりの折れ線。
+// 次の一手のタブと成績の図（v0.69.0。持ち主の判断 2026-12-05）：最近の正答率と ●× の帯、進み具合の棒、正答率の移り変わりの折れ線。
 // 棒と帯は HTML と CSS、折れ線は手書きの SVG（ライブラリは足さない）。数えるのは src/next-move/records.ts の statsOf
 
+import { ResultMark } from '../components/ResultMark';
 import { percent, RECENT, TREND_SIZE, type NextMoveStats, type TrendPoint } from '../next-move/records';
 
 /** 差の文字（「＋15」「−10」「±0」） */
 const diffText = (n: number) => (n > 0 ? `＋${n}` : n < 0 ? `−${-n}` : '±0');
 
-/** タブのいちばん上の「調子」：最近 20 問の正答率（初めての答え）・その前の 20 問との差・◯× の帯 */
+/** タブのいちばん上の「調子」：最近 20 問の正答率（初めての答え）・その前の 20 問との差・●× の帯 */
 export function Condition({ stats }: { stats: NextMoveStats }) {
   const { recent, recentRate, recentDiff } = stats;
   if (recentRate === null) {
@@ -37,7 +38,9 @@ export function Condition({ stats }: { stats: NextMoveStats }) {
       </div>
       <div class="nm-band" data-testid="nm-recent" role="img" aria-label={`左が古い順に ${recent.map((r) => (r ? '◯' : '×')).join('')}`}>
         {recent.map((r, i) => (
-          <span key={i} class={r ? 'nm-band-cell ok' : 'nm-band-cell ng'} data-testid="nm-recent-chip" data-ok={r ? '1' : '0'} />
+          <span key={i} class={r ? 'nm-band-cell ok' : 'nm-band-cell ng'} data-testid="nm-recent-chip" data-ok={r ? '1' : '0'}>
+            <ResultMark ok={r} />
+          </span>
         ))}
       </div>
       <p class="muted num nm-band-note" data-testid="nm-band-note">

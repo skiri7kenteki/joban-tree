@@ -56,7 +56,8 @@ paths:
   文字の段・余白（一覧の画面と窓の左右は `--page-gutter` 20px。タブの無い KIF の取り込みは `.main-gutter`）・角の丸み・影（盤と駒台・窓・知らせだけ）・カード（行の一覧は 1 枚のカードに線で区切る＝`.tree-group .tree-list`・`.tree-list.list-card`・`.nm-history-list`。集計はカードにしない）。
   読み筋は全部出したまま（開く操作を足さない）。見た目の値は `e2e/phase12.spec.ts`、盤の幅の下限は `e2e/one-screen.spec.ts` が確かめる
 - **明るい対局室（段階16、v0.40.0〜、持ち主の依頼書 stage16-prompt・判断 2026-11-22「本線は黒塗りの方がよい、他は全ておすすめの通りで」）**：藍と金をやめ、すべての画面を明るい地＋白いカードに。
-  色の変数は役目の名前（`--color-primary`＝墨・`--color-mark`＝木の茶 など。DESIGN.md の色の表）。入れ替えるのは墨の上（`.move-bar`・`.toast`）だけ。駒台は盤と同じ木目（`stand-wood.webp` は消した）。
+  色の変数は役目の名前（`--color-primary`＝墨・`--color-mark`＝木の茶・`--color-action`＝前に進む操作の塗り など。DESIGN.md の色の表）。入れ替えるのは墨の上（`.move-bar`・`.toast`）だけ。駒台は盤と同じ木目（`stand-wood.webp` は消した）。
+  墨の塗りは盤を動かす所（操作バー）と知らせだけ。主なボタンは木の茶、選んでいる切り替えと本命・本線・正解の札は淡い木の地、正誤は ●×（持ち主の判断 2026-12-05。依頼書 `docs/claude/marks-buttons.md`）。
   `e2e/phase12.spec.ts` の `oldColors` が藍と金が残っていないことを、`lowContrast` が全画面の文字と地の差を確かめる
 - **一覧の 4 画面の見出し（段階24、v0.54.0、持ち主の依頼 2026-11-26）**：定跡帳・稽古・実戦・設定のタブの `h1` に共通のクラス `page-title`（`app.css`。色は `--color-title`・`--color-title-line`・`--color-title-diamond`）。
   明朝 22px・600 の下に、左右に分かれた 64px の線と真ん中の 8px のひし形。**箱の高さは 42px**（下の中身の位置を変えないため）。盤の画面の見出し・読み込み中の見出しには付けない。

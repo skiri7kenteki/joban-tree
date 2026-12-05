@@ -11,7 +11,7 @@ import { MARK_TEXT, PV_MAX, PV_SHOW, REASON_MAX, evalText, hardMove, markText, t
 import { NOTE_MAX } from '../tree/positions';
 import { SHOW } from './hidden';
 
-/** 印の札（本命は墨の塗り、次善は木の茶、悪手は朱） */
+/** 印の札（本命は淡い木の地に太字、次善は木の茶、悪手は朱） */
 export function MarkTag({ mark, text, testId }: { mark: CandidateMark; text: string; testId?: string }) {
   return (
     <span class={`mark-tag mark-${mark}`} data-testid={testId} data-mark={mark}>
