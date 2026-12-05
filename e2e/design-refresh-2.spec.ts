@@ -84,7 +84,7 @@ for (const [w, h] of [
   });
 }
 
-for (const w of [360, 390]) {
+for (const w of [360, 375, 390]) {
   test(`${w} 幅：バックアップの知らせは 36px の 1 行で、押せる範囲は 44px`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: 740 });
     await page.goto('./');
@@ -99,7 +99,11 @@ for (const w of [360, 390]) {
     await expect(nudge).toBeVisible();
     expect((await nudge.boundingBox())!.height).toBeCloseTo(36, 0);
     for (const id of ['backup-nudge-open', 'backup-nudge-close']) expect((await page.getByTestId(id).boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    expect(await nudge.locator('.backup-nudge-text').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+    const over = () => nudge.locator('.backup-nudge-text').evaluate((e) => e.scrollWidth - e.clientWidth);
+    expect(await over()).toBeLessThanOrEqual(0);
+    // かな・漢字がどれも 1 文字ぶんの幅の字体（iPhone など）でも切れない。Windows の既定の字体はかなが細いので、置きかえて確かめる
+    await page.addStyleTag({ content: ":root { --font-sans: 'MS Gothic', sans-serif; }" });
+    expect(await over()).toBeLessThanOrEqual(0);
   });
 }
 

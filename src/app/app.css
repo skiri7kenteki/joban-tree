@@ -1801,7 +1801,7 @@ button.move-bar-center.move-bar-action {
   align-items: center;
   gap: var(--space-1);
   margin-bottom: var(--space-2);
-  padding: 0 0 0 var(--space-3);
+  padding: 0 0 0 var(--space-2);
   background: var(--color-mark-soft);
   border-color: transparent;
 }
@@ -1815,9 +1815,13 @@ button.move-bar-center.move-bar-action {
   white-space: nowrap;
 }
 
-/* 見た目は 36px の 1 行。ボタンは上下に 4px はみ出して、押せる範囲を 44px に保つ */
+/*
+ * 見た目は 36px の 1 行。ボタンは上下に 4px はみ出して、押せる範囲を 44px に保つ。
+ * かな・漢字がどれも 1 文字ぶんの幅の字体（iPhone など）でも切れないように、すき間は詰める
+ */
 .notice.backup-nudge {
   height: 36px;
+  gap: 0;
   padding-block: 0;
 }
 
@@ -1825,18 +1829,22 @@ button.move-bar-center.move-bar-action {
   flex: none;
   min-height: var(--touch-min);
   margin-block: -4px;
-  padding-inline: var(--space-2);
+  padding-inline: 0;
   font-size: var(--font-size-small);
 }
 
-@media (max-width: 374px) {
+.backup-nudge-text {
+  margin-right: 2px;
+}
+
+@media (max-width: 413px) {
   .backup-nudge-text,
   .backup-nudge .btn-ghost:not(.backup-nudge-close) {
     font-size: var(--font-size-tag);
   }
 
-  .backup-nudge .btn-ghost {
-    padding-inline: var(--space-1);
+  .backup-nudge-text {
+    letter-spacing: -0.02em;
   }
 }
 
