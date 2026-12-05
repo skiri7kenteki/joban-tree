@@ -22,6 +22,24 @@ const BOTTOM_MARGIN = 4;
 const FRAME_MARGIN = 0.5;
 /** 盤をこれより小さくはしない（px） */
 const MIN_BOARD_W = 220;
+/** 見えている高さが減って盤を縮めないとき、一覧の枠に最低限残す高さ（px） */
+const KEEP_FRAME = 32;
+
+/**
+ * 画面の幅ごとに、これまでで一番高かった見えている高さ（px。v0.69.2、持ち主の依頼 2026-12-05「どのスマホでも盤が小さくならないように」）。
+ * iPhone の Safari は、画面の下の端を押すとアドレスバーが広がって見えている高さ（100dvh）が減る。盤の画面はページがスクロールしないので、
+ * バーは広がったまま戻らず、盤も縮んだままになっていた（「成りますか？」の小窓のボタンを押したときなど）。
+ * そこで盤の大きさは「一番高かったとき」で決め、バーが広がった分は一覧の枠の方を短くする（盤は小さくならない）。
+ * 画面の幅が変わったら（向きを変えたなど）別に数える。アプリを開き直すと消える。
+ */
+const tallestByWidth = new Map<number, number>();
+
+/** 見えている高さが、同じ幅で一番高かったときより何 px 低いか（0 以上） */
+export function heightLost(width = window.innerWidth, height = window.innerHeight): number {
+  const tallest = Math.max(tallestByWidth.get(width) ?? 0, height);
+  tallestByWidth.set(width, tallest);
+  return tallest - height;
+}
 
 /**
  * 段階14（v0.38.0〜）：盤の画面は 1 画面に収める（ページ全体はスクロールしない）。上から 見出し → 盤 → 操作バー → 一覧の枠（.board-frame）。
@@ -51,6 +69,9 @@ export function measureFitFrame(board: HTMLElement, frame: HTMLElement | null, n
     if (!frame) return null;
     extra = frame.clientHeight - need;
   }
+  // スマホ縦：見えている高さが減った分（Safari のバーが広がったなど）は、盤を縮めずに一覧の枠の方を短くする。
+  // ただし枠は KEEP_FRAME px は残す（盤と操作バーが画面からはみ出さないように。中身は枠の中でスクロールして見る）
+  if (!window.matchMedia(SIDE_BY_SIDE).matches) extra += Math.min(heightLost(), Math.max(0, need - KEEP_FRAME));
   // 枠の中は下の余白をほとんど取らない（枠の下端が画面の下端。盤を今より小さくしないため。0.5px は小数点以下の端数の分）
   const availH = innerH + extra - (window.matchMedia(SIDE_BY_SIDE).matches ? BOTTOM_MARGIN : FRAME_MARGIN);
   return Math.max(MIN_BOARD_W, Math.floor((availH * innerW) / innerH + edgeX));
