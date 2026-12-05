@@ -338,7 +338,7 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
               </span>
             </MoveBar>
           ) : (
-            // 解いている間は、操作バーの場所に白地に縁の［答えを見る（まちがいにします）］だけ（黒い塗りは前に進む操作だけ。高さはバーと同じで盤を動かさない）
+            // 解いている間は、操作バーの場所に白地に縁の［答えを見る］だけ（黒い塗りは前に進む操作だけ。高さはバーと同じで盤を動かさない）
             <div class="nm-ask-bar" data-testid="nm-nav">
               <button
                 type="button"
@@ -349,7 +349,7 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
                   void answer('gaveup');
                 }}
               >
-                答えを見る（まちがいにします）
+                答えを見る
               </button>
             </div>
           )}
@@ -358,7 +358,13 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
         <div class="tree-side board-frame" ref={frameRef}>
           <section class="card review-prompt nm-card" data-testid="nm-card" data-phase={answered ? 'answer' : 'ask'}>
             {!answered ? (
-              <p class="muted">盤で指して答える</p>
+              <>
+                <p class="muted">盤で指して答える</p>
+                {/* 答えを見ると記録は×になる。責める言い方にせず、明日また出ることを伝える（持ち主の依頼 2026-12-05） */}
+                <p class="muted nm-ask-note" data-testid="nm-ask-note">
+                  答えを見た問題は、明日また出ます
+                </p>
+              </>
             ) : (
               <AnswerCard
                 problem={problem}
@@ -493,7 +499,7 @@ function CompareItem({ row, moveLabel, alt, gap, view, onView }: { row: CompareR
       </span>
       <span class="nm-cmp-value">
         {gap !== null && <span class="muted nm-cmp-gap">2番目より {gap} 良い</span>}
-        {row.eval === undefined ? <span class="muted nm-cmp-none">読みなし</span> : <span>{evalLabel(row.eval)}</span>}
+        {row.eval === undefined ? <span class="muted nm-cmp-none">未調査</span> : <span>{evalLabel(row.eval)}</span>}
       </span>
     </>
   );

@@ -3740,3 +3740,9 @@ div.nm-cmp-row {
     max-height: none;
   }
 }
+
+/* 解く前の「答えを見た問題は、明日また出ます」は小さく（持ち主の依頼 2026-12-05） */
+.nm-ask-note {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-small);
+}
