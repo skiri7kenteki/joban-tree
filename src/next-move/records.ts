@@ -221,6 +221,15 @@ export interface RateRow {
   total: number;
 }
 
+/** 正答率の移り変わりの 1 まとまり（初めて解いた順に TREND_SIZE 問ずつ） */
+export interface TrendPoint {
+  /** 何問目からか（1、21、…） */
+  from: number;
+  ok: number;
+  /** まとまりの問題の数（最後は TREND_SIZE に足りないことがある） */
+  total: number;
+}
+
 export interface NextMoveStats {
   /** 解いた問題の数（外したものを除く） */
   solved: number;
@@ -230,11 +239,6 @@ export interface NextMoveStats {
   ok: number;
   /** 正答率（0〜100。まだ解いていなければ null） */
   rate: number | null;
-  /** 初めて解いたときの平均の時間（ミリ秒。まだなら null） */
-  avgMs: number | null;
-  /** 初めてでない答えで正解した数／答えた数 */
-  retryOk: number;
-  retryTotal: number;
   /** 今日の復習の数 */
   reviewCount: number;
   /** 予定日がまだ先の問題の数 */
@@ -243,8 +247,14 @@ export interface NextMoveStats {
   nextDue: number | null;
   /** まだ解いていない数 */
   unsolvedCount: number;
-  /** 最近 20 回の答え（古い順。左から右へ新しく） */
+  /** 最近 20 問の、初めての答え（古い順。左から右へ新しく） */
   recent: boolean[];
+  /** その正答率（まだ解いていなければ null） */
+  recentRate: number | null;
+  /** その前の 20 問の正答率との差（初めて解いた問題が 40 問に足りなければ null） */
+  recentDiff: number | null;
+  /** 正答率の移り変わり */
+  trend: TrendPoint[];
   byKind: RateRow[];
   byOpening: RateRow[];
   /** 難易度の無い問題は入れない */
@@ -255,6 +265,20 @@ export interface NextMoveStats {
 const LEVEL_ORDER = ['やさしい', 'ふつう', 'むずかしい'];
 
 export const RECENT = 20;
+/** 正答率の移り変わりのまとまりの問題数 */
+export const TREND_SIZE = 20;
+
+const okCount = (list: readonly boolean[]) => list.filter(Boolean).length;
+
+/** 初めての答え（解いた順）を TREND_SIZE 問ずつに分ける */
+function trendOf(answers: readonly boolean[]): TrendPoint[] {
+  const points: TrendPoint[] = [];
+  for (let i = 0; i < answers.length; i += TREND_SIZE) {
+    const chunk = answers.slice(i, i + TREND_SIZE);
+    points.push({ from: i + 1, ok: okCount(chunk), total: chunk.length });
+  }
+  return points;
+}
 
 function rows(list: readonly { name: string; ok: boolean }[], order?: readonly string[]): RateRow[] {
   const map = new Map<string, RateRow>();
@@ -277,17 +301,20 @@ function rows(list: readonly { name: string; ok: boolean }[], order?: readonly s
 export const percent = (ok: number, total: number): number => Math.round((ok / total) * 100);
 
 /**
- * 成績：正答率は「その問題を初めて解いたとき」の答えで数える（復習の答えは別に数える）。
+ * 成績：どの正答率も「その問題を初めて解いたとき」の答えで数える（復習の答えは入れない。覚えている問題で上がらないように）。
  * 外した問題と、今の問題集に無い問題（入れかえた見本など）の記録は数えない
  */
 export function statsOf(problems: readonly Problem[], records: readonly NextMoveRecord[], now = Date.now()): NextMoveStats {
   const state = stateOf(problems, records, now);
   const activeIds = new Map(state.active.map((p) => [p.id, p]));
+  // 初めての答え（解いた順）
   const firsts = [...state.first.values()].filter((a) => activeIds.has(a.problemId));
-  const ok = firsts.filter((a) => a.ok).length;
-  const attempts = attemptsOf(records).filter((a) => activeIds.has(a.problemId));
-  const firstIds = new Set(firsts.map((a) => a.id));
-  const retries = attempts.filter((a) => !firstIds.has(a.id));
+  const answers = firsts.map((a) => a.ok);
+  const ok = okCount(answers);
+  const rateOf = (list: readonly boolean[]) => (list.length > 0 ? percent(okCount(list), list.length) : null);
+  const recent = answers.slice(-RECENT);
+  const recentRate = rateOf(recent);
+  const before = answers.slice(-RECENT * 2, -RECENT);
   const tagged = (key: (p: Problem) => string | undefined) =>
     firsts.flatMap((a) => {
       const name = key(activeIds.get(a.problemId)!);
@@ -297,15 +324,15 @@ export function statsOf(problems: readonly Problem[], records: readonly NextMove
     solved: firsts.length,
     total: state.active.length,
     ok,
-    rate: firsts.length > 0 ? percent(ok, firsts.length) : null,
-    avgMs: firsts.length > 0 ? firsts.reduce((n, a) => n + a.ms, 0) / firsts.length : null,
-    retryOk: retries.filter((a) => a.ok).length,
-    retryTotal: retries.length,
+    rate: rateOf(answers),
     reviewCount: state.review.length,
     laterCount: state.later.length,
     nextDue: state.nextDue,
     unsolvedCount: state.unsolved.length,
-    recent: attempts.slice(-RECENT).map((a) => a.ok),
+    recent,
+    recentRate,
+    recentDiff: before.length === RECENT ? recentRate! - rateOf(before)! : null,
+    trend: trendOf(answers),
     byKind: rows(tagged((p) => p.kind)),
     byOpening: rows(tagged((p) => p.opening)),
     byLevel: rows(tagged((p) => p.level), LEVEL_ORDER),
