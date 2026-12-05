@@ -1,8 +1,8 @@
 // 次の一手（v0.62.0。持ち主と決めたこと 2026-12-03。仕様は .claude/rules/next-move.md）
-// タブ → 解く → 正解 → 次へ → まちがい（惜しい手）→ 咎め方 → 答えを見る → 解き直し → 成績 → 外す・戻す。1 画面に収まる（360×640・390×844・iPad 横）
+// タブ → 解く → 正解 → 次へ → まちがい（惜しい手）→ 咎め方 → 答えを見る → 解き直し → 成績 → 外した問題を戻す。1 画面に収まる（360×640・390×844・iPad 横）
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { evalLabel, gapOf, lastMoveText, type Problem } from '../src/next-move/problems';
+import { evalLabel, gapOf, type Problem } from '../src/next-move/problems';
 import { legalMoves } from '../src/shogi/position';
 import { Color, Position, Square } from 'tsshogi';
 
@@ -65,6 +65,33 @@ async function storedRecords(page: Page) {
   );
 }
 
+/** 盤の上の行に出る手番の文字 */
+const turnText = (p: Problem) => (p.sfen.split(' ')[1] === 'w' ? '☖ 後手番' : '☗ 先手番');
+
+/** 解く前：盤の上は手番だけ、「次の一手は？」は見出しの分だけ、カードに直前の手の文字は無い */
+async function plainAsk(page: Page, headings = 1) {
+  await expect(page.getByTestId('nm-turn')).toHaveText(turnText(await currentProblem(page)));
+  expect((await page.locator('body').innerText()).split('次の一手は？').length - 1).toBe(headings);
+  await expect(page.getByTestId('nm-card')).toHaveText('盤で指して答える');
+}
+
+/** 問題を外した印を保存場所に入れる（画面に外すボタンは無い。前に外した問題・同期で届いた印と同じ形）。読み直して反映する */
+async function hideProblem(page: Page, problemId: string) {
+  await page.evaluate(
+    (id) =>
+      new Promise<void>((resolve) => {
+        const r = indexedDB.open('joban-tree');
+        r.onsuccess = () => {
+          const tx = r.result.transaction('nextMove', 'readwrite');
+          tx.objectStore('nextMove').put({ id: `hide:${id}`, problemId: id, at: Date.now(), hidden: true });
+          tx.oncomplete = () => resolve();
+        };
+      }),
+    problemId,
+  );
+  await page.reload();
+}
+
 /** ページ全体がスクロールせず、盤と操作バーが画面の中 */
 async function fitsOneScreen(page: Page) {
   const r = await page.evaluate(() => {
@@ -77,7 +104,7 @@ async function fitsOneScreen(page: Page) {
   expect(r.board).toBeGreaterThanOrEqual(0);
 }
 
-test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き直し → 成績 → 外す・戻す', async ({ page }) => {
+test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き直し → 成績 → 外した問題を戻す', async ({ page }) => {
   await page.goto('./#/next-move');
   await expect(page.locator('.tabbar-label')).toHaveText(['定跡帳', '稽古', '次の一手', '実戦', '設定']);
   await expect(page.getByTestId('tab-next-move')).toHaveAttribute('aria-current', 'page');
@@ -89,17 +116,17 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き�
   // 1 問目：正解（解く前は種類・戦型を出さない。盤の画面にタブは出さない）
   await page.getByTestId('nm-start').click();
   await expect(page.getByTestId('tabbar')).toHaveCount(0);
-  await expect(page.getByTestId('nm-turn')).toContainText('次の一手は？');
+  await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
+  await plainAsk(page);
   await expect(page.getByTestId('nm-kind')).toHaveCount(0);
   const p1 = await currentProblem(page);
-  await expect(page.getByTestId('nm-prev-move')).toHaveText(`直前 ${lastMoveText(p1.sfen, p1.last!)}`);
   await play(page, p1.answer);
   await expect(page.getByTestId('nm-result')).toHaveText('◯ 正解');
   await expect(page.getByTestId('nm-line')).toHaveText(`正解 1／${p1.pv.length}手`);
   await expect(page.getByTestId('nm-kind')).toHaveText(p1.kind);
   await expect(page.getByTestId('nm-opening')).toHaveText(p1.opening);
   await expect(page.getByTestId('nm-to-retry')).toHaveCount(0);
-  await expect(page.getByTestId('nm-prev-move')).toHaveCount(0);
+  await expect(page.getByTestId('nm-hide')).toHaveCount(0);
   // 手の比べ：正解したときも、正解と惜しい手 2 つが評価値の高い順に並ぶ。選んでいるのは正解の行
   await expect(rows(page)).toHaveCount(1 + p1.miss!.length);
   await expect(rows(page).first()).toHaveAttribute('data-kind', 'answer');
@@ -174,6 +201,7 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き�
   for (let i = 0; i < wrong; i++) {
     await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
     await expect(page.getByTestId('nm-title')).toContainText('解き直し');
+    await plainAsk(page, 0);
     await play(page, (await currentProblem(page)).answer);
     await expect(page.getByTestId('nm-result')).toHaveText('◯ 正解');
     await page.getByTestId('nm-next').click();
@@ -192,21 +220,21 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き�
   await expect(page.getByRole('heading', { name: '難易度別' })).toHaveCount(0);
   await expect(page.getByTestId('tab-next-move')).toHaveAttribute('aria-current', 'page');
 
-  // 外す：答えの画面で外すと、出題する問題の数が減る。成績の［全部戻す］で戻る
-  await page.goto('./#/next-move');
-  const before = PROBLEMS.length - solved;
-  await page.getByTestId('nm-start').click();
-  await page.getByTestId('nm-giveup').click();
-  await page.getByTestId('nm-hide').click();
-  await expect(page.getByTestId('nm-hide')).toHaveText('外しました（戻す）');
-  await page.getByTestId('nm-back').click();
-  await expect(page.getByTestId('nm-summary-solved')).toHaveText(`${solved}／${PROBLEMS.length - 1}`);
-  await expect(page.getByTestId('nm-start')).toHaveText(before - 1 > 0 ? `問題を解く（まだ ${before - 1}問）` : '全部の問題を解きました');
+  // 外した印が無ければ、成績に「外した問題」は出ない
+  await expect(page.getByTestId('nm-hidden')).toHaveCount(0);
+  // 外した印がある（解いた問題と、まだ解いていない問題の 1 つずつ）：出題せず、成績にも数えない。成績の［全部戻す］で戻る
+  const unsolved = PROBLEMS.length - solved;
+  const done = new Set((await storedRecords(page)).map((r) => r.problemId));
+  await hideProblem(page, p1.id);
+  await hideProblem(page, PROBLEMS.find((q) => !done.has(q.id))!.id);
+  await expect(page.getByTestId('nm-stats-solved')).toHaveText(`${solved - 1}／${PROBLEMS.length - 2}問`);
+  await page.getByTestId('nm-stats-back').click();
+  await expect(page.getByTestId('nm-start')).toHaveText(`問題を解く（まだ ${unsolved - 1}問）`);
   await page.getByTestId('nm-stats-link').click();
-  await expect(page.getByTestId('nm-hidden')).toContainText('外した問題 1問');
+  await expect(page.getByTestId('nm-hidden')).toContainText('外した問題 2問');
   await page.getByTestId('nm-hidden-restore').click();
   await expect(page.getByTestId('nm-hidden')).toHaveCount(0);
-  await expect(page.getByTestId('nm-stats-solved')).toHaveText(`${solved + 1}／${PROBLEMS.length}問`);
+  await expect(page.getByTestId('nm-stats-solved')).toHaveText(`${solved}／${PROBLEMS.length}問`);
 });
 
 test('2 つ目の惜しい手（読みの 3 位）でも、その手の咎め方が出る', async ({ page }) => {
@@ -318,6 +346,7 @@ for (const { name, index } of [
     expect(index).toBeGreaterThanOrEqual(0);
     const p = PROBLEMS[index];
     await openProblem(page, index);
+    await expect(page.getByTestId('nm-turn')).toHaveText('☖ 後手番');
     const wrap = page.locator('[data-testid="nm-board"] .board-wrap');
     await expect(wrap).toHaveAttribute('data-flipped', '1');
     // 左上が 1 九、右下が 9 一
@@ -356,6 +385,7 @@ for (const { name, index } of [
 test('先手番の問題は先手が手前のまま', async ({ page }) => {
   const index = PROBLEMS.findIndex((p) => !gote(p));
   await openProblem(page, index);
+  await expect(page.getByTestId('nm-turn')).toHaveText('☗ 先手番');
   await expect(page.locator('[data-testid="nm-board"] .board-wrap')).not.toHaveAttribute('data-flipped');
   const topLeft = await corner(page, '[data-square="91"]');
   const bottomRight = await corner(page, '[data-square="19"]');
@@ -396,6 +426,7 @@ test('解いた履歴：一覧の行を押すと同じ問題を解き直せて�
   await row.click();
   await expect(page.getByTestId('nm-title')).toContainText('履歴から');
   await expect(page.getByTestId('nm-title')).toContainText('次の一手は？');
+  await plainAsk(page);
   await expect(page.getByTestId('nm-board')).toHaveAttribute('data-problem', p.id);
   await expect(page.getByTestId('nm-board').getByTestId('board')).toHaveAttribute('data-sfen', p.sfen);
   await expect(page.getByTestId('nm-kind')).toHaveCount(0);
@@ -413,13 +444,9 @@ test('解いた履歴：一覧の行を押すと同じ問題を解き直せて�
   await expect(page.getByTestId('nm-summary-rate')).toHaveText('0%');
   await expect(page.getByTestId('nm-summary-retry')).toHaveText('0問');
 
-  // 外した問題と、無い id は「この問題はありません」。外した直後の答えの画面はそのまま
-  await page.goto(`./#/next-move/problem/${p.id}`);
-  await page.getByTestId('nm-giveup').click();
-  await page.getByTestId('nm-hide').click();
-  await expect(page.getByTestId('nm-hide')).toHaveText('外しました（戻す）');
-  await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'answer');
-  await page.getByTestId('nm-next').click();
+  // 外した問題と、無い id は「この問題はありません」
+  await hideProblem(page, p.id);
+  await page.goto('./#/next-move/history');
   await expect(page.getByTestId('nm-history-empty')).toBeVisible();
   for (const id of [p.id, 'p-nothing']) {
     await page.goto(`./#/next-move/problem/${id}`);
@@ -520,7 +547,7 @@ for (const size of [
       // 惜しい手のある問題なら惜しい手（いちばん札が多い形）、無ければ答えを見る
       // ほかの手（手の比べがいちばん長い 4 行になる）
       const p = await currentProblem(page);
-      await expect(page.getByTestId('nm-prev-move')).toBeInViewport();
+      await plainAsk(page);
       await play(page, otherMove(p));
       await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'answer');
       await page.waitForTimeout(300);

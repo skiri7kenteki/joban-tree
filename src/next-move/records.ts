@@ -4,7 +4,7 @@
 //
 // 保存場所には 2 つの形が入る：
 //   答えの記録 { id, problemId, at, ok, ms, move?, retry }   … 1 回答えるごとに 1 件（足すだけ。消さない）
-//   外した印   { id: 'hide:<問題の id>', problemId, at, hidden } … 答えの画面の［この問題を外す］。戻すと hidden: false（新しい方が勝つ）
+//   外した印   { id: 'hide:<問題の id>', problemId, at, hidden } … 成績の［全部戻す］で hidden: false（新しい方が勝つ）。外すボタンは今は無い
 
 import type { Problem } from './problems';
 
