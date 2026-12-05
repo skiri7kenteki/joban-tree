@@ -3119,15 +3119,82 @@ button.settings-row {
   gap: var(--space-2);
 }
 
-/* 最近 20問：◯×の小さな札を 10 個 × 2 段（正解＝淡い茶の地に木の茶、まちがい＝淡い朱の地に朱） */
-.nm-recent {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 4px;
-  max-width: 360px;
+/* タブのいちばん上の「調子」：大きな正答率・差・◯× の帯（カードにしない） */
+.nm-form {
   margin-bottom: var(--space-3);
 }
 
+.nm-form p {
+  margin: 0;
+}
+
+.nm-form-label,
+.nm-form-diff,
+.nm-band-note,
+.nm-trend-note {
+  font-size: var(--font-size-small);
+}
+
+.nm-form-main {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+/* 大きな数字（正答率・解いた数） */
+.nm-big {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--font-size-hero);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.nm-big small {
+  margin-left: 2px;
+  font-size: var(--font-size-body);
+  font-weight: 400;
+}
+
+.nm-form-diff {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.nm-form-diff strong {
+  font-size: var(--font-size-number);
+}
+
+.nm-form-diff .up {
+  color: var(--color-ok);
+}
+
+.nm-form-diff .down {
+  color: var(--color-danger);
+}
+
+/* 最近 20 問の帯：20 個の四角を 1 行（左が古い。正解＝木の茶、まちがい＝朱） */
+.nm-band {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 3px;
+  max-width: 420px;
+  margin: var(--space-1) 0;
+}
+
+.nm-band-cell {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--color-mark);
+}
+
+.nm-band-cell.ng {
+  background: var(--color-danger);
+}
+
+/* 解いた履歴の ◯×の札（正解＝淡い茶の地に木の茶、まちがい＝淡い朱の地に朱） */
 .nm-chip {
   display: flex;
   align-items: center;
@@ -3147,14 +3214,57 @@ button.settings-row {
   color: var(--color-danger);
 }
 
-.nm-weak {
+/* ［復習 n］［履歴］は横に並べる */
+.nm-sub-buttons {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3);
+  gap: var(--space-2);
 }
 
-.nm-weak p {
+.nm-sub-buttons .btn {
+  flex: 1;
+}
+
+/* 成績：解いた数の進み具合の棒 */
+.nm-progress-bar {
+  height: 10px;
+  border-radius: var(--radius-small);
+  background: var(--color-track);
+  overflow: hidden;
+}
+
+/* 成績：正答率の移り変わりの折れ線 */
+.nm-trend {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+}
+
+.nm-trend-grid {
+  stroke: var(--color-border);
+}
+
+.nm-trend-text {
+  fill: var(--color-text-muted);
+  font-size: var(--font-size-tag);
+}
+
+.nm-trend-line {
+  fill: none;
+  stroke: var(--color-progress);
+  stroke-width: 2;
+}
+
+.nm-trend-dot {
+  fill: var(--color-progress);
+  stroke: var(--color-progress);
+  stroke-width: 2;
+}
+
+.nm-trend-dot.partial {
+  fill: var(--color-bg);
+}
+
+.nm-trend-note {
   margin: 0;
 }
 
@@ -3172,11 +3282,6 @@ button.settings-row {
 
 .nm-link:disabled {
   color: var(--color-text-muted);
-}
-
-.nm-note {
-  font-size: var(--font-size-small);
-  margin: 0 0 var(--space-2);
 }
 
 /* 成績：名前｜棒｜「64%（14問）」 */
@@ -3218,6 +3323,16 @@ button.settings-row {
 .nm-rate-num {
   min-width: 6.5em;
   text-align: right;
+}
+
+/* 苦手な種類（タブ）：名前と棒を朱に */
+.nm-rate-row.weak .nm-rate-name {
+  color: var(--color-danger);
+  font-weight: 700;
+}
+
+.nm-rate-row.weak .nm-rate-fill {
+  background: var(--color-danger);
 }
 
 .nm-rate-num small {

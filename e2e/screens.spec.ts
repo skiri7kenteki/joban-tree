@@ -323,7 +323,16 @@ for (const size of SIZES) {
         await page.goto('./#/next-move');
         await expect(page.getByTestId('nm-summary')).toBeVisible();
         await page.evaluate((i) => (Math.random = () => i), 0);
-        const solved = Number((await page.getByTestId('nm-summary-solved').innerText()).split('／')[0]);
+        const solved = await page.evaluate(
+          () =>
+            new Promise<number>((resolve) => {
+              const r = indexedDB.open('joban-tree');
+              r.onsuccess = () => {
+                const g = r.result.transaction('nextMove').objectStore('nextMove').getAll();
+                g.onsuccess = () => resolve(new Set((g.result as { problemId: string }[]).map((x) => x.problemId)).size);
+              };
+            }),
+        );
         await page.evaluate(({ i, n }) => (Math.random = () => (i + 0.5) / n), { i: index, n: NM.length - solved });
         await page.getByTestId('nm-start').click();
         await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
@@ -343,6 +352,10 @@ for (const size of SIZES) {
         await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'answer');
       };
 
+      // まだ 1 問も解いていないタブ
+      await page.goto('./#/next-move');
+      await expect(page.getByTestId('nm-recent-empty')).toBeVisible();
+      await shot(page, size.name, 'nm-00-tab-empty');
       let p = await open(0);
       await shot(page, size.name, 'nm-01-ask');
       await move(p, p.answer);
@@ -463,6 +476,10 @@ for (const size of SIZES) {
       await page.reload();
       await expect(page.getByTestId('nm-next-due')).toBeVisible();
       await shot(page, size.name, 'nm-19-tab-ahead');
+      // 成績（移り変わりの折れ線がある形）
+      await page.goto('./#/next-move/stats');
+      await expect(page.getByTestId('nm-stats-summary')).toBeVisible();
+      await shot(page, size.name, 'nm-20-stats-full');
     });
   });
 }

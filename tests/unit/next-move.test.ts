@@ -242,7 +242,7 @@ describe('記録と成績', () => {
     expect(order).toEqual([P(1).id, P(0).id, P(2).id]);
   });
 
-  it('正答率は初めて解いたときの答え。復習は別に数える。外した問題は数えない', () => {
+  it('正答率は初めて解いたときの答え。復習は入れない。外した問題は数えない', () => {
     const recs: NextMoveRecord[] = [
       attempt(P(0).id, 1, false, { ms: 4000 }),
       attempt(P(1).id, 2, true, { ms: 2000 }),
@@ -254,9 +254,9 @@ describe('記録と成績', () => {
     expect(st.solved).toBe(2);
     expect(st.total).toBe(problems.length - 1);
     expect(st.rate).toBe(50);
-    expect(st.avgMs).toBe(3000);
-    expect([st.retryOk, st.retryTotal]).toEqual([1, 1]);
-    expect(st.recent).toEqual([false, true, true]);
+    expect(st.recent).toEqual([false, true]);
+    expect(st.recentRate).toBe(50);
+    expect(st.recentDiff).toBeNull();
     expect(st.byKind.reduce((n, r) => n + r.total, 0)).toBe(2);
   });
 
@@ -274,9 +274,33 @@ describe('記録と成績', () => {
     expect(statsOf(problems, recs).byLevel.reduce((n, r) => n + r.total, 0)).toBe(problems.filter((p) => p.level).length);
   });
 
-  it('最近 20問は新しい 20 回', () => {
-    const recs = Array.from({ length: 25 }, (_, i) => attempt(P(i % 6).id, i, i >= 5));
-    expect(statsOf(problems, recs).recent).toEqual(Array(20).fill(true));
+  /** n 問を順に初めて解いた記録（ok で正誤を決める） */
+  const solvedInOrder = (n: number, ok: (i: number) => boolean) => {
+    const list: Problem[] = Array.from({ length: n }, (_, i) => ({ ...P(0), id: `r${i}` }));
+    return { list, recs: list.map((p, i) => attempt(p.id, i, ok(i))) };
+  };
+
+  it('最近 20問の正答率は初めての答えだけ。その前の 20問との差は 40問から', () => {
+    // 前の 20 問は 10 正解（50%）、新しい 20 問は 13 正解（65%）。復習の答えは入れない
+    const { list, recs } = solvedInOrder(40, (i) => (i < 20 ? i % 2 === 0 : i < 33));
+    const reviews = list.map((p, i) => attempt(p.id, 100 + i, false, { retry: true }));
+    const st = statsOf(list, [...recs, ...reviews]);
+    expect(st.recent).toHaveLength(20);
+    expect([st.recentRate, st.recentDiff]).toEqual([65, 15]);
+    expect(statsOf(list, recs.slice(1)).recentDiff).toBeNull();
+    const few = statsOf(list, recs.slice(0, 8));
+    expect([few.recent.length, few.recentRate, few.recentDiff]).toEqual([8, 50, null]);
+  });
+
+  it('正答率の移り変わりは、初めての答えを解いた順に 20問ずつ（最後は途中）', () => {
+    const { list, recs } = solvedInOrder(45, (i) => i < 20 || i >= 40);
+    // 記録の並びが逆でも、解いた日時の順に分ける
+    expect(statsOf(list, [...recs].reverse()).trend).toEqual([
+      { from: 1, ok: 20, total: 20 },
+      { from: 21, ok: 0, total: 20 },
+      { from: 41, ok: 5, total: 5 },
+    ]);
+    expect(statsOf(list, []).trend).toEqual([]);
   });
 
   it('苦手な種類は 5 問以上解いた種類から', () => {
