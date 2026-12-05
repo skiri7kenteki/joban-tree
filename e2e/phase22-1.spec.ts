@@ -78,3 +78,28 @@ for (const [w, h] of [
     await expectSteadyBoard(page, '定跡帳', '33', '88', 'やめる');
   });
 }
+
+// v0.69.2（持ち主の依頼 2026-12-05「どのスマホでも盤が小さくならないように」）：
+// iPhone の Safari で下の端を押すとアドレスバーが広がり、見えている高さが減る。そのときも盤は縮めず、一覧の枠の方を短くする
+for (const [w, h] of [
+  [393, 852],
+  [360, 640],
+] as [number, number][]) {
+  test(`${w}×${h}：見えている高さが減っても盤は小さくならない（稽古・定跡帳）`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await setup(page);
+    for (const route of ['./#/practice/play/s-a', `./#/book/${KEY}/s-a/17`]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto(route);
+      const before = await boardBox(page);
+      // Safari のアドレスバーが広がった分（約 60px）だけ低くする
+      await page.setViewportSize({ width: w, height: h - 60 });
+      const lower = await boardBox(page);
+      expect.soft(lower.width, `${route}：低くなっても盤の幅は同じ`).toBeGreaterThanOrEqual(before.width - 1);
+      const scroll = await page.evaluate(() => document.scrollingElement!.scrollHeight - document.scrollingElement!.clientHeight);
+      expect.soft(scroll, `${route}：ページのスクロール`).toBeLessThanOrEqual(0);
+      // 盤の下の操作バーは画面の中
+      await expect.soft(page.locator('.board-col .move-bar').first(), `${route}：操作バー`).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
