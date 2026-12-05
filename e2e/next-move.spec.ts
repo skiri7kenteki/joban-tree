@@ -1,5 +1,5 @@
 // 次の一手（v0.62.0。持ち主と決めたこと 2026-12-03。仕様は .claude/rules/next-move.md）
-// タブ → 解く → 正解 → 次へ → まちがい（惜しい手）→ 咎め方 → 答えを見る → 解き直し → 成績 → 外した問題を戻す。1 画面に収まる（360×640・390×844・iPad 横）
+// タブ → 解く → 正解 → 次へ → まちがい（惜しい手）→ 咎め方 → 答えを見る → 翌日の復習 → 成績 → 外した問題を戻す。1 画面に収まる（360×640・390×844・iPad 横）
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { evalLabel, gapOf, type Problem } from '../src/next-move/problems';
@@ -92,6 +92,50 @@ async function hideProblem(page: Page, problemId: string) {
   await page.reload();
 }
 
+/** 答えの記録を days 日前のことにする（日がたった形にする）。読み直して反映する */
+async function ageRecords(page: Page, days: number) {
+  await page.evaluate(
+    (ms) =>
+      new Promise<void>((resolve) => {
+        const r = indexedDB.open('joban-tree');
+        r.onsuccess = () => {
+          const tx = r.result.transaction('nextMove', 'readwrite');
+          const store = tx.objectStore('nextMove');
+          const g = store.getAll();
+          g.onsuccess = () => g.result.forEach((x) => store.put({ ...x, at: x.at - ms }));
+          tx.oncomplete = () => resolve();
+        };
+      }),
+    days * 86400000,
+  );
+  await page.reload();
+}
+
+/** 答えの記録を入れる（daysAgo 日前に解いた形）。読み直して反映する */
+async function seed(page: Page, list: { problemId: string; daysAgo: number; ok: boolean }[]) {
+  await page.evaluate(
+    (rows) =>
+      new Promise<void>((resolve) => {
+        const r = indexedDB.open('joban-tree');
+        r.onsuccess = () => {
+          const tx = r.result.transaction('nextMove', 'readwrite');
+          rows.forEach((x, i) => tx.objectStore('nextMove').put({ id: `a-seed-${i}`, problemId: x.problemId, at: Date.now() - x.daysAgo * 86400000 + i, ok: x.ok, ms: 1000, retry: false }));
+          tx.oncomplete = () => resolve();
+        };
+      }),
+    list,
+  );
+  await page.reload();
+}
+
+/** 今日から days 日後の「12/08」の形（年が変われば年も） */
+function dateAfter(days: number): string {
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+  const md = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+  return d.getFullYear() === now.getFullYear() ? md : `${d.getFullYear()}/${md}`;
+}
+
 /** ページ全体がスクロールせず、盤と操作バーが画面の中 */
 async function fitsOneScreen(page: Page) {
   const r = await page.evaluate(() => {
@@ -104,13 +148,14 @@ async function fitsOneScreen(page: Page) {
   expect(r.board).toBeGreaterThanOrEqual(0);
 }
 
-test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き直し → 成績 → 外した問題を戻す', async ({ page }) => {
+test('タブ → 解く（正解・惜しい手・答えを見る）→ 翌日の復習 → 成績 → 外した問題を戻す', async ({ page }) => {
   await page.goto('./#/next-move');
   await expect(page.locator('.tabbar-label')).toHaveText(['定跡帳', '稽古', '次の一手', '実戦', '設定']);
   await expect(page.getByTestId('tab-next-move')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByTestId('nm-sample')).toHaveCount(0);
   await expect(page.getByTestId('nm-summary-solved')).toHaveText(`0／${PROBLEMS.length}`);
-  await expect(page.getByTestId('nm-retry')).toBeDisabled();
+  await expect(page.getByTestId('nm-review')).toHaveText('復習（0問）');
+  await expect(page.getByTestId('nm-review')).toBeDisabled();
   await expect(page.getByTestId('nm-start')).toHaveText(`問題を解く（まだ ${PROBLEMS.length}問）`);
 
   // 1 問目：正解（解く前は種類・戦型を出さない。盤の画面にタブは出さない）
@@ -125,7 +170,7 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き�
   await expect(page.getByTestId('nm-line')).toHaveText(`正解 1／${p1.pv.length}手`);
   await expect(page.getByTestId('nm-kind')).toHaveText(p1.kind);
   await expect(page.getByTestId('nm-opening')).toHaveText(p1.opening);
-  await expect(page.getByTestId('nm-to-retry')).toHaveCount(0);
+  await expect(page.getByTestId('nm-next-review')).toHaveText('2週間後に復習');
   await expect(page.getByTestId('nm-hide')).toHaveCount(0);
   // 手の比べ：正解したときも、正解と惜しい手 2 つが評価値の高い順に並ぶ。選んでいるのは正解の行
   await expect(rows(page)).toHaveCount(1 + p1.miss!.length);
@@ -172,7 +217,7 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き�
   expect(missed).not.toBeNull();
   await expect(page.getByTestId('nm-result')).toContainText('はまちがい');
   await expect(page.getByTestId('nm-line')).toHaveText(`咎め方 1／${missed!.miss![0].pv.length}手`);
-  await expect(page.getByTestId('nm-to-retry')).toHaveText('解き直しに入れました');
+  await expect(page.getByTestId('nm-next-review')).toHaveText('明日 復習');
   await expect(myRow(page)).toHaveAttribute('data-kind', 'miss');
   await expect(myRow(page)).toHaveAttribute('aria-pressed', 'true');
   await answerRow(page).click();
@@ -192,27 +237,38 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 解き�
   // タブの集計・最近の札
   await page.getByTestId('nm-back').click();
   await expect(page.getByTestId('nm-summary-solved')).toHaveText(`${solved}／${PROBLEMS.length}`);
-  await expect(page.getByTestId('nm-summary-retry')).toHaveText(`${wrong}問`);
+  // まちがえた日には、復習に出ない
+  await expect(page.getByTestId('nm-summary-review')).toHaveText('0問');
+  await expect(page.getByTestId('nm-review')).toBeDisabled();
   await expect(page.getByTestId('nm-recent-chip')).toHaveCount(solved);
   await expect(page.getByTestId('nm-recent-chip').first()).toHaveText('◯');
 
-  // 解き直し：古い順に、全部正解する → 解き直しは無くなる
-  await page.getByTestId('nm-retry').click();
+  // 翌日：まちがえた問題が今日の復習に入る。全部正解する → 終わり
+  await ageRecords(page, 1);
+  await expect(page.getByTestId('nm-summary-review')).toHaveText(`${wrong}問`);
+  await expect(page.getByTestId('nm-review')).toHaveText(`復習（${wrong}問）`);
+  await page.getByTestId('nm-review').click();
   for (let i = 0; i < wrong; i++) {
     await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
-    await expect(page.getByTestId('nm-title')).toContainText('解き直し');
+    await expect(page.getByTestId('nm-title')).toContainText(`次の一手 ${i + 1}問目（あと ${wrong - i - 1}問）`);
+    await expect(page.getByTestId('nm-title')).toContainText('復習');
     await plainAsk(page, 0);
     await play(page, (await currentProblem(page)).answer);
     await expect(page.getByTestId('nm-result')).toHaveText('◯ 正解');
+    await expect(page.getByTestId('nm-next-review')).toHaveText('2週間後に復習');
     await page.getByTestId('nm-next').click();
   }
-  await expect(page.getByTestId('nm-finished')).toContainText('解き直す問題はありません');
-  await page.getByTestId('nm-finished-stats').click();
+  await expect(page.getByTestId('nm-finished')).toContainText('今日の復習は終わりました');
+  // いちばん近い予定は、きのう正解した 1 問目（13 日後）
+  await expect(page.getByTestId('nm-finished-next')).toHaveText(`次は ${dateAfter(13)}`);
+  await expect(page.getByTestId('nm-finished-continue')).toHaveText('先に復習する');
+  await page.getByTestId('nm-finished-tab').click();
+  await page.getByTestId('nm-stats-link').click();
 
-  // 成績：正答率は初めて解いたときの答え。解き直しは別に数える
+  // 成績：正答率は初めて解いたときの答え。復習は別に数える
   await expect(page.getByTestId('nm-stats-solved')).toHaveText(`${solved}／${PROBLEMS.length}問`);
   await expect(page.getByTestId('nm-stats-rate')).toHaveText(`${Math.round(100 / solved)}%`);
-  await expect(page.getByTestId('nm-stats-retry')).toContainText(`解き直しで正解 ${wrong}／${wrong}`);
+  await expect(page.getByTestId('nm-stats-retry')).toContainText(`復習で正解 ${wrong}／${wrong}`);
   await expect(page.getByTestId('nm-by-kind').getByTestId('nm-rate-row')).not.toHaveCount(0);
   // 難易度のある問題が 1 問も無いので、難易度別は出さない
   expect(PROBLEMS.some((q) => q.level)).toBe(false);
@@ -395,7 +451,7 @@ test('先手番の問題は先手が手前のまま', async ({ page }) => {
   expect(await upsideDown(page, squareOf(PROBLEMS[index].sfen, Color.WHITE))).toBe(true);
 });
 
-test('解いた履歴：一覧の行を押すと同じ問題を解き直せて、回数が増える', async ({ page }) => {
+test('解いた履歴：一覧の行を押すと同じ問題をもう一度解けて、回数が増える', async ({ page }) => {
   await page.goto('./#/next-move');
   await expect(page.getByTestId('nm-history')).toBeDisabled();
   // 1 問解く（答えを見る＝まちがい）
@@ -436,13 +492,14 @@ test('解いた履歴：一覧の行を押すと同じ問題を解き直せて�
   await page.getByTestId('nm-next').click();
   await expect(row.getByTestId('nm-history-count')).toHaveText('2回 解いて 1回 正解');
   await expect(row.getByTestId('nm-history-mark')).toHaveText('◯');
-  // 保存した答え：1 回目は初めて、履歴から解いた 2 回目は解き直し
+  // 保存した答え：1 回目は初めて、履歴から解いた 2 回目は初めてでない答え
   expect((await storedRecords(page)).sort((a, b) => a.at - b.at).map((r) => r.retry)).toEqual([false, true]);
 
-  // 解き直しの答えとして数える（初めの正答率は変わらない。解き直しからは外れる）。戻るを押すとタブへ
+  // 履歴から解いた正解が最後の答えになる（初めの正答率は変わらない）。戻るを押すとタブへ
   await page.getByTestId('nm-history-back').click();
   await expect(page.getByTestId('nm-summary-rate')).toHaveText('0%');
-  await expect(page.getByTestId('nm-summary-retry')).toHaveText('0問');
+  await ageRecords(page, 1);
+  await expect(page.getByTestId('nm-summary-review')).toHaveText('0問');
 
   // 外した問題と、無い id は「この問題はありません」
   await hideProblem(page, p.id);
@@ -454,6 +511,85 @@ test('解いた履歴：一覧の行を押すと同じ問題を解き直せて�
     await page.getByTestId('nm-missing-back').click();
     await expect(page.getByTestId('nm-history-empty')).toBeVisible();
   }
+});
+
+test('まだの問題を解き切ったら復習、今日の復習が無ければ先に復習', async ({ page }) => {
+  await page.goto('./#/next-move');
+  await expect(page.getByTestId('nm-summary')).toBeVisible();
+  // 1 問を残して全部解いた形：きのうまちがえた 2 問、5 日前に正解した 1 問、残りは 2 日前に正解
+  const [left, wrong1, wrong2, oldest, ...rest] = PROBLEMS;
+  await seed(page, [
+    { problemId: wrong1.id, daysAgo: 1, ok: false },
+    { problemId: wrong2.id, daysAgo: 1, ok: false },
+    { problemId: oldest.id, daysAgo: 5, ok: true },
+    ...rest.map((p) => ({ problemId: p.id, daysAgo: 2, ok: true })),
+  ]);
+  await expect(page.getByTestId('nm-start')).toHaveText('問題を解く（まだ 1問）');
+  await expect(page.getByTestId('nm-review')).toHaveText('復習（2問）');
+  // 最後の 1 問を解く → 解き切った画面から復習へ
+  await page.getByTestId('nm-start').click();
+  await expect(page.getByTestId('nm-board')).toHaveAttribute('data-problem', left.id);
+  await play(page, left.answer);
+  await page.getByTestId('nm-next').click();
+  await expect(page.getByTestId('nm-finished')).toContainText('全部の問題を解きました');
+  await expect(page.getByTestId('nm-finished-stats')).toBeVisible();
+  await expect(page.getByTestId('nm-finished-continue')).toHaveText('復習する（2問）');
+  // 主なボタンを押すと復習の 1 問目
+  await page.getByTestId('nm-finished-continue').click();
+  await expect(page.getByTestId('nm-title')).toContainText('復習');
+  await expect(page.getByTestId('nm-board')).toHaveAttribute('data-problem', wrong1.id);
+  // タブ：主なボタンは復習。同じ動きの下のボタンは出さない
+  await page.getByTestId('nm-back').click();
+  await expect(page.getByTestId('nm-start')).toHaveText('復習する（2問）');
+  await expect(page.getByTestId('nm-review')).toHaveCount(0);
+  await expect(page.getByTestId('nm-next-due')).toHaveCount(0);
+  // 前の版の「解き直し」の URL は復習の画面
+  await page.goto('./#/next-move/retry');
+  await expect(page.getByTestId('nm-title')).toContainText('復習');
+  for (const p of [wrong1, wrong2]) {
+    await expect(page.getByTestId('nm-board')).toHaveAttribute('data-problem', p.id);
+    await play(page, p.answer);
+    await page.getByTestId('nm-next').click();
+  }
+  await expect(page.getByTestId('nm-finished-next')).toHaveText(`次は ${dateAfter(9)}`);
+  // 主なボタンを押すと先に復習の 1 問目
+  await page.getByTestId('nm-finished-continue').click();
+  await expect(page.getByTestId('nm-title')).toContainText('先に復習');
+  await expect(page.getByTestId('nm-board')).toHaveAttribute('data-problem', oldest.id);
+  // タブ：今日の復習が無ければ［先に復習する］と次の予定日。予定日の近い順（5 日前に正解した問題から）
+  await page.getByTestId('nm-back').click();
+  await expect(page.getByTestId('nm-start')).toHaveText('先に復習する');
+  await expect(page.getByTestId('nm-next-due')).toHaveText(`次の予定は ${dateAfter(9)}`);
+  await expect(page.getByTestId('nm-review')).toHaveCount(0);
+  await page.getByTestId('nm-start').click();
+  await expect(page.getByTestId('nm-title')).toContainText('先に復習');
+  await expect(page.getByTestId('nm-board')).toHaveAttribute('data-problem', oldest.id);
+  await plainAsk(page, 0);
+  await page.getByTestId('nm-giveup').click();
+  await expect(page.getByTestId('nm-next-review')).toHaveText('明日 復習');
+  await page.getByTestId('nm-next').click();
+  await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
+  await expect(page.getByTestId('nm-board')).not.toHaveAttribute('data-problem', oldest.id);
+  // アプリを開いたまま日をまたいでも、画面に戻ったときに数え直す
+  await page.getByTestId('nm-back').click();
+  await expect(page.getByTestId('nm-start')).toHaveText('先に復習する');
+  await page.clock.setSystemTime(Date.now() + 86400000);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.getByTestId('nm-start')).toHaveText('復習する（1問）');
+});
+
+test('復習の途中で日をまたぐと、終わりの画面の［復習する］で同じ画面から始め直せる', async ({ page }) => {
+  await page.goto('./#/next-move');
+  await expect(page.getByTestId('nm-summary')).toBeVisible();
+  await seed(page, [{ problemId: PROBLEMS[0].id, daysAgo: 1, ok: false }]);
+  await page.getByTestId('nm-review').click();
+  await page.getByTestId('nm-giveup').click();
+  await page.clock.setSystemTime(Date.now() + 86400000);
+  await page.getByTestId('nm-next').click();
+  await expect(page.getByTestId('nm-finished-continue')).toHaveText('復習する（1問）');
+  await page.getByTestId('nm-finished-continue').click();
+  await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'ask');
+  await expect(page.getByTestId('nm-board')).toHaveAttribute('data-problem', PROBLEMS[0].id);
 });
 
 test('解いた履歴：50問を超えたら直近だけを出し、後手番の小さな盤は後手が手前', async ({ page }) => {
@@ -508,7 +644,7 @@ test('記録はバックアップに入り、読み込み直しても残る', as
   await expect(page.getByTestId('nm-card')).toHaveAttribute('data-phase', 'answer');
   await page.goto('./#/next-move');
   await page.reload();
-  await expect(page.getByTestId('nm-summary-retry')).toHaveText('1問');
+  await expect(page.getByTestId('nm-summary-solved')).toHaveText(`1／${PROBLEMS.length}`);
   const data = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const r = indexedDB.open('joban-tree');

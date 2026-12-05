@@ -1,5 +1,5 @@
 // 次の一手の記録と成績の計算（v0.62.0〜。仕様は .claude/rules/next-move.md）。
-// 稽古の間隔反復は使わない。1 回答えるごとに 1 件の記録を足し、成績はその記録から毎回数える。
+// 稽古の間隔反復は使わない。1 回答えるごとに 1 件の記録を足し、成績と復習の予定日はその記録から毎回数える（予定日は保存しない）。
 // 保存は IndexedDB の nextMove（記録の id がキー）。バックアップの data.nextMove・Google ドライブの同期にも入る。
 //
 // 保存場所には 2 つの形が入る：
@@ -21,7 +21,7 @@ export interface NextMoveAttempt {
   ms: number;
   /** 指した手（USI。答えを見たときは無し） */
   move?: string;
-  /** 解き直しで解いたか */
+  /** 初めてでない答えか（復習・先に復習・履歴から。名前は前のまま） */
   retry: boolean;
 }
 
@@ -100,14 +100,34 @@ export function attemptsOf(records: readonly NextMoveRecord[]): NextMoveAttempt[
   return records.filter((r): r is NextMoveAttempt => !isHide(r)).sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
 }
 
-/** 今の問題集の状態：出題できる問題・まだ解いていない問題・解き直し（最後にまちがえた順の古い順） */
+// ---- 復習の予定日（持ち主の判断 2026-12-04・2026-12-05） ----
+
+/** まちがえた問題を次に出すまでの日数 */
+export const REVIEW_DAYS_WRONG = 1;
+/** 正解した問題を次に出すまでの日数 */
+export const REVIEW_DAYS_OK = 14;
+
+/** その日時の日（端末の日付）の 0 時。days を足すと、その日数後の 0 時 */
+export function dayStart(at: number, days = 0): number {
+  const d = new Date(at);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime();
+}
+
+/** 次の復習の予定日（0 時）。最後の答えの日付から、時刻でなく日で数える */
+export const dueDay = (last: NextMoveAttempt): number => dayStart(last.at, last.ok ? REVIEW_DAYS_OK : REVIEW_DAYS_WRONG);
+
+/** 今の問題集の状態：出題できる問題・まだ解いていない問題・今日の復習・予定日の前の問題 */
 export interface NextMoveState {
   /** 出題する問題（外したものを除く） */
   active: Problem[];
   /** まだ解いていない問題 */
   unsolved: Problem[];
-  /** 解き直し（最後に解いたときにまちがえた問題。そのまちがえた日時の古い順） */
-  retry: Problem[];
+  /** 今日の復習（予定日が今日か前。予定日の古い順、同じ日なら最後に解いた時刻の古い順） */
+  review: Problem[];
+  /** 解いたが、予定日がまだ先の問題（並びは review と同じ） */
+  later: Problem[];
+  /** later のいちばん近い予定日（無ければ null） */
+  nextDue: number | null;
   /** 外している問題 */
   hidden: Problem[];
   /** 問題ごとの、初めて解いたときの記録 */
@@ -116,7 +136,7 @@ export interface NextMoveState {
   last: Map<string, NextMoveAttempt>;
 }
 
-export function stateOf(problems: readonly Problem[], records: readonly NextMoveRecord[]): NextMoveState {
+export function stateOf(problems: readonly Problem[], records: readonly NextMoveRecord[], now = Date.now()): NextMoveState {
   const hidden = hiddenIds(records);
   const first = new Map<string, NextMoveAttempt>();
   const last = new Map<string, NextMoveAttempt>();
@@ -125,10 +145,16 @@ export function stateOf(problems: readonly Problem[], records: readonly NextMove
     last.set(a.problemId, a);
   }
   const active = problems.filter((p) => !hidden.has(p.id));
+  const due = (p: Problem) => dueDay(last.get(p.id)!);
+  const solved = active.filter((p) => last.has(p.id)).sort((a, b) => due(a) - due(b) || last.get(a.id)!.at - last.get(b.id)!.at);
+  const today = dayStart(now);
+  const later = solved.filter((p) => due(p) > today);
   return {
     active,
     unsolved: active.filter((p) => !first.has(p.id)),
-    retry: active.filter((p) => last.get(p.id)?.ok === false).sort((a, b) => last.get(a.id)!.at - last.get(b.id)!.at),
+    review: solved.filter((p) => due(p) <= today),
+    later,
+    nextDue: later.length > 0 ? due(later[0]) : null,
     hidden: problems.filter((p) => hidden.has(p.id)),
     first,
     last,
@@ -141,9 +167,19 @@ export function pickUnsolved(state: NextMoveState, skip: ReadonlySet<string>, ra
   return pool.length === 0 ? null : pool[Math.floor(random() * pool.length)];
 }
 
-/** 解き直しの次の 1 問（古い順。今続けて解いている間に出したものは出さない） */
-export function pickRetry(state: NextMoveState, skip: ReadonlySet<string>): Problem | null {
-  return state.retry.find((p) => !skip.has(p.id)) ?? null;
+/** 今日の復習の次の 1 問（予定日の古い順。今続けて解いている間に出したものは出さない） */
+export function pickReview(state: NextMoveState, skip: ReadonlySet<string>): Problem | null {
+  return state.review.find((p) => !skip.has(p.id)) ?? null;
+}
+
+/**
+ * 先に復習の次の 1 問：予定日の近い順（今日の復習が残っていれば、それが先）。
+ * 今日答えた問題は後ろに回す（今まちがえた問題がすぐに出ないように。ほかに無ければ出す）
+ */
+export function pickAhead(state: NextMoveState, skip: ReadonlySet<string>, now = Date.now()): Problem | null {
+  const pool = [...state.review, ...state.later].filter((p) => !skip.has(p.id));
+  const today = dayStart(now);
+  return pool.find((p) => state.last.get(p.id)!.at < today) ?? pool[0] ?? null;
 }
 
 /** 解いた履歴に出す数（直近の問題だけ。持ち主の判断 2026-12-04） */
@@ -196,11 +232,15 @@ export interface NextMoveStats {
   rate: number | null;
   /** 初めて解いたときの平均の時間（ミリ秒。まだなら null） */
   avgMs: number | null;
-  /** 解き直しで正解した数／解き直した数 */
+  /** 初めてでない答えで正解した数／答えた数 */
   retryOk: number;
   retryTotal: number;
-  /** 解き直しに入っている数 */
-  retryCount: number;
+  /** 今日の復習の数 */
+  reviewCount: number;
+  /** 予定日がまだ先の問題の数 */
+  laterCount: number;
+  /** 次の予定日（無ければ null） */
+  nextDue: number | null;
   /** まだ解いていない数 */
   unsolvedCount: number;
   /** 最近 20 回の答え（古い順。左から右へ新しく） */
@@ -237,11 +277,11 @@ function rows(list: readonly { name: string; ok: boolean }[], order?: readonly s
 export const percent = (ok: number, total: number): number => Math.round((ok / total) * 100);
 
 /**
- * 成績：正答率は「その問題を初めて解いたとき」の答えで数える（解き直しは別に数える）。
+ * 成績：正答率は「その問題を初めて解いたとき」の答えで数える（復習の答えは別に数える）。
  * 外した問題と、今の問題集に無い問題（入れかえた見本など）の記録は数えない
  */
-export function statsOf(problems: readonly Problem[], records: readonly NextMoveRecord[]): NextMoveStats {
-  const state = stateOf(problems, records);
+export function statsOf(problems: readonly Problem[], records: readonly NextMoveRecord[], now = Date.now()): NextMoveStats {
+  const state = stateOf(problems, records, now);
   const activeIds = new Map(state.active.map((p) => [p.id, p]));
   const firsts = [...state.first.values()].filter((a) => activeIds.has(a.problemId));
   const ok = firsts.filter((a) => a.ok).length;
@@ -261,7 +301,9 @@ export function statsOf(problems: readonly Problem[], records: readonly NextMove
     avgMs: firsts.length > 0 ? firsts.reduce((n, a) => n + a.ms, 0) / firsts.length : null,
     retryOk: retries.filter((a) => a.ok).length,
     retryTotal: retries.length,
-    retryCount: state.retry.length,
+    reviewCount: state.review.length,
+    laterCount: state.later.length,
+    nextDue: state.nextDue,
     unsolvedCount: state.unsolved.length,
     recent: attempts.slice(-RECENT).map((a) => a.ok),
     byKind: rows(tagged((p) => p.kind)),

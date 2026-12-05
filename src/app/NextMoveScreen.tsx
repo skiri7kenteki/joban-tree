@@ -1,11 +1,12 @@
 // 次の一手のタブ（#/next-move）と成績の画面（#/next-move/stats）。v0.62.0、持ち主と決めたこと 2026-12-03。
-// - タブ：集計（解いた問題・正答率・解き直し）、［問題を解く］［まちがえた問題を解き直す］［解いた履歴］、最近 20問の ◯×、苦手な種類、成績へ
-// - 成績：解いた数・正答率・平均の時間、解き直しで正解、種類別・戦型別・難易度別の正答率、外した問題
+// - タブ：集計（解いた問題・正答率・今日の復習）、主なボタン（問題を解く→復習する→先に復習する）、［復習］［履歴］、最近 20問の ◯×、苦手な種類、成績へ
+// - 成績：解いた数・正答率・平均の時間、復習で正解、種類別・戦型別・難易度別の正答率、外した問題
 // 計算は src/next-move/records.ts、問題と記録の読み込みは ./nextMove.ts
 
 import { useEffect, useState } from 'preact/hooks';
-import { percent, stateOf, statsOf, timeText, weakestKind, type RateRow } from '../next-move/records';
+import { percent, stateOf, statsOf, timeText, weakestKind, type NextMoveStats, type RateRow } from '../next-move/records';
 import { ensureNextMove, ensureProblems, nextMoveRecords, problemSet, setHidden } from './nextMove';
+import { gameDate } from './GamesScreen';
 import { backTo, go } from './router';
 
 /** 問題と記録を読む（読み終えるまでは null） */
@@ -23,6 +24,7 @@ export function useNextMoveData() {
 
 export function NextMoveScreen() {
   const { error, set, records } = useNextMoveData();
+  useRecountOnReturn();
   if (error) return <p class="status-ng">{error}</p>;
   if (!set || !records) return <p class="muted">読み込み中…</p>;
   const stats = statsOf(set.problems, records);
@@ -56,25 +58,15 @@ export function NextMoveScreen() {
           </span>
         </div>
         <div class="book-summary-cell">
-          <span class="book-summary-label">解き直し</span>
-          <span class="book-summary-value num" data-testid="nm-summary-retry">
-            {stats.retryCount}
+          <span class="book-summary-label">今日の復習</span>
+          <span class="book-summary-value num" data-testid="nm-summary-review">
+            {stats.reviewCount}
             <small>問</small>
           </span>
         </div>
       </div>
 
-      <div class="btn-row nm-buttons">
-        <button type="button" class="btn btn-primary btn-wide" data-testid="nm-start" disabled={stats.unsolvedCount === 0} onClick={() => go('/next-move/play')}>
-          {stats.unsolvedCount > 0 ? `問題を解く（まだ ${stats.unsolvedCount}問）` : '全部の問題を解きました'}
-        </button>
-        <button type="button" class="btn btn-wide" data-testid="nm-retry" disabled={stats.retryCount === 0} onClick={() => go('/next-move/retry')}>
-          まちがえた問題を解き直す（{stats.retryCount}問）
-        </button>
-        <button type="button" class="btn btn-wide" data-testid="nm-history" disabled={stats.solved === 0} onClick={() => go('/next-move/history')}>
-          解いた履歴
-        </button>
-      </div>
+      <Buttons stats={stats} />
 
       <div class="practice-section">
         <h2>最近 20問</h2>
@@ -117,6 +109,52 @@ export function NextMoveScreen() {
       </div>
       {set.skipped > 0 && <p class="muted">形のおかしい問題が {set.skipped}問 あったので、出していません。</p>}
     </>
+  );
+}
+
+/** 日をまたいで画面に戻ったとき（アプリを開いたままのスマホ）に、今日の復習を数え直す */
+function useRecountOnReturn() {
+  const [, setNow] = useState(0);
+  useEffect(() => {
+    const recount = () => setNow(Date.now());
+    document.addEventListener('visibilitychange', recount);
+    return () => document.removeEventListener('visibilitychange', recount);
+  }, []);
+}
+
+/**
+ * タブのボタン。主なボタンは、まだの問題があれば［問題を解く］、無ければ［復習する］、今日の復習も無ければ［先に復習する］。
+ * 主なボタンが復習のときは、同じ動きの下の［復習］は出さない
+ */
+function Buttons({ stats }: { stats: NextMoveStats }) {
+  const { unsolvedCount, reviewCount, laterCount, nextDue, solved } = stats;
+  const main =
+    unsolvedCount > 0
+      ? { label: `問題を解く（まだ ${unsolvedCount}問）`, path: '/next-move/play' }
+      : reviewCount > 0
+        ? { label: `復習する（${reviewCount}問）`, path: '/next-move/review' }
+        : laterCount > 0
+          ? { label: '先に復習する', path: '/next-move/ahead' }
+          : null;
+  return (
+    <div class="btn-row nm-buttons">
+      <button type="button" class="btn btn-primary btn-wide" data-testid="nm-start" disabled={!main} onClick={() => main && go(main.path)}>
+        {main ? main.label : '出せる問題がありません'}
+      </button>
+      {main?.path === '/next-move/ahead' && nextDue !== null && (
+        <p class="muted num nm-next-due" data-testid="nm-next-due">
+          次の予定は {gameDate(nextDue)}
+        </p>
+      )}
+      {unsolvedCount > 0 && (
+        <button type="button" class="btn btn-wide" data-testid="nm-review" disabled={reviewCount === 0} onClick={() => go('/next-move/review')}>
+          復習（{reviewCount}問）
+        </button>
+      )}
+      <button type="button" class="btn btn-wide" data-testid="nm-history" disabled={solved === 0} onClick={() => go('/next-move/history')}>
+        履歴
+      </button>
+    </div>
   );
 }
 
@@ -171,7 +209,7 @@ export function NextMoveStatsScreen() {
         </div>
       </div>
       <p class="muted nm-note num" data-testid="nm-stats-retry">
-        正答率は初回の答え。解き直しで正解 {stats.retryOk}／{stats.retryTotal}
+        正答率は初回の答え。復習で正解 {stats.retryOk}／{stats.retryTotal}
       </p>
 
       <RateCard title="種類別" rows={stats.byKind} testId="nm-by-kind" />

@@ -1,7 +1,7 @@
 // 次の一手の解いた履歴（#/next-move/history）。v0.64.0、持ち主の判断 2026-12-04。
 // - 解いた問題を、問題ごとに 1 行、最後に解いた日時の新しい順に直近 50問まで（［もっと見る］は付けない）
 // - 絞り込み［全部］［まちがい］［正解］は、その 50問の中から最後の答えで分ける（画面を離れたら忘れる）
-// - 行を押すと、その 1 問を解き直す（#/next-move/problem/<id>。src/app/NextMovePlayScreen.tsx）
+// - 行を押すと、その 1 問を解く（#/next-move/problem/<id>。src/app/NextMovePlayScreen.tsx）
 // - 一覧だけ。解いた問題を無作為に続けて出す「もう一周」と ★（お気に入り）は作らない
 // 一覧の元は src/next-move/records.ts の historyOf
 
@@ -91,7 +91,7 @@ export function NextMoveHistoryScreen() {
   );
 }
 
-/** 1 行：押すとその問題を解き直す */
+/** 1 行：押すとその問題を解く */
 function Row({ row }: { row: HistoryRow }) {
   const { problem, last, tries, okCount } = row;
   return (
