@@ -19,7 +19,6 @@ import {
   stateOf,
   statsOf,
   timeText,
-  weakestKind,
   type NextMoveAttempt,
   type NextMoveHide,
   type NextMoveRecord,
@@ -301,13 +300,6 @@ describe('記録と成績', () => {
       { from: 41, ok: 5, total: 5 },
     ]);
     expect(statsOf(list, []).trend).toEqual([]);
-  });
-
-  it('苦手な種類は 5 問以上解いた種類から', () => {
-    const many: Problem[] = Array.from({ length: 6 }, (_, i) => ({ ...P(0), id: `x${i}`, kind: i < 5 ? '中合い' : '捨て駒' }));
-    const recs = many.map((p, i) => attempt(p.id, i, i === 0));
-    expect(weakestKind(statsOf(many, recs))?.name).toBe('中合い');
-    expect(weakestKind(statsOf(many, recs.slice(0, 4)))).toBeNull();
   });
 
   it('外した印は新しい方（戻すと出題に戻る）', () => {

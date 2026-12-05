@@ -339,15 +339,6 @@ export function statsOf(problems: readonly Problem[], records: readonly NextMove
   };
 }
 
-/** 苦手な種類：正答率がいちばん低い種類（5 問以上解いたものだけ。無ければ null） */
-export const WEAK_MIN = 5;
-
-export function weakestKind(stats: NextMoveStats): RateRow | null {
-  const enough = stats.byKind.filter((r) => r.total >= WEAK_MIN);
-  if (enough.length === 0) return null;
-  return enough.reduce((a, b) => (b.ok / b.total < a.ok / a.total ? b : a));
-}
-
 /** かかった時間の文字（例：「42秒」「1分05秒」） */
 export function timeText(ms: number): string {
   const s = Math.floor(ms / 1000);

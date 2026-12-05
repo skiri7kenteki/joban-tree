@@ -1,10 +1,10 @@
 // 次の一手のタブ（#/next-move）と成績の画面（#/next-move/stats）。v0.62.0、持ち主と決めたこと 2026-12-03。
-// - タブ（v0.69.0）：調子（最近 20 問の正答率と差・◯× の帯）、主なボタン（問題を解く→復習する→先に復習する）と［復習］［履歴］、種類別の棒（苦手は朱）、成績へ
+// - タブ（v0.69.1）：調子（最近 20 問の正答率と差・◯× の帯）、主なボタン（問題を解く→復習する→先に復習する）と［復習］［履歴］、正答率の移り変わり、成績へ
 // - 成績：解いた数と進み具合の棒、正答率、20 問ごとの移り変わり、種類別・戦型別・難易度別の正答率、外した問題
 // 計算は src/next-move/records.ts、問題と記録の読み込みは ./nextMove.ts
 
 import { useEffect, useState } from 'preact/hooks';
-import { percent, stateOf, statsOf, weakestKind, type NextMoveStats, type RateRow } from '../next-move/records';
+import { percent, stateOf, statsOf, type NextMoveStats, type RateRow, type TrendPoint } from '../next-move/records';
 import { ensureNextMove, ensureProblems, nextMoveRecords, problemSet, setHidden } from './nextMove';
 import { gameDate } from './GamesScreen';
 import { Condition, ProgressBar, TrendChart } from './NextMoveCharts';
@@ -29,7 +29,6 @@ export function NextMoveScreen() {
   if (error) return <p class="status-ng">{error}</p>;
   if (!set || !records) return <p class="muted">読み込み中…</p>;
   const stats = statsOf(set.problems, records);
-  const weak = weakestKind(stats);
 
   return (
     <>
@@ -46,7 +45,7 @@ export function NextMoveScreen() {
       <Condition stats={stats} />
       <Buttons stats={stats} />
 
-      {stats.solved > 0 && <RateCard title="種類別" rows={stats.byKind} testId="nm-by-kind" weak={weak?.name} />}
+      {stats.solved > 0 && <TrendSection points={stats.trend} />}
       <button type="button" class="nm-link" data-testid="nm-stats-link" onClick={() => go('/next-move/stats')}>
         成績をくわしく見る ›
       </button>
@@ -152,11 +151,7 @@ export function NextMoveStatsScreen() {
         </p>
       </div>
 
-      <div class="practice-section">
-        <h2>正答率の移り変わり</h2>
-        <span class="muted">20問ごと</span>
-      </div>
-      <TrendChart points={stats.trend} />
+      <TrendSection points={stats.trend} />
 
       <RateCard title="種類別" rows={stats.byKind} testId="nm-by-kind" />
       <RateCard title="戦型別" rows={stats.byOpening} testId="nm-by-opening" />
@@ -177,9 +172,21 @@ export function NextMoveStatsScreen() {
   );
 }
 
+/** 正答率の移り変わり（見出しと折れ線）。タブと成績で同じもの */
+function TrendSection({ points }: { points: readonly TrendPoint[] }) {
+  return (
+    <>
+      <div class="practice-section">
+        <h2>正答率の移り変わり</h2>
+        <span class="muted">20問ごと</span>
+      </div>
+      <TrendChart points={points} />
+    </>
+  );
+}
+
 /** 正答率のカード：名前｜棒｜「64%（14問）」 */
-/** weak は朱で目立たせる行の名前（タブの苦手な種類） */
-function RateCard({ title, rows, testId, weak }: { title: string; rows: RateRow[]; testId: string; weak?: string }) {
+function RateCard({ title, rows, testId }: { title: string; rows: RateRow[]; testId: string }) {
   return (
     <>
       <div class="practice-section">
@@ -192,7 +199,7 @@ function RateCard({ title, rows, testId, weak }: { title: string; rows: RateRow[
           rows.map((r) => {
             const pct = percent(r.ok, r.total);
             return (
-              <div key={r.name} class={r.name === weak ? 'nm-rate-row weak' : 'nm-rate-row'} data-testid="nm-rate-row" data-weak={r.name === weak ? '1' : undefined}>
+              <div key={r.name} class="nm-rate-row" data-testid="nm-rate-row">
                 <span class="nm-rate-name">{r.name}</span>
                 <span class="nm-rate-bar" aria-hidden="true">
                   <span class="nm-rate-fill" style={{ width: `${pct}%` }} />
