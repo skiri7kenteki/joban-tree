@@ -60,7 +60,7 @@ export function NextMoveHistoryScreen() {
   if (error) return <p class="status-ng">{error}</p>;
   if (!set || !records) return <p class="muted">読み込み中…</p>;
   const shown = rows.filter((r) => filter === 'all' || r.last.ok === (filter === 'ok'));
-  const more = statsOf(set.problems, records).solved > HISTORY_LIMIT;
+  const more = statsOf(set.problems, records).answered > HISTORY_LIMIT;
 
   return (
     <>
@@ -127,7 +127,7 @@ function Row({ row }: { row: HistoryRow }) {
 }
 
 /** 小さな盤（後手番の問題は後手が手前）。50 行ぶんを一度に描くと重いので、画面の近くに来てから描く */
-function SmallBoard({ problem }: { problem: Problem }) {
+export function SmallBoard({ problem }: { problem: Problem }) {
   const ref = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   useEffect(() => {

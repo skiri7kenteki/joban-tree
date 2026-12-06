@@ -251,6 +251,9 @@ test.describe('12-1 色・文字・部品の土台（段階16 で明るい対局
     await page.goto('./#/next-move/history');
     await expect(page.getByTestId('nm-history-row')).toHaveCount(1);
     await check('次の一手の解いた履歴');
+    await page.goto('./#/next-move/search');
+    await expect(page.getByTestId('nm-search-row').first()).toBeVisible();
+    await check('次の一手の問題を探す');
     expect(await oldColors(page)).toEqual([]);
     // 段階16：藍と金がどの画面にも残っていない（設定のタブと下の画面）
     for (const sub of [undefined, 'practice', 'games', 'data', 'sync', 'engine'] as const) {

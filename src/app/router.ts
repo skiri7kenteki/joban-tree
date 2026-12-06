@@ -4,6 +4,7 @@
 //   #/practice/play[/<研究手順の id>] … 稽古（今日の稽古を続けて／その 1 本）。#/practice/group/<定跡帳の key> … そのグループの稽古
 //   #/next-move  … 次の一手のタブ（v0.62.0）。#/next-move/play〔まだ解いていない問題を続けて〕・#/next-move/review〔今日の復習を続けて〕・#/next-move/ahead〔先に復習〕・#/next-move/stats〔成績〕
 //     #/next-move/history〔解いた履歴。v0.64.0〕・#/next-move/problem/<問題の id>〔その 1 問だけ解く〕
+//     #/next-move/search〔問題を探す。v0.75.0〕・#/next-move/search/play〔絞り込んだ問題を続けて〕・#/next-move/search/problem/<問題の id>〔探した 1 問〕
 //   #/games      … 実戦のタブ（実戦の一覧。段階18）
 //   #/game/<id>  … 実戦 1 局の照らし合わせの結果（段階18）
 //   #/book/<グループの key>[/<研究手順の id>/<手数>] … 定跡帳として見る（そのグループの研究手順をつないだツリー。段階9-2）。
@@ -27,8 +28,9 @@ export type Route =
   | { name: 'practice' }
   | { name: 'practice-play'; study?: string; group?: string }
   | { name: 'next-move' }
-  | { name: 'next-move-play'; mode: 'play' | 'review' | 'ahead' | 'one'; problemId?: string }
+  | { name: 'next-move-play'; mode: 'play' | 'review' | 'ahead' | 'one' | 'search'; problemId?: string; from?: 'search' }
   | { name: 'next-move-history' }
+  | { name: 'next-move-search' }
   | { name: 'next-move-stats' }
   | { name: 'games' }
   | { name: 'game'; id: string }
@@ -56,6 +58,10 @@ function parse(hash: string): Route {
   if (path === '/next-move/ahead') return { name: 'next-move-play', mode: 'ahead' };
   if (path === '/next-move/stats') return { name: 'next-move-stats' };
   if (path === '/next-move/history') return { name: 'next-move-history' };
+  if (path === '/next-move/search') return { name: 'next-move-search' };
+  if (path === '/next-move/search/play') return { name: 'next-move-play', mode: 'search' };
+  const found = /^\/next-move\/search\/problem\/([^/]+)$/.exec(path);
+  if (found) return { name: 'next-move-play', mode: 'one', problemId: safeDecode(found[1]), from: 'search' };
   const one = /^\/next-move\/problem\/([^/]+)$/.exec(path);
   if (one) return { name: 'next-move-play', mode: 'one', problemId: safeDecode(one[1]) };
   if (path === '/games') return { name: 'games' };
@@ -148,8 +154,8 @@ export const TAB_PATHS: Record<TabName, string> = { home: '/', practice: '/pract
 
 /** その画面がタブの画面なら、そのタブ（盤のある画面は null） */
 export function tabOf(r: Route): TabName | null {
-  // 次の一手は、タブ・成績・解いた履歴の画面に出す（解く画面には出さない）
-  if (r.name === 'next-move' || r.name === 'next-move-stats' || r.name === 'next-move-history') return 'next-move';
+  // 次の一手は、タブ・成績・解いた履歴・問題を探すの画面に出す（解く画面には出さない）
+  if (r.name === 'next-move' || r.name === 'next-move-stats' || r.name === 'next-move-history' || r.name === 'next-move-search') return 'next-move';
   return r.name === 'home' || r.name === 'practice' || r.name === 'games' || r.name === 'settings' ? r.name : null;
 }
 

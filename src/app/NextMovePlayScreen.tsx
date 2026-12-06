@@ -1,6 +1,7 @@
 // 次の一手を解く画面（#/next-move/play〔まだ解いていない問題から無作為に続けて〕・#/next-move/review〔今日の復習を予定日の古い順に続けて〕・
 // #/next-move/ahead〔予定日の前の問題を先に復習〕・
-// #/next-move/problem/<問題の id>〔解いた履歴から、その 1 問だけ。v0.64.0〕）。v0.62.0〜。
+// #/next-move/problem/<問題の id>〔解いた履歴から、その 1 問だけ。v0.64.0〕・
+// #/next-move/search/play〔問題を探すで絞り込んだ問題を一覧の並びで続けて〕・#/next-move/search/problem/<問題の id>〔問題を探すから 1 問。v0.75.0〕）。v0.62.0〜。
 // 持ち主と決めたこと 2026-12-03：
 // - 解く前は種類・戦型・難易度を出さない。ヒントは無い。経過時間は小さく出すだけ（制限なし）
 // - 盤で 1 手指して答える。正解（answer か alt）・惜しい手（miss のどれか。まちがい）・ほかの手（まちがい）。操作バーの真ん中の［答えを見る］もまちがい
@@ -19,17 +20,37 @@ import { MoveBar } from '../components/MoveBar';
 import { PromotionBox, useMoveInput } from '../components/useMoveInput';
 import { compareOf, evalLabel, gapOf, judgeMove, lineOf, type CompareRow, type Line, type Problem, type Verdict } from '../next-move/problems';
 import { pickAhead, pickReview, pickUnsolved, stateOf, timeText, type NextMoveState } from '../next-move/records';
+import { pickSearch, searchOf, searchRowsOf } from '../next-move/search';
 import { moveText, sideToMove } from '../shogi/position';
 import { boardFitProps, measureFitFrame, useBoardFit } from './boardFit';
-import { ensureNextMove, ensureProblems, nextMoveRecords, problemSet, saveAttempt } from './nextMove';
+import { ensureNextMove, ensureProblems, nextMoveRecords, problemSet, saveAttempt, searchFilter } from './nextMove';
 import { gameDate } from './GamesScreen';
 import { backTo, go } from './router';
 
-/** play＝まだ解いていない問題を続けて、review＝今日の復習、ahead＝先に復習（予定日の前）、one＝解いた履歴から選んだ 1 問 */
-export type NextMoveMode = 'play' | 'review' | 'ahead' | 'one';
+/**
+ * play＝まだ解いていない問題を続けて、review＝今日の復習、ahead＝先に復習（予定日の前）、
+ * one＝解いた履歴（from が 'search' なら問題を探す）から選んだ 1 問、search＝問題を探すで絞り込んだ問題を続けて
+ */
+export type NextMoveMode = 'play' | 'review' | 'ahead' | 'one' | 'search';
 
 /** 解く画面の見出し */
-const LABELS: Record<NextMoveMode, string> = { play: '次の一手は？', review: '復習', ahead: '先に復習', one: '次の一手は？' };
+const LABELS: Record<NextMoveMode, string> = { play: '次の一手は？', review: '復習', ahead: '先に復習', one: '次の一手は？', search: '次の一手は？' };
+
+/** ‹ の戻り先（文字と画面） */
+interface Back {
+  label: string;
+  path: string;
+}
+
+const TAB_BACK: Back = { label: '次の一手', path: '/next-move' };
+const HISTORY_BACK: Back = { label: '解いた履歴', path: '/next-move/history' };
+const SEARCH_BACK: Back = { label: '問題を探す', path: '/next-move/search' };
+
+/** 出し方ごとの戻り先（履歴から＝解いた履歴、問題を探すから＝問題を探す、ほか＝タブ） */
+function backOf(mode: NextMoveMode, from?: 'search'): Back {
+  if (mode === 'search' || from === 'search') return SEARCH_BACK;
+  return mode === 'one' ? HISTORY_BACK : TAB_BACK;
+}
 
 /** 答えの画面でたどる手順（手の比べのどの行を見ているか。'main'＝本線、数字＝惜しい手の何番目の咎め方） */
 type View = NonNullable<CompareRow['line']>;
@@ -37,7 +58,8 @@ type View = NonNullable<CompareRow['line']>;
 /** 盤の下の一覧の枠に残す高さ（px。v0.64.0 のカードの高さ。増やすと盤が小さくなるので増やさない＝持ち主の判断 2026-12-04）。解く前も答えの後も同じ */
 const CARD_NEED = 176;
 
-export function NextMovePlayScreen({ mode, problemId }: { mode: NextMoveMode; problemId?: string }) {
+export function NextMovePlayScreen({ mode, problemId, from }: { mode: NextMoveMode; problemId?: string; from?: 'search' }) {
+  const back = backOf(mode, from);
   const set = problemSet.value;
   const records = nextMoveRecords.value;
   const [error, setError] = useState('');
@@ -59,8 +81,9 @@ export function NextMovePlayScreen({ mode, problemId }: { mode: NextMoveMode; pr
     const state = stateOf(problemSet.value?.problems ?? [], nextMoveRecords.value ?? []);
     // 履歴から：id で 1 問に決める（問題集に無い・外してあるときは null）
     if (mode === 'one') return state.active.find((q) => q.id === problemId) ?? null;
+    // 問題を探すから続けて：今の絞り込みの問題を一覧の並びで
     const pick = mode === 'review' ? pickReview : mode === 'ahead' ? pickAhead : pickUnsolved;
-    const p = pick(state, seen.current);
+    const p = mode === 'search' ? pickSearch(searchRowsOf(problemSet.value?.problems ?? [], nextMoveRecords.value ?? []), searchFilter.value, seen.current) : pick(state, seen.current);
     if (p) seen.current.add(p.id);
     return p;
   }
@@ -84,17 +107,22 @@ export function NextMovePlayScreen({ mode, problemId }: { mode: NextMoveMode; pr
     setCount(1);
   }
 
-  if (current === null) return mode === 'one' ? <Missing /> : <Finished mode={mode} onContinue={resume} />;
+  if (current === null) {
+    if (mode === 'one') return <Missing back={back} label={from === 'search' ? '問題を探す' : '履歴から'} />;
+    if (mode === 'search') return <SearchFinished />;
+    return <Finished mode={mode} onContinue={resume} />;
+  }
   return (
     <ProblemView
       key={`${count}:${current.id}`}
       problem={current}
       mode={mode}
+      back={back}
       count={count}
-      rest={mode === 'review' ? stateOf(set.problems, records).review.filter((p) => !seen.current.has(p.id)).length : null}
+      rest={restOf(mode, seen.current)}
       onNext={() => {
         if (mode === 'one') {
-          backToHistory();
+          backTo(back.path);
           return;
         }
         setCurrent(pickNext());
@@ -104,20 +132,21 @@ export function NextMovePlayScreen({ mode, problemId }: { mode: NextMoveMode; pr
   );
 }
 
-const backToHistory = () => backTo('/next-move/history');
+/** 見出しの「（あと n問）」の数（今日の復習と、問題を探すから続けて解くときだけ。ほかは null） */
+function restOf(mode: NextMoveMode, seen: ReadonlySet<string>): number | null {
+  const problems = problemSet.value?.problems ?? [];
+  const records = nextMoveRecords.value ?? [];
+  if (mode === 'review') return stateOf(problems, records).review.filter((p) => !seen.has(p.id)).length;
+  if (mode === 'search') return searchOf(searchRowsOf(problems, records), searchFilter.value).rows.filter((r) => !seen.has(r.problem.id)).length;
+  return null;
+}
 
-/** 見出し：‹、小さい文字で画面の種類、大きい明朝で名前。‹ の戻り先は次の一手のタブ（履歴から解くときは解いた履歴） */
-function Header({ kicker, label, fromHistory }: { kicker: string; label: string; fromHistory?: boolean }) {
+/** 見出し：‹、小さい文字で画面の種類、大きい明朝で名前。‹ の戻り先は back（初めは次の一手のタブ） */
+function Header({ kicker, label, back = TAB_BACK }: { kicker: string; label: string; back?: Back }) {
   return (
     <div class="screen-header">
-      <button
-        type="button"
-        class="btn btn-ghost btn-back"
-        aria-label={fromHistory ? '‹ 解いた履歴' : '‹ 次の一手'}
-        data-testid="nm-back"
-        onClick={fromHistory ? backToHistory : () => backTo('/next-move')}
-      >
-        ‹<span class="back-text"> {fromHistory ? '解いた履歴' : '次の一手'}</span>
+      <button type="button" class="btn btn-ghost btn-back" aria-label={`‹ ${back.label}`} data-testid="nm-back" onClick={() => backTo(back.path)}>
+        ‹<span class="back-text"> {back.label}</span>
       </button>
       <h1 class="tree-title book-title" data-testid="nm-title">
         <span class="book-kicker">{kicker}</span>
@@ -166,15 +195,30 @@ function ContinueButton({ state, onContinue }: { state: NextMoveState; onContinu
   );
 }
 
-/** 履歴から開いた問題が無いとき（問題集に無い・外してある） */
-function Missing() {
+/** 問題を探すから続けて解いて、絞り込んだ問題が無くなったとき */
+function SearchFinished() {
   return (
     <>
-      <Header kicker="次の一手" label="履歴から" fromHistory />
+      <Header kicker="次の一手" label="問題を探す" back={SEARCH_BACK} />
+      <div class="card nm-finished" data-testid="nm-finished">
+        <p>絞り込んだ問題をひと通り解きました。</p>
+        <button type="button" class="btn btn-primary btn-wide" data-testid="nm-finished-search" onClick={() => backTo(SEARCH_BACK.path)}>
+          一覧に戻る
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** 履歴（問題を探す）から開いた問題が無いとき（問題集に無い・外してある） */
+function Missing({ back, label }: { back: Back; label: string }) {
+  return (
+    <>
+      <Header kicker="次の一手" label={label} back={back} />
       <div class="card nm-finished" data-testid="nm-missing">
         <p>この問題はありません。</p>
-        <button type="button" class="btn btn-primary btn-wide" data-testid="nm-missing-back" onClick={backToHistory}>
-          履歴に戻る
+        <button type="button" class="btn btn-primary btn-wide" data-testid="nm-missing-back" onClick={() => backTo(back.path)}>
+          {back === SEARCH_BACK ? '一覧に戻る' : '履歴に戻る'}
         </button>
       </div>
     </>
@@ -200,7 +244,21 @@ function useElapsed(startAt: number, stopped: boolean): number {
   return Math.max(0, now - startAt);
 }
 
-function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem; mode: NextMoveMode; count: number; rest: number | null; onNext: () => void }) {
+function ProblemView({
+  problem,
+  mode,
+  back,
+  count,
+  rest,
+  onNext,
+}: {
+  problem: Problem;
+  mode: NextMoveMode;
+  back: Back;
+  count: number;
+  rest: number | null;
+  onNext: () => void;
+}) {
   const [startAt] = useState(() => Date.now());
   const [answered, setAnswered] = useState<Answered | null>(null);
   const [saveError, setSaveError] = useState('');
@@ -238,6 +296,7 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
       setStep(0);
     }
     try {
+      // 正答率に数えるのは［問題を解く］（play）で初めて解いた答えだけ。復習・履歴から・問題を探すからは retry（持ち主の判断 2026-12-06）
       await saveAttempt({ problemId: problem.id, at: Date.now(), ok: verdict === 'correct', ms, ...(move ? { move } : {}), retry: mode !== 'play' });
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : String(e));
@@ -292,11 +351,12 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
   const boardFit = useBoardFit(boardRef, (board) => (frameRef.current ? measureFitFrame(board, frameRef.current, CARD_NEED) : null));
 
   const ok = answered?.verdict === 'correct';
-  const kicker = mode === 'one' ? '履歴から' : `次の一手 ${count}問目${rest !== null ? `（あと ${rest}問）` : ''}`;
+  const fromSearch = back === SEARCH_BACK;
+  const kicker = mode === 'one' ? (fromSearch ? '問題を探す' : '履歴から') : `${fromSearch ? '問題を探す' : '次の一手'} ${count}問目${rest !== null ? `（あと ${rest}問）` : ''}`;
 
   return (
     <div class="board-screen nm-board-screen">
-      <Header kicker={kicker} label={LABELS[mode]} fromHistory={mode === 'one'} />
+      <Header kicker={kicker} label={LABELS[mode]} back={back} />
 
       <div class="study-head">
         <p class="study-title study-title-line practice-head nm-head" data-testid="nm-head">
@@ -369,7 +429,7 @@ function ProblemView({ problem, mode, count, rest, onNext }: { problem: Problem;
                 view={view}
                 onView={showLine}
                 saveError={saveError}
-                nextLabel={mode === 'one' ? '履歴に戻る' : '次の問題へ'}
+                nextLabel={mode !== 'one' ? '次の問題へ' : fromSearch ? '一覧に戻る' : '履歴に戻る'}
                 onNext={onNext}
               />
             )}

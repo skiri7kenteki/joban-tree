@@ -21,7 +21,10 @@ export interface NextMoveAttempt {
   ms: number;
   /** 指した手（USI。答えを見たときは無し） */
   move?: string;
-  /** 初めてでない答えか（復習・先に復習・履歴から。名前は前のまま） */
+  /**
+   * 正答率に数えない答えか（名前は前のまま）：復習・先に復習・履歴から・問題を探すから解いた答え。
+   * 正答率に数えるのは［問題を解く］で初めて解いた答えだけ（持ち主の判断 2026-12-06）
+   */
   retry: boolean;
 }
 
@@ -231,8 +234,10 @@ export interface TrendPoint {
 }
 
 export interface NextMoveStats {
-  /** 解いた問題の数（外したものを除く） */
+  /** 解いた問題の数（［問題を解く］で初めて解いたものだけ。外したものを除く） */
   solved: number;
+  /** 1 回でも答えた問題の数（問題を探すから解いたものも入れる。外したものを除く） */
+  answered: number;
   /** 出題する問題の数 */
   total: number;
   /** 初めて解いたときに正解した数 */
@@ -253,7 +258,7 @@ export interface NextMoveStats {
   resultsFrom: number;
   /** 今日答えた数（初めての答えと復習を合わせる。外した問題は数えない） */
   todayCount: number;
-  /** 最後に復習した日時（初めてでない答えのいちばん新しいもの。無ければ null） */
+  /** 最後に復習した日時（その問題の 2 回目からの答えのいちばん新しいもの。無ければ null） */
   lastReviewAt: number | null;
   /** 正答率の移り変わり */
   trend: TrendPoint[];
@@ -305,14 +310,16 @@ function rows(list: readonly { name: string; ok: boolean }[], order?: readonly s
 export const percent = (ok: number, total: number): number => Math.round((ok / total) * 100);
 
 /**
- * 成績：どの正答率も「その問題を初めて解いたとき」の答えで数える（復習の答えは入れない。覚えている問題で上がらないように）。
+ * 成績：どの正答率も「その問題を［問題を解く］で初めて解いたとき」の答えで数える（復習の答えは入れない。覚えている問題で上がらないように）。
+ * 問題を探すから初めて解いた問題（初めの答えが retry）は、正答率にも解いた数にも入れない（持ち主の判断 2026-12-06）。
  * 外した問題と、今の問題集に無い問題（入れかえた見本など）の記録は数えない
  */
 export function statsOf(problems: readonly Problem[], records: readonly NextMoveRecord[], now = Date.now()): NextMoveStats {
   const state = stateOf(problems, records, now);
   const activeIds = new Map(state.active.map((p) => [p.id, p]));
-  // 初めての答え（解いた順）
-  const firsts = [...state.first.values()].filter((a) => activeIds.has(a.problemId));
+  // 初めての答え（解いた順）。問題を探すから初めて解いた問題は入れない
+  const answeredFirsts = [...state.first.values()].filter((a) => activeIds.has(a.problemId));
+  const firsts = answeredFirsts.filter((a) => !a.retry);
   const answers = firsts.map((a) => a.ok);
   const ok = okCount(answers);
   const rateOf = (list: readonly boolean[]) => (list.length > 0 ? percent(okCount(list), list.length) : null);
@@ -321,7 +328,9 @@ export function statsOf(problems: readonly Problem[], records: readonly NextMove
   const today = dayStart(now);
   const attempts = attemptsOf(records).filter((a) => activeIds.has(a.problemId));
   const todayCount = attempts.filter((a) => a.at >= today).length;
-  const reviews = attempts.filter((a) => a.retry);
+  // 復習＝その問題の 2 回目からの答え（問題を探すから初めて解いた答えは復習ではない）
+  const firstIds = new Set(answeredFirsts.map((a) => a.id));
+  const reviews = attempts.filter((a) => !firstIds.has(a.id));
   const tagged = (key: (p: Problem) => string | undefined) =>
     firsts.flatMap((a) => {
       const name = key(activeIds.get(a.problemId)!);
@@ -329,6 +338,7 @@ export function statsOf(problems: readonly Problem[], records: readonly NextMove
     });
   return {
     solved: firsts.length,
+    answered: answeredFirsts.length,
     total: state.active.length,
     ok,
     rate: rateOf(answers),
