@@ -17,3 +17,5 @@ test-results/
 screenshots/
 # push の前のフックの記録（.claude/hooks/check-push.mjs が書く）
 .claude/hooks/check-push.log
+# 次の一手の作り方・問題を入れかえる道具（GitHub に出さない。写しはプロジェクトのファイル private/next-move/）
+private/

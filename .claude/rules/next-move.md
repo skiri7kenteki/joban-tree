@@ -11,29 +11,23 @@ paths:
   - "src/storage/nextMove.ts"
   - "e2e/next-move.spec.ts"
   - "tests/unit/next-move.test.ts"
-  - "tests/unit/next-move-import.test.ts"
   - "tests/unit/next-move-search.test.ts"
-  - "scripts/next-move-import.mjs"
 ---
 
 # 次の一手（v0.62.0〜）
 
-> 持ち主と決めたこと 2026-12-03（`plans/tsugi-itte-app-plan.md`・依頼書 `prompts/tsugi-itte-app-prompt.md`。夜の間に無人で作った）。この機能の仕様を変えたら、このファイルを直す。
+> 持ち主と決めたこと 2026-12-03（夜の間に無人で作った）。この機能の仕様を変えたら、このファイルを直す。
 
 - **置き場所**：下のタブの 3 つ目（定跡帳／稽古／**次の一手**／実戦／設定）。アイコンは駒の形に「?」（手書きの SVG）。
   URL：`#/next-move`（タブ）・`#/next-move/play`（まだ解いていない問題を続けて）・`#/next-move/review`（今日の復習を続けて。前の版の `#/next-move/retry` も同じ画面）・`#/next-move/ahead`（先に復習）・`#/next-move/stats`（成績）・`#/next-move/history`（解いた履歴）・`#/next-move/problem/<問題の id>`（履歴から、その 1 問を解く）・`#/next-move/search`（問題を探す）・`#/next-move/search/play`（絞り込んだ問題を続けて）・`#/next-move/search/problem/<問題の id>`（問題を探すから 1 問）。下のタブはタブ・成績・解いた履歴・問題を探すの画面に出し、解く画面には出さない
 - **問題**：アプリに同梱（`src/data/next-move/problems.json`。持ち主の判断 2026-12-03、公開ページから見えることは承知）。**次の一手の画面を開いたときだけ読む**（動的 import で別のかたまり `problems-*.js`。事前キャッシュに入るのでオフラインでも解ける）。
   問題を足すたびに version を上げて公開する
-  - **本番の 300 問（v0.74.0〜。第 5 回 100＋第 6 回 100＋第 7 回 100。200 問は v0.67.0〜）**：PC の問題づくり（`%USERPROFILE%\tsugi-itte\trial5`・`trial6`・`trial7`。読むだけ）から道具で作る。並びは第 5 回の 100 問、第 6 回の 100 問、第 7 回の 100 問の順。
-    第 7 回は材料に 2024-11-25〜2025-11-24 の 1 年分を足した（100 問のうち 40 問がそこから）
-    判定はまだ付けていない（第 6・7 回は判定を待たずに入れた。持ち主の判断 2026-12-05・依頼 tsugi-itte-prompt-7。気になる問題があれば後で × を付けて入れ直す）
-  - **入れかえ方**：`node scripts/next-move-import.mjs <trial5 のフォルダ> <trial6 のフォルダ> <trial7 のフォルダ>`（フォルダはいくつでも。書き出し先を変えるときは `--out <ファイル>`）で `problems.json` を書き直し、テストを流して version を上げる。
-    判定.csv が × の問題は入れない。直前の手は各フォルダの `work\候補.jsonl` から取る。**フォルダの間で同じ局面（同じ id）があったら何も書かずに止まる**（重なった問題を出す）。手で直さない
+  - **本番の 300 問（v0.74.0〜）**：PC で作った問題から、入れかえの道具で `problems.json` を書き直す。並びは回ごとの順。
+    **作り方・入れかえの道具・その決まりは GitHub に出さない**（持ち主の判断 2026-12-06。リポジトリでは `.gitignore` の `private/`、写しはプロジェクトのファイル `private/next-move/`。作業の前にそこの `next-move-making.md` を読む）
     - `id` は局面から付けるので、問題を足しても前の問題の `id` は変わらず、解いた記録はそのまま残る
-  - 持ち主の判断 2026-12-04：× は入れない／惜しい手は読みの 2 位と 3 位の両方／答えの評価値は 60 秒の読み／戦型は元の 9 つの名前（振り飛車の名前・横歩取りのグループは出さない）
-  - 入れないもの：KIF・判定.csv・まとめ.md、対局者の名前やファイル名（同梱のファイルは公開ページから誰でも見られる。出どころは `floodgate 日付 何手目` だけ）
+  - 入れないもの：対局者の名前・ファイル名・**出どころ**（同梱のファイルは公開ページから誰でも見られる。出どころは v0.76.x から入れない。持ち主の判断 2026-12-06）
   - ファイルに `sample: true` があるときは、タブに小さく「見本の問題です」。手で作った見本 6 問はテスト用（`tests/unit/next-move-samples.json`）
-  - ファイルの形：`{ sample?, note?, problems: [...] }`（配列だけでも読む）。1 問：`{ id, sfen, last?, answer, alt?, answerEval, pv, miss?: [{ move, eval, pv }], kind, opening, level?, source? }`
+  - ファイルの形：`{ sample?, note?, problems: [...] }`（配列だけでも読む）。1 問：`{ id, sfen, last?, answer, alt?, answerEval, pv, miss?: [{ move, eval, pv }], kind, opening, level? }`
     - `id`＝局面（盤・持ち駒・手番。手数は入れない）から決まる文字（`problemIdOf`。`p-` ＋ 2 つの 32 ビットの印）。同じ局面なら同じ id
     - `last`（直前の手。任意）：盤の最終手の色と「同」の字に使う（依頼書に無かったので足した。本物の問題に無くても動く）
     - `pv`＝正解を含む本線（11 手まで。先頭は `answer`）、`miss`＝惜しい手の並び（今の問題は 2 つ）、それぞれの `pv`＝惜しい手を含む咎め方（9 手まで。先頭は `move`）
@@ -109,4 +103,4 @@ paths:
   - 平均の時間と復習の正解数は出さない
   - **14 日の棒グラフ・続けた日数・レート・難易度・速さは作らない**（持ち主の判断 2026-12-05）
 - 稽古の間隔反復は使わない。図はライブラリを足さない（棒と帯は HTML と CSS、折れ線は SVG）
-- テスト：`tests/unit/next-move.test.ts`（同梱の問題〔飛ばす問題が 0・同じ局面が無い・出どころの形〕・形の確かめ・判定・手の比べと差・復習の予定日・成績・最近の結果の区切り・今日解いた数・移り変わり・合わせ方・バックアップ）、`tests/unit/next-move-import.test.ts`（入れかえる道具）、`tests/unit/next-move-search.test.ts`（問題を探すの絞り込み・続けて解く並び・正答率に入れないこと）、`e2e/next-move.spec.ts`（通し・解いた履歴・問題を探す・保存・盤の向き・1 画面 360×640／390×844／1180×820）。色の差は `e2e/phase12.spec.ts` の全画面のテストに入れた
+- テスト：`tests/unit/next-move.test.ts`（同梱の問題〔飛ばす問題が 0・同じ局面が無い・出どころを入れない〕・形の確かめ・判定・手の比べと差・復習の予定日・成績・最近の結果の区切り・今日解いた数・移り変わり・合わせ方・バックアップ）、`tests/unit/next-move-search.test.ts`（問題を探すの絞り込み・続けて解く並び・正答率に入れないこと）、`e2e/next-move.spec.ts`（通し・解いた履歴・問題を探す・保存・盤の向き・1 画面 360×640／390×844／1180×820）。色の差は `e2e/phase12.spec.ts` の全画面のテストに入れた
