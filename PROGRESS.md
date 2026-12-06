@@ -1,6 +1,12 @@
 # 進捗メモ
 
 ## 現在の状況
+**LINE で開くとエンジンが動かないのを直した（v0.76.2、2026-12-06。持ち主の報告「LINE からリンクを開いたらこうなった」〔「エンジンを動かす準備ができませんでした」の画面〕）**
+- 原因：LINE のアプリ内ブラウザ（Android の WebView）では cross-origin isolated になれず、エンジンが動かない。データも Chrome とは別の場所になる
+- LINE で開かれたら、URL に `?openExternalBrowser=1` を付けて移り、LINE にいつものブラウザで開き直してもらう（`src/inAppBrowser.ts`。仕様は `service-worker.md`）。開き直した先では印を URL から消す
+- それでも LINE の中に残ったときは「⋮ などのメニューから『ブラウザで開く』」を案内する
+- 実機で未確認：LINE のトークに URL を貼って開く → Chrome（iPhone は Safari）で開き直されるか
+
 **次の一手の作り方を GitHub に出さないようにした（v0.76.1、2026-12-06。持ち主の依頼「次の一手の作るメソッドだけ隠せればいい」。リポジトリは公開のまま、今の版から外すだけ＝持ち主の判断 2026-12-06。過去の履歴は書き換えない）**
 - 作り方の決まり・入れかえの道具（とそのテスト）・依頼の記録 `next-move-100.md` を、`.gitignore` の `private/` へ移した。写しはプロジェクトのファイル `private/next-move/`（作業の前に `next-move-making.md` を読む。道具を使うときはリポジトリの `private/` に写す）
 - 同梱の問題から出どころ（floodgate・日付・何手目）を消した（画面には出していなかった。id は局面から決まるので解いた記録はそのまま）。`.claude/rules/next-move.md`・`docs/claude/folders.md`・この PROGRESS.md の作り方の書きぶりも直した
