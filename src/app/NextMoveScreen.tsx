@@ -2,6 +2,7 @@
 // - タブ（v0.72.0。持ち主の画像をもとに組み直した 2026-12-05）：見出しの右に「履歴 ›」、次の問題のカード（駒の絵と主なボタン）、
 //   数字のカード（全体の正答率・今日解いた数）、最近の結果のカード（8 問ずつめくれる ●×・成績へ）、復習のカード。
 //   v0.73.0：次の問題は新しい問題だけ、復習はいつも復習のカードから（持ち主の判断 2026-12-06）
+//   v0.75.0：復習の下に「問題を探す」のカード（→ #/next-move/search。いつも出す。持ち主の判断 2026-12-06）
 // - 成績：解いた数と進み具合の棒、正答率、20 問ごとの移り変わり、種類別・戦型別・難易度別の正答率、外した問題
 // 計算は src/next-move/records.ts、問題と記録の読み込みは ./nextMove.ts
 
@@ -43,7 +44,7 @@ export function NextMoveScreen() {
         )}
         <span class="spacer" />
         {/* 見に行くだけの操作は文字のリンク。1 問も解いていなければ出さない */}
-        {stats.solved > 0 && (
+        {stats.answered > 0 && (
           <button type="button" class="text-link" data-testid="nm-history" onClick={() => go('/next-move/history')}>
             履歴 ›
           </button>
@@ -51,25 +52,31 @@ export function NextMoveScreen() {
       </div>
 
       <NextCard stats={stats} />
-      {stats.solved === 0 ? (
+      {stats.answered === 0 ? (
         <p class="muted" data-testid="nm-summary">
           まだ解いていません
         </p>
       ) : (
         <>
-          <NumbersCard stats={stats} />
-          <section class="card nm-tab-card" data-testid="nm-results">
-            <div class="nm-card-head">
-              <h2 class="nm-card-title">最近の結果</h2>
-              <button type="button" class="text-link" data-testid="nm-stats-link" onClick={() => go('/next-move/stats')}>
-                成績 ›
-              </button>
-            </div>
-            <RecentResults results={stats.results} from={stats.resultsFrom} />
-          </section>
+          {/* 問題を探すから解いた答えは正答率に入れないので、［問題を解く］で 1 問も解いていなければ数字と最近の結果は出さない */}
+          {stats.solved > 0 && (
+            <>
+              <NumbersCard stats={stats} />
+              <section class="card nm-tab-card" data-testid="nm-results">
+                <div class="nm-card-head">
+                  <h2 class="nm-card-title">最近の結果</h2>
+                  <button type="button" class="text-link" data-testid="nm-stats-link" onClick={() => go('/next-move/stats')}>
+                    成績 ›
+                  </button>
+                </div>
+                <RecentResults results={stats.results} from={stats.resultsFrom} />
+              </section>
+            </>
+          )}
           <ReviewCard stats={stats} />
         </>
       )}
+      <SearchCard total={stats.total} />
       {set.skipped > 0 && <p class="muted">形のおかしい問題が {set.skipped}問 あったので、出していません。</p>}
     </>
   );
@@ -162,6 +169,25 @@ function ReviewCard({ stats }: { stats: NextMoveStats }) {
         onClick={() => go(ahead ? '/next-move/ahead' : '/next-move/review')}
       >
         {ahead ? '先に復習 ›' : `${reviewCount}問 ›`}
+      </button>
+    </section>
+  );
+}
+
+/** 問題を探すのカード（いつも出す）：虫眼鏡の絵・「問題を探す」・「戦型・手筋から 全200問」、右に［一覧 ›］ */
+function SearchCard({ total }: { total: number }) {
+  return (
+    <section class="card nm-tab-card nm-review-card" data-testid="nm-search-card">
+      <svg class="nm-clock" viewBox="0 0 34 34" aria-hidden="true">
+        <circle cx="14" cy="14" r="9" />
+        <path d="M21 21l9 9" />
+      </svg>
+      <div class="nm-review-body">
+        <h2 class="nm-card-title">問題を探す</h2>
+        <p class="muted num nm-number-note">戦型・手筋から 全{total}問</p>
+      </div>
+      <button type="button" class="nm-pill nm-pill-plain" data-testid="nm-search" onClick={() => go('/next-move/search')}>
+        一覧 ›
       </button>
     </section>
   );

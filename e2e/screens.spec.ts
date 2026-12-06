@@ -428,6 +428,13 @@ for (const size of SIZES) {
       await page.getByTestId('nm-next').click();
       await expect(page.getByTestId('nm-history-row').first()).toHaveAttribute('data-problem-id', many.id);
       await shot(page, size.name, 'nm-14-history-hands');
+      // 問題を探す（v0.75.0）：全部と、戦型と手筋で絞った形
+      await page.goto('./#/next-move/search');
+      await expect(page.getByTestId('nm-search-row').first()).toBeVisible();
+      await shot(page, size.name, 'nm-30-search');
+      await page.getByTestId('nm-search-opening').getByRole('button', { name: /^角換わり/ }).click();
+      await page.getByTestId('nm-search-kind').getByRole('button', { name: /^捨て駒/ }).click();
+      await shot(page, size.name, 'nm-31-search-filtered');
       // 復習（v0.68.0）：記録を 1 日前のことにして、タブ・解く画面・答えの画面・終わりの画面
       const age = () =>
         page.evaluate(

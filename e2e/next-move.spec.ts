@@ -647,11 +647,11 @@ test.describe('タブと成績の図（390×844）', () => {
     await pages.evaluate((e) => e.scrollBy({ left: -e.clientWidth }));
     await expect.poll(visible).toEqual(['33', '34', '35', '36', '37', '38', '39', '40']);
     await expect(page.locator('[data-testid="nm-recent-dots"] span').nth(3)).toHaveClass('on');
-    // タブ：種類別も移り変わりの折れ線も無い。カードは 4 枚とも下のタブの上に入り、横にはみ出さない
+    // タブ：種類別も移り変わりの折れ線も無い。カードは 5 枚とも下のタブの上に入り、横にはみ出さない
     await expect(page.getByTestId('nm-by-kind')).toHaveCount(0);
     await expect(page.getByTestId('nm-trend')).toHaveCount(0);
     const tabbar = (await page.getByTestId('tabbar').boundingBox())!;
-    for (const id of ['nm-history', 'nm-start', 'nm-summary', 'nm-results', 'nm-review']) {
+    for (const id of ['nm-history', 'nm-start', 'nm-summary', 'nm-results', 'nm-review', 'nm-search']) {
       const box = (await page.getByTestId(id).boundingBox())!;
       expect(box.y + box.height).toBeLessThanOrEqual(tabbar.y);
     }
@@ -711,6 +711,82 @@ test('解いた履歴：50問を超えたら直近だけを出し、後手番の
   await page.getByTestId('nm-next').click();
   await expect(rows.first()).toHaveAttribute('data-problem-id', id);
   await expect(rows.first()).toBeInViewport();
+});
+
+test('問題を探す：戦型・手筋・状態で絞り込み、続けて解ける。ここから解いた答えは正答率に入らない', async ({ page }) => {
+  await page.goto('./#/next-move');
+  // 1 問も解いていなくても、問題を探すのカードは出る
+  await expect(page.getByTestId('nm-search-card')).toContainText(`全${PROBLEMS.length}問`);
+  await page.getByTestId('nm-search').click();
+  await expect(page.getByTestId('tab-next-move')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('nm-search-count')).toHaveText(`${PROBLEMS.length}問`);
+  // 行は問題集の並び。まだの問題にも手筋の札を出す
+  const rows = page.getByTestId('nm-search-row');
+  await expect(rows.first()).toHaveAttribute('data-problem-id', PROBLEMS[0].id);
+  await expect(rows.first()).toContainText('No.1');
+  await expect(rows.first()).toContainText(PROBLEMS[0].kind);
+  await expect(rows.first().getByTestId('nm-search-mark')).toHaveText('まだ');
+
+  // 戦型と手筋で絞る（札の数は、ほかの絞り込みを当てた数）
+  const p0 = PROBLEMS[0];
+  const hits = PROBLEMS.filter((p) => p.opening === p0.opening && p.kind === p0.kind);
+  await page.getByTestId('nm-search-opening').getByRole('button', { name: new RegExp(`^${p0.opening}`) }).click();
+  await page.getByTestId('nm-search-kind').getByRole('button', { name: new RegExp(`^${p0.kind}`) }).click();
+  await expect(page.getByTestId('nm-search-count')).toHaveText(`${hits.length}問`);
+  await expect(rows).toHaveCount(hits.length);
+  await expect(page.getByTestId('nm-search-kind').getByRole('button', { name: new RegExp(`^${p0.kind}`) })).toContainText(String(hits.length));
+
+  // 続けて解く：一覧の並びで、見出しは「問題を探す 1問目（あと n問）」。解く前は札を出さない
+  await page.getByTestId('nm-search-play').click();
+  await expect(page.getByTestId('nm-title')).toContainText(`問題を探す 1問目（あと ${hits.length - 1}問）`);
+  await plainAsk(page);
+  expect((await currentProblem(page)).id).toBe(hits[0].id);
+  await page.getByTestId('nm-giveup').click();
+  await expect(page.getByTestId('nm-next')).toHaveText('次の問題へ');
+  await page.getByTestId('nm-next').click();
+  expect((await currentProblem(page)).id).toBe(hits[1].id);
+  await play(page, hits[1].answer);
+  await expect(page.getByTestId('nm-result')).toHaveText('正解');
+
+  // 一覧に戻ると、同じ絞り込みのまま、状態が変わっている
+  await page.getByTestId('nm-back').click();
+  await expect(page.getByTestId('nm-search-count')).toHaveText(`${hits.length}問`);
+  await expect(page.locator(`[data-problem-id="${hits[0].id}"]`).getByTestId('nm-search-mark')).toHaveText('×');
+  await expect(page.locator(`[data-problem-id="${hits[1].id}"]`).getByTestId('nm-search-mark')).toHaveAttribute('aria-label', '正解');
+  await page.getByTestId('nm-search-status-ng').click();
+  await expect(rows).toHaveCount(1);
+
+  // 行を押すとその 1 問：見出しは「問題を探す」、主なボタンは［一覧に戻る］
+  await rows.first().click();
+  await expect(page.getByTestId('nm-title')).toContainText('問題を探す');
+  await expect(page.getByTestId('nm-board')).toHaveAttribute('data-problem', hits[0].id);
+  await page.getByTestId('nm-giveup').click();
+  await expect(page.getByTestId('nm-next')).toHaveText('一覧に戻る');
+  await page.getByTestId('nm-next').click();
+  await expect(page.getByTestId('nm-search-count')).toHaveText('1問');
+
+  // 保存した答えはどれも正答率に入れない形。タブ：正答率と最近の結果は出さず、復習と履歴は出す。次の問題は減っている
+  expect((await storedRecords(page)).map((r) => r.retry)).toEqual([true, true, true]);
+  await page.getByTestId('nm-search-back').click();
+  await expect(page.getByTestId('nm-summary')).toHaveCount(0);
+  await expect(page.getByTestId('nm-results')).toHaveCount(0);
+  await expect(page.getByTestId('nm-review')).toBeVisible();
+  await expect(page.getByTestId('nm-history')).toBeVisible();
+  await page.goto('./#/next-move/stats');
+  await expect(page.getByTestId('nm-stats-solved')).toContainText(`0／${PROBLEMS.length}`);
+
+  // 絞り込んだ問題を解き切ったら、終わりの画面から一覧へ。無い id は「この問題はありません」
+  await page.goto('./#/next-move/search');
+  await page.getByTestId('nm-search-status-ok').click();
+  await page.getByTestId('nm-search-play').click();
+  await page.getByTestId('nm-giveup').click();
+  await page.getByTestId('nm-next').click();
+  await expect(page.getByTestId('nm-finished')).toContainText('絞り込んだ問題をひと通り解きました。');
+  await page.getByTestId('nm-finished-search').click();
+  await expect(page.getByTestId('nm-search-empty')).toBeVisible();
+  await page.goto('./#/next-move/search/problem/p-nothing');
+  await expect(page.getByTestId('nm-missing')).toContainText('この問題はありません。');
+  await expect(page.getByTestId('nm-missing-back')).toHaveText('一覧に戻る');
 });
 
 test('記録はバックアップに入り、読み込み直しても残る', async ({ page }) => {

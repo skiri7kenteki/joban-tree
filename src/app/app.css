@@ -3931,3 +3931,99 @@ div.nm-cmp-row {
     max-height: none;
   }
 }
+
+/* ---- 次の一手：問題を探す（v0.75.0。持ち主の判断 2026-12-06） ---- */
+
+/* タブのカードの［一覧 ›］：復習の丸いボタンと同じ形で、白い地に縁（前に進む操作でなく見に行く操作） */
+.nm-pill-plain {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.nm-search-group {
+  margin-bottom: var(--space-2);
+}
+
+.nm-search-label {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-small);
+}
+
+/* 戦型・手筋の札：折り返して全部見せる。押せる高さ 44px。選んでいる札は淡い木の地 */
+.nm-search-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.nm-search-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-chip);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-small);
+  cursor: pointer;
+}
+
+.nm-search-tag[aria-pressed='true'] {
+  border-color: var(--color-mark);
+  background: var(--color-mark-soft);
+  color: var(--color-mark-text);
+  font-weight: 600;
+}
+
+.nm-search-n {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-tag);
+  font-weight: 400;
+}
+
+.nm-search-status {
+  margin-top: var(--space-3);
+}
+
+.nm-search-status .chip {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 件数と［続けて解く ›］ */
+.nm-search-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+}
+
+.nm-search-count p {
+  margin: 0;
+}
+
+.nm-search-count b {
+  font-size: var(--font-size-number);
+}
+
+.nm-search-turn {
+  font-size: var(--font-size-small);
+}
+
+/* まだ解いていない印：点線の縁の「まだ」 */
+.nm-chip.new {
+  padding: 0 var(--space-2);
+  border-style: dashed;
+  border-color: var(--color-text-muted);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.nm-history-last .nm-chip.new {
+  width: auto;
+}

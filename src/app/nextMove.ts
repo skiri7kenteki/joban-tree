@@ -5,6 +5,7 @@
 import { signal } from '@preact/signals';
 import { loadBundledProblems, type Problem } from '../next-move/problems';
 import { hideIdOf, newAttemptId, type NextMoveAttempt, type NextMoveRecord } from '../next-move/records';
+import { NO_FILTER, type SearchFilter } from '../next-move/search';
 import { listNextMove, putNextMove } from '../storage/nextMove';
 import { askPersistOnce } from '../storage/persist';
 
@@ -20,6 +21,9 @@ export interface ProblemSet {
 export const problemSet = signal<ProblemSet | null>(null);
 /** 次の一手の記録（読み込む前は null） */
 export const nextMoveRecords = signal<NextMoveRecord[] | null>(null);
+
+/** 問題を探すの絞り込み（アプリを開いている間だけ覚える。解いて一覧に戻っても同じ絞り込みのまま。続けて解くもこれを使う） */
+export const searchFilter = signal<SearchFilter>(NO_FILTER);
 
 let loadingProblems: Promise<ProblemSet> | null = null;
 let loadingRecords: Promise<NextMoveRecord[]> | null = null;
