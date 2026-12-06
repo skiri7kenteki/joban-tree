@@ -157,7 +157,7 @@ test('タブ → 解く（正解・惜しい手・答えを見る）→ 翌日�
   await expect(page.getByTestId('nm-summary')).toHaveText('まだ解いていません');
   for (const id of ['nm-review', 'nm-history', 'nm-by-kind', 'nm-trend', 'nm-trend-empty', 'nm-summary-rate', 'nm-results', 'nm-stats-link']) await expect(page.getByTestId(id)).toHaveCount(0);
   await expect(page.getByTestId('nm-start')).toHaveText('問題を解く›');
-  await expect(page.getByTestId('nm-unsolved')).toHaveText('盤面を見て、次の一手を指しましょう');
+  await expect(page.getByTestId('nm-unsolved')).toHaveCount(0); // ふだんは説明文を出さない
 
   // 1 問目：正解（解く前は種類・戦型を出さない。盤の画面にタブは出さない）
   await page.getByTestId('nm-start').click();

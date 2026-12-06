@@ -93,7 +93,7 @@ function useRecountOnReturn() {
 }
 
 /**
- * 次の問題のカード：左に駒の絵、右に小さい文字・「次の問題」・主なボタン［問題を解く ›］。
+ * 次の問題のカード：左に駒の絵、右に「次の問題」・主なボタン［問題を解く ›］。
  * まだ解いていない問題だけを出す。全部解いたら押せない（復習は下の復習のカードから。持ち主の判断 2026-12-06）
  */
 function NextCard({ stats }: { stats: NextMoveStats }) {
@@ -102,9 +102,12 @@ function NextCard({ stats }: { stats: NextMoveStats }) {
     <section class="card nm-tab-card nm-next" data-testid="nm-next-card">
       <QuestionPiece />
       <div class="nm-next-body">
-        <p class="muted nm-next-note" data-testid="nm-unsolved">
-          {left ? '盤面を見て、次の一手を指しましょう' : '全部の問題を解きました'}
-        </p>
+        {/* 補助の文字は全部解いたときだけ（ふだんの説明文は要らない。持ち主の判断 2026-12-06） */}
+        {!left && (
+          <p class="muted nm-next-note" data-testid="nm-unsolved">
+            全部の問題を解きました
+          </p>
+        )}
         <h2 class="nm-next-title">次の問題</h2>
         <button type="button" class="btn btn-primary nm-start" data-testid="nm-start" disabled={!left} onClick={() => go('/next-move/play')}>
           問題を解く<span aria-hidden="true">›</span>
