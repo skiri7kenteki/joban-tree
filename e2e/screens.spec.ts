@@ -474,7 +474,7 @@ for (const size of SIZES) {
       );
       await page.goto('./#/next-move');
       await page.reload();
-      await expect(page.getByTestId('nm-next-due')).toBeVisible();
+      await expect(page.getByTestId('nm-review')).toHaveText('先に復習 ›');
       await shot(page, size.name, 'nm-19-tab-ahead');
       // 成績（移り変わりの折れ線がある形）
       await page.goto('./#/next-move/stats');

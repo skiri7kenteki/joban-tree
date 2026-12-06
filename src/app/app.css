@@ -3350,6 +3350,24 @@ button.settings-row {
   min-width: 0;
 }
 
+/* 復習の数のボタン：淡い木の地の丸いボタンに木の茶の文字（持ち主の画像のまま 2026-12-06）。押せる高さ 44px */
+.nm-pill {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: var(--color-mark-soft);
+  color: var(--color-mark-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nm-pill:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
 /* 正誤の印（src/components/ResultMark.tsx。字体の ●× は端末で形が変わるので描く） */
 .result-mark {
   display: block;

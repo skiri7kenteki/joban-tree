@@ -1,6 +1,7 @@
 // 次の一手のタブ（#/next-move）と成績の画面（#/next-move/stats）。v0.62.0、持ち主と決めたこと 2026-12-03。
 // - タブ（v0.72.0。持ち主の画像をもとに組み直した 2026-12-05）：見出しの右に「履歴 ›」、次の問題のカード（駒の絵と主なボタン）、
-//   数字のカード（全体の正答率・今日解いた数）、最近の結果のカード（8 問ずつめくれる ●×・成績へ）、今日の復習のカード
+//   数字のカード（全体の正答率・今日解いた数）、最近の結果のカード（8 問ずつめくれる ●×・成績へ）、復習のカード。
+//   v0.73.0：次の問題は新しい問題だけ、復習はいつも復習のカードから（持ち主の判断 2026-12-06）
 // - 成績：解いた数と進み具合の棒、正答率、20 問ごとの移り変わり、種類別・戦型別・難易度別の正答率、外した問題
 // 計算は src/next-move/records.ts、問題と記録の読み込みは ./nextMove.ts
 
@@ -66,7 +67,7 @@ export function NextMoveScreen() {
             </div>
             <RecentResults results={stats.results} from={stats.resultsFrom} />
           </section>
-          {stats.unsolvedCount > 0 && <ReviewCard stats={stats} />}
+          <ReviewCard stats={stats} />
         </>
       )}
       {set.skipped > 0 && <p class="muted">形のおかしい問題が {set.skipped}問 あったので、出していません。</p>}
@@ -85,30 +86,21 @@ function useRecountOnReturn() {
 }
 
 /**
- * 次の問題のカード：左に駒の絵、右に小さい文字・「次の問題」・主なボタン。
- * 主なボタンは、まだの問題があれば［問題を解く］、無ければ［復習する］、今日の復習も無ければ［先に復習する］（出せる問題が無ければ押せない）
+ * 次の問題のカード：左に駒の絵、右に小さい文字・「次の問題」・主なボタン［問題を解く ›］。
+ * まだ解いていない問題だけを出す。全部解いたら押せない（復習は下の復習のカードから。持ち主の判断 2026-12-06）
  */
 function NextCard({ stats }: { stats: NextMoveStats }) {
-  const { unsolvedCount, reviewCount, laterCount, nextDue } = stats;
-  const main =
-    unsolvedCount > 0
-      ? { label: '問題を解く', note: `まだの問題 ${unsolvedCount}問`, path: '/next-move/play' }
-      : reviewCount > 0
-        ? { label: '復習する', note: `今日の復習 ${reviewCount}問`, path: '/next-move/review' }
-        : laterCount > 0
-          ? { label: '先に復習する', note: nextDue !== null ? `次の予定は ${gameDate(nextDue)}` : '', path: '/next-move/ahead' }
-          : null;
+  const left = stats.unsolvedCount > 0;
   return (
     <section class="card nm-tab-card nm-next" data-testid="nm-next-card">
       <QuestionPiece />
       <div class="nm-next-body">
-        <p class="muted num nm-next-note" data-testid={main?.path === '/next-move/ahead' ? 'nm-next-due' : 'nm-unsolved'}>
-          {main ? main.note : ''}
+        <p class="muted nm-next-note" data-testid="nm-unsolved">
+          {left ? '盤面を見て、次の一手を指しましょう' : '全部の問題を解きました'}
         </p>
         <h2 class="nm-next-title">次の問題</h2>
-        <button type="button" class="btn btn-primary nm-start" data-testid="nm-start" disabled={!main} onClick={() => main && go(main.path)}>
-          {main ? main.label : '出せる問題がありません'}
-          {main && <span aria-hidden="true">›</span>}
+        <button type="button" class="btn btn-primary nm-start" data-testid="nm-start" disabled={!left} onClick={() => go('/next-move/play')}>
+          問題を解く<span aria-hidden="true">›</span>
         </button>
       </div>
     </section>
@@ -143,9 +135,12 @@ function NumbersCard({ stats }: { stats: NextMoveStats }) {
   );
 }
 
-/** 復習のカード（まだの問題があるときだけ。無ければ主なボタンが復習になる）：今日の復習の数、無ければ［先に復習］と次の予定日 */
+/**
+ * 復習のカード（1 問でも解いたらいつも出す）：時計の絵・「復習」・「前回：12/05」、右に［n問 ›］（→ 今日の復習）。
+ * 今日の復習が 0 で先の予定があれば［先に復習 ›］（→ 先に復習）。どちらも無ければ［0問 ›］を押せない形
+ */
 function ReviewCard({ stats }: { stats: NextMoveStats }) {
-  const { reviewCount, laterCount, nextDue } = stats;
+  const { reviewCount, laterCount, lastReviewAt } = stats;
   const ahead = reviewCount === 0 && laterCount > 0;
   return (
     <section class="card nm-tab-card nm-review-card">
@@ -154,16 +149,14 @@ function ReviewCard({ stats }: { stats: NextMoveStats }) {
         <path d="M17 9v8l6 3" />
       </svg>
       <div class="nm-review-body">
-        <h2 class="nm-card-title">今日の復習</h2>
-        {ahead && nextDue !== null && (
-          <p class="muted num nm-number-note" data-testid="nm-review-next">
-            次の予定は {gameDate(nextDue)}
-          </p>
-        )}
+        <h2 class="nm-card-title">復習</h2>
+        <p class="muted num nm-number-note" data-testid="nm-review-last">
+          前回：{lastReviewAt === null ? 'まだ' : gameDate(lastReviewAt)}
+        </p>
       </div>
       <button
         type="button"
-        class="btn num"
+        class="nm-pill num"
         data-testid="nm-review"
         disabled={reviewCount === 0 && !ahead}
         onClick={() => go(ahead ? '/next-move/ahead' : '/next-move/review')}

@@ -253,6 +253,8 @@ export interface NextMoveStats {
   resultsFrom: number;
   /** 今日答えた数（初めての答えと復習を合わせる。外した問題は数えない） */
   todayCount: number;
+  /** 最後に復習した日時（初めてでない答えのいちばん新しいもの。無ければ null） */
+  lastReviewAt: number | null;
   /** 正答率の移り変わり */
   trend: TrendPoint[];
   byKind: RateRow[];
@@ -317,7 +319,9 @@ export function statsOf(problems: readonly Problem[], records: readonly NextMove
   // 最近の結果：最新の 1 枚は途中でもよい。番号が 1〜8・9〜16… の区切りにそろうように、古い方の端を決める
   const resultsFrom = answers.length === 0 ? 1 : Math.max(0, (Math.ceil(answers.length / RESULT_PAGE) - RESULT_PAGES) * RESULT_PAGE) + 1;
   const today = dayStart(now);
-  const todayCount = attemptsOf(records).filter((a) => a.at >= today && activeIds.has(a.problemId)).length;
+  const attempts = attemptsOf(records).filter((a) => activeIds.has(a.problemId));
+  const todayCount = attempts.filter((a) => a.at >= today).length;
+  const reviews = attempts.filter((a) => a.retry);
   const tagged = (key: (p: Problem) => string | undefined) =>
     firsts.flatMap((a) => {
       const name = key(activeIds.get(a.problemId)!);
@@ -335,6 +339,7 @@ export function statsOf(problems: readonly Problem[], records: readonly NextMove
     results: answers.slice(resultsFrom - 1),
     resultsFrom,
     todayCount,
+    lastReviewAt: reviews.length > 0 ? reviews[reviews.length - 1].at : null,
     trend: trendOf(answers),
     byKind: rows(tagged((p) => p.kind)),
     byOpening: rows(tagged((p) => p.opening)),

@@ -305,6 +305,9 @@ describe('記録と成績', () => {
     ];
     expect(statsOf(problems, recs, day(5, 20)).todayCount).toBe(2);
     expect(statsOf(problems, recs, day(6, 8)).todayCount).toBe(0);
+    // 最後に復習した日時は、初めてでない答えのいちばん新しいもの
+    expect(statsOf(problems, recs, day(5, 20)).lastReviewAt).toBe(day(5, 9));
+    expect(statsOf(problems, recs.slice(0, 2)).lastReviewAt).toBeNull();
   });
 
   it('正答率の移り変わりは、初めての答えを解いた順に 20問ずつ（最後は途中）', () => {
