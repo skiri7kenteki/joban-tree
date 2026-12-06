@@ -99,10 +99,10 @@ export function backupToJson(file: BackupFile): string {
   return JSON.stringify(file);
 }
 
-/** ファイル名（例：将棋定跡帳-バックアップ-2026-11-23-1305.json。同じ日に何度保存しても分かるように時刻も付ける） */
+/** ファイル名（例：将棋ラボ-バックアップ-2026-11-23-1305.json。同じ日に何度保存しても分かるように時刻も付ける） */
 export function backupFileName(d = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `将棋定跡帳-バックアップ-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+  return `将棋ラボ-バックアップ-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
 }
 
 export type BackupParseResult =
@@ -149,7 +149,7 @@ export function parseBackupJson(text: string, use: 'restore' | 'merge' = 'restor
     return { ok: false, message: 'JSON として読めませんでした。［バックアップを保存］で作ったファイルを選んでください。' };
   }
   if (!isObject(raw) || raw.app !== TREE_APP || raw.kind !== BACKUP_KIND) {
-    return { ok: false, message: '将棋定跡帳のバックアップのファイルではありません。［バックアップを保存］で作ったファイルを選んでください。' };
+    return { ok: false, message: '将棋ラボのバックアップのファイルではありません。［バックアップを保存］で作ったファイルを選んでください。' };
   }
   if (!isNumber(raw.version) || raw.version > BACKUP_VERSION) {
     return { ok: false, message: `新しい版のアプリで作ったバックアップです。アプリを最新にしてから${use === 'merge' ? '合わせて' : '戻して'}ください。` };

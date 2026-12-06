@@ -25,7 +25,7 @@ paths:
   - データの保護：`navigator.storage.persist()` を、アプリを開いたとき（研究手順か前の版のツリーが 1 つでもあるとき）と、研究手順を保存したとき（開いている間に 1 回）に呼ぶ。守られていれば何もしない。
     設定の「データ管理」の下の画面（`#/settings/data`）に「守られています／守られていません／この端末では確かめられません」。守られていなければ説明（ホーム画面に追加すると守られやすい・ときどきバックアップを）と［守るように頼む］
   - まとめてのバックアップ：設定の［バックアップを保存］で、研究手順・前の版のツリーと復習の記録（画面は無いが読んだまま持って運ぶ）・自分で登録した戦型・設定を 1 つの JSON
-    （`{ app: 'joban-tree', kind: 'backup', version: 1, createdAt, appVersion, data: { studies, trees, reviews, templates, prefs } }`。後から games・practice・positions・deleted を足した、ファイル名 `将棋定跡帳-バックアップ-2026-11-23-1305.json`）。
+    （`{ app: 'joban-tree', kind: 'backup', version: 1, createdAt, appVersion, data: { studies, trees, reviews, templates, prefs } }`。後から games・practice・positions・deleted を足した、ファイル名 `将棋ラボ-バックアップ-2026-11-23-1305.json`）。
     共有の画面（使えなければダウンロード）。iPhone/iPad は押した直後でないと共有を断るので、ファイルの中身はデータ管理の下の画面を開いたとき（と設定を変えたとき）に作っておく
   - 設定（`prefs`）に入れるのは localStorage の `joban-tree.settings`・`joban-tree:book-write`・`joban-tree.home-collapsed`・`joban-tree.hints-seen`・`joban-tree.recent`（`PREF_KEYS`）。アプリの中だけの記録は入れない
   - **あとから種類を足せる**：段階18 の実戦の棋譜などは `data` に種類を足すだけ（`version` は 1 のまま。`KNOWN_KINDS` に足し、読み書きを足す）。この版が知らない種類のあるファイルは、戻せるが「それは入りません」と知らせる。

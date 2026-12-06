@@ -17,7 +17,7 @@
 
 ## 3. アプリの情報と、使える人を決める
 1. https://console.cloud.google.com/auth/overview を開く（**Google Auth Platform**）→ **開始（Get started）**
-2. アプリ名は `将棋定跡帳`、サポートのメール・連絡先は自分のメール。**ロゴは入れない**（入れると Google の審査が必要になる）
+2. アプリ名は `将棋ラボ`（v0.76 までに作った人は `将棋定跡帳` のままでも動く。変えるならここで直す）、サポートのメール・連絡先は自分のメール。**ロゴは入れない**（入れると Google の審査が必要になる）
 3. **対象（Audience）の User type** を選ぶ。どちらか：
 
 | | 内容 |
@@ -69,4 +69,4 @@
 - `redirect_uri_mismatch` と出たら、5 の「承認済みのリダイレクト URI」の文字（`https`・最後の `/`）を確かめます
 
 ## 許可を取り消したいとき
-https://myaccount.google.com/permissions で「将棋定跡帳」を選んで削除します。
+https://myaccount.google.com/permissions で「将棋ラボ」（前に登録した名前が「将棋定跡帳」ならその名前）を選んで削除します。

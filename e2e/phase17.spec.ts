@@ -157,7 +157,7 @@ test.describe('段階17 データを守る', () => {
     await expect(save).toBeEnabled();
     await expect(save).toContainText('バックアップを保存（約');
     const [download] = await Promise.all([page.waitForEvent('download'), save.click()]);
-    expect(download.suggestedFilename()).toMatch(/^将棋定跡帳-バックアップ-\d{4}-\d{2}-\d{2}-\d{4}\.json$/);
+    expect(download.suggestedFilename()).toMatch(/^将棋ラボ-バックアップ-\d{4}-\d{2}-\d{2}-\d{4}\.json$/);
     const text = readFileSync((await download.path())!, 'utf8');
     const file = JSON.parse(text);
     expect(file).toMatchObject({ app: 'joban-tree', kind: 'backup', version: 1 });
