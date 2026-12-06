@@ -23,6 +23,7 @@ import { fixStoredStudies } from './studyFix';
 import { BasicStudiesDialog } from './BasicStudiesDialog';
 import { ensureStudies, homeNotice, importUndo, library, saveStudies } from './studies';
 import { ImportUndoButton } from './ImportUndo';
+import { SampleButton } from './SampleStudies';
 import { Words } from '../components/Words';
 import { BackupNudge } from './DataSection';
 import { SyncNudge } from './DriveSection';
@@ -161,8 +162,10 @@ export function HomeScreen({ isolationMessage }: { isolationMessage: string | nu
       {studies && studyCount === 0 && (
         <p class="muted" data-testid="studies-empty">
           研究手順はまだありません。「＋ 研究手順を登録」で平手か戦型を選び、盤で指すと研究手順になります。
+          初めての方は、サンプル（角換わり後手右玉の 4 本）を入れて試せます。
         </p>
       )}
+      {studies && studyCount === 0 && <SampleButton onDone={setMessage} />}
       {studyGroups.length > 0 && (
         <section class="tree-group" data-testid="book-groups">
           <ul class="tree-list">
