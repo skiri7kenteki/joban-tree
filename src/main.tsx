@@ -6,6 +6,7 @@ import './styles/base.css';
 import './app/app.css';
 import { TabBar } from './components/TabBar';
 import { ensureCrossOriginIsolated, type IsolationState } from './isolation';
+import { isInAppBrowser, openInExternalBrowserIfNeeded } from './inAppBrowser';
 import { pruneOldBigFiles } from './engine/config';
 import { route, tabOf } from './app/router';
 import { HomeScreen } from './app/HomeScreen';
@@ -71,6 +72,10 @@ function App() {
 
 /** エンジンが使えないときの説明（使えるなら null） */
 function isolationMessage(state: IsolationState | 'checking'): string | null {
+  // LINE などアプリの中のブラウザでは動かないので、いつものブラウザで開いてもらう
+  if ((state === 'failed' || state === 'no-service-worker') && isInAppBrowser()) {
+    return 'LINE などアプリの中のブラウザでは、エンジン（将棋 AI）が動きません。画面の ⋮ などのメニューから「ブラウザで開く」を選んで、Chrome か Safari で開いてください。';
+  }
   switch (state) {
     case 'checking':
     case 'isolated':
@@ -83,6 +88,9 @@ function isolationMessage(state: IsolationState | 'checking'): string | null {
       return 'エンジン（将棋 AI）を動かす準備ができませんでした。アプリを開き直してください。';
   }
 }
+
+// LINE の中で開かれたら、いつものブラウザで開き直してもらう
+openInExternalBrowserIfNeeded();
 
 // ずれてしまった研究手順（戦型の側・名前）を直す（段階10 の直し。直すものが無ければ何もしない）
 fixStudiesOnStart();
