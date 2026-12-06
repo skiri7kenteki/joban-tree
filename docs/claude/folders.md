@@ -46,7 +46,7 @@ docs/design/                見た目の見本（段階12 の C 案、段階15 �
 public/manifest.webmanifest ホーム画面用の設定（アイコンは public/*.png。scripts/make-icons.mjs で icon.svg から作る）
 public/eval/                評価関数（nn.bin・progress.bin・ライセンス。リポジトリに含める）
 engine/                     やねうら王のビルド（コミット固定・パッチ・build.sh・smoke.mjs、PC 用は build-windows.sh・pc-manifest.mjs）
-scripts/next-move-import.mjs  次の一手の問題を入れかえる道具（node scripts/next-move-import.mjs <trial5 のフォルダ>。× を外して src/data/next-move/problems.json を書き直す）
+private/                    GitHub に出さないもの（.gitignore。次の一手の作り方と入れかえの道具。写しはプロジェクトのファイル private/next-move/）
 src/next-move/・src/data/next-move/  次の一手の問題の形・記録と成績、同梱の問題
 tests/unit/                 Vitest（tree-fixture.ts は前の版のツリーを手で組むもの）
 e2e/                        Playwright

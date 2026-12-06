@@ -56,8 +56,8 @@ describe('同梱の問題', () => {
     expect(new Set(raw.problems.map((p) => sfenKey(p.sfen))).size).toBe(raw.problems.length);
   });
 
-  it('出どころは floodgate・日付・何手目だけ（対局者の名前やファイル名を入れない）', () => {
-    for (const p of raw.problems) expect(p.source).toMatch(/^floodgate \d{4}-\d{2}-\d{2} \d+手目$/);
+  it('出どころ（対局者の名前・ファイル名・日付など）を入れない（公開ページから見えるため。持ち主の判断 2026-12-06）', () => {
+    for (const p of raw.problems) expect(p.source).toBeUndefined();
   });
 });
 
