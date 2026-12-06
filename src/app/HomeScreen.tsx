@@ -23,6 +23,7 @@ import { fixStoredStudies } from './studyFix';
 import { BasicStudiesDialog } from './BasicStudiesDialog';
 import { ensureStudies, homeNotice, importUndo, library, saveStudies } from './studies';
 import { ImportUndoButton } from './ImportUndo';
+import { SampleButton, autoPutSample } from './SampleStudies';
 import { Words } from '../components/Words';
 import { BackupNudge } from './DataSection';
 import { SyncNudge } from './DriveSection';
@@ -66,7 +67,10 @@ export function HomeScreen({ isolationMessage }: { isolationMessage: string | nu
   useEffect(() => {
     if (!myTemplates.value) void refreshMyTemplates().catch(() => undefined);
     ensureStudies()
-      .then(() => {
+      .then(async (list) => {
+        // 研究手順が 1 本も無い端末には、初めて開いたときに 1 回だけサンプルを入れる（持ち主の依頼 2026-12-06）
+        const sample = await autoPutSample(list);
+        if (sample) setMessage(sample);
         // 端末の保存場所を新しい版にしたときの、研究手順の移し替えの結果（一度だけ。保存場所を開いた後で読む）
         const note = takeMigrationNote();
         if (note) setMessage(migrationText(note));
@@ -161,8 +165,10 @@ export function HomeScreen({ isolationMessage }: { isolationMessage: string | nu
       {studies && studyCount === 0 && (
         <p class="muted" data-testid="studies-empty">
           研究手順はまだありません。「＋ 研究手順を登録」で平手か戦型を選び、盤で指すと研究手順になります。
+          サンプル（角換わり後手右玉の 4 本）を入れて試すこともできます。
         </p>
       )}
+      {studies && studyCount === 0 && <SampleButton onDone={setMessage} />}
       {studyGroups.length > 0 && (
         <section class="tree-group" data-testid="book-groups">
           <ul class="tree-list">

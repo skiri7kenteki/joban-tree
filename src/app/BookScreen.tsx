@@ -72,6 +72,7 @@ import { KifuPanel, KifuSheet, useWideLayout, type KifuRow } from '../components
 import { SHOW } from './hidden';
 import { MoveBar } from '../components/MoveBar';
 import { AskEngine } from './AskEngine';
+import { BookDeleteDialog } from './BookDelete';
 import { RegisterTemplateDialog, allTemplates, myTemplates, refreshMyTemplates } from './TemplateDialogs';
 
 /** 「書き込む」の入／切（端末ごとに覚える。初期値は入） */
@@ -186,6 +187,8 @@ type BookDialog =
   | { kind: 'bad'; move: string }
   | { kind: 'end' }
   | { kind: 'delete' }
+  /** 定跡帳ごと消す（研究手順の全部と、そのために登録した戦型） */
+  | { kind: 'deleteBook' }
   | { kind: 'memo' }
   /** 段階25-1：この局面を戦型として登録 */
   | { kind: 'register' }
@@ -1002,6 +1005,12 @@ function BookViewScreen({
                 KIFで渡す（{pool.length}本）
               </button>
             )}
+            {/* 定跡帳ごと消す（持ち主の依頼 2026-12-06）。平手からの定跡帳はその側の研究手順すべてなので出さない */}
+            {!isHirateBook(urlKey) && listPool.length > 0 && (
+              <button type="button" class="btn btn-danger" data-testid="book-delete-all" onClick={() => setDialog({ kind: 'deleteBook' })}>
+                この定跡帳を消す…
+              </button>
+            )}
           </div>
           <div class="side-choice" role="radiogroup" aria-label="盤で指して書き込む">
             <span>盤で指して書き込む</span>
@@ -1177,6 +1186,8 @@ function BookViewScreen({
           </div>
         </Dialog>
       )}
+
+      {dialog?.kind === 'deleteBook' && <BookDeleteDialog label={bookLabel(urlKey)} pool={listPool} onClose={() => setDialog(null)} />}
 
       {dialog?.kind === 'memo' && (
         <MemoDialog title={place} side={side} initial={memo} busy={busy} onSave={(t) => void doSaveMemo(t)} onAutoSave={(t) => void autoSaveMemo(t)} onClose={() => setDialog(null)} />
