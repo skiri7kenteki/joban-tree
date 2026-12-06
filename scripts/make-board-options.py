@@ -1,4 +1,4 @@
-# 将棋定跡帳の盤の木目を 6 案作る（プログラムで描く。許諾の心配なし）。いまの盤は 3 番（C_shinkaya、明るい柾目）
+# 将棋ラボの盤の木目を 6 案作る（プログラムで描く。許諾の心配なし）。いまの盤は 3 番（C_shinkaya、明るい柾目）
 # 使い方: python3 scripts/make-board-options.py （numpy と Pillow が必要。出力は今いるフォルダ）
 import numpy as np
 from PIL import Image, ImageFilter

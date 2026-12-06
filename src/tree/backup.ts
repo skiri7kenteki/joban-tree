@@ -18,7 +18,7 @@ function isScore(v: unknown): boolean {
  * ツリー 1 本（JSON を読んだもの・保存場所のもの）の形を確かめる。問題が無ければ null、あれば理由（段階17：まとめてのバックアップから戻すときに使う）
  */
 export function treeProblem(raw: unknown): string | null {
-  if (!isObject(raw) || raw.app !== TREE_APP) return '将棋定跡帳のツリーではない';
+  if (!isObject(raw) || raw.app !== TREE_APP) return '将棋ラボのツリーではない';
   if (!isNumber(raw.version) || raw.version > TREE_FORMAT_VERSION) return 'アプリより新しい形式';
   return checkV1(raw);
 }

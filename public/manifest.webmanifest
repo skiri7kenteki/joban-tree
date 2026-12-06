@@ -1,6 +1,6 @@
 {
-  "name": "将棋定跡帳",
-  "short_name": "将棋定跡帳",
+  "name": "将棋ラボ",
+  "short_name": "将棋ラボ",
   "description": "将棋の研究手順を定跡帳にまとめて、稽古して覚え、実戦と照らし合わせる。",
   "lang": "ja",
   "start_url": "./",
