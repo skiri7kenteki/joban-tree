@@ -7,19 +7,19 @@ import { BUNDLED_TEMPLATES } from '../../src/tree/templates';
 import { startsWith } from '../../src/tree/studies';
 
 describe('サンプルの研究手順', () => {
-  it('同梱の KIF から、後手番の 4 本を「角換わり後手右玉」の定跡帳に入れる', async () => {
+  it('同梱の KIF から、先手番の 4 本を「角換わり後手右玉（サンプル）」の定跡帳に入れる', async () => {
     const plan = await planSample(BUNDLED_TEMPLATES, 1000);
     expect(plan.newTemplate).toBe(true);
     expect(plan.template.id).toBe(SAMPLE_TEMPLATE_ID);
     expect(plan.studies).toHaveLength(4);
     for (const s of plan.studies) {
-      expect(s.mySide).toBe('white');
+      expect(s.mySide).toBe('black');
       expect(s.templateId).toBe(SAMPLE_TEMPLATE_ID);
       expect(startsWith(s.moves, plan.template.moves)).toBe(true);
       expect(s.name.length).toBeGreaterThan(0);
     }
     const groups = groupStudies(plan.studies, [...BUNDLED_TEMPLATES, plan.template]);
-    expect(groups.map((g) => g.label)).toEqual(['角換わり後手右玉（後手番）']);
+    expect(groups.map((g) => g.label)).toEqual(['角換わり後手右玉（サンプル）（先手番）']);
   });
 
   it('同じ手順の戦型がすでにあれば、それを使って新しく作らない', async () => {
@@ -34,7 +34,7 @@ describe('定跡帳ごと消す', () => {
   it('研究手順を全部と、そのグループの自分で登録した戦型を消す（同梱の戦型は消さない）', async () => {
     const plan = await planSample(BUNDLED_TEMPLATES, 1000);
     const templates = [...BUNDLED_TEMPLATES, plan.template];
-    const key = 'study:角換わり後手右玉|white';
+    const key = 'study:角換わり後手右玉（サンプル）|black';
     const pool = bookPool(key, plan.studies, templates);
     const del = planBookDelete(pool, plan.studies, templates, [plan.template]);
     expect(del.remove).toHaveLength(4);
@@ -44,9 +44,9 @@ describe('定跡帳ごと消す', () => {
   it('反対の側の研究手順がそのグループに残るなら、戦型は消さない', async () => {
     const plan = await planSample(BUNDLED_TEMPLATES, 1000);
     const templates = [...BUNDLED_TEMPLATES, plan.template];
-    const black = { ...plan.studies[0], id: 's-black', mySide: 'black' as const, templateId: undefined };
-    const all = [...plan.studies, black];
-    const pool = bookPool('study:角換わり後手右玉|white', all, templates);
+    const other = { ...plan.studies[0], id: 's-white', mySide: 'white' as const, templateId: undefined };
+    const all = [...plan.studies, other];
+    const pool = bookPool('study:角換わり後手右玉（サンプル）|black', all, templates);
     const del = planBookDelete(pool, all, templates, [plan.template]);
     expect(del.remove).toHaveLength(4);
     expect(del.dropTemplates).toEqual([]);

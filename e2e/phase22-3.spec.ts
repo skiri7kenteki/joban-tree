@@ -2,6 +2,7 @@
 // Google のログインの画面とドライブの API は route で偽物にする（本物の Google には通信しない）
 import { openSettings, reopenSettings } from './settings';
 import { readFileSync } from 'node:fs';
+import { NO_SAMPLE } from './no-sample';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import type { Study } from '../src/tree/types';
 import { openStudyList } from './study-list';
@@ -118,7 +119,7 @@ async function sync(page: Page, expected: string) {
 }
 
 async function device(browser: Browser, google: FakeGoogle, studies: Study[]): Promise<Page> {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, acceptDownloads: true, serviceWorkers: 'allow' });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, acceptDownloads: true, serviceWorkers: 'allow', storageState: NO_SAMPLE });
   const page = await context.newPage();
   await google.attach(page);
   await openApp(page, studies);

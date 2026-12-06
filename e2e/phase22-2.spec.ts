@@ -4,6 +4,7 @@
 // 合わせ方の細かい決まりは tests/unit/merge.test.ts
 import { openSettings, reopenSettings } from './settings';
 import { readFileSync } from 'node:fs';
+import { NO_SAMPLE } from './no-sample';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import type { Study } from '../src/tree/types';
 import { openStudyList } from './study-list';
@@ -24,7 +25,7 @@ const ONLY_A = study('s-a-only', 'iPad で足した研究', '8e8f', 6);
 const ONLY_B = study('s-b-only', 'Android で足した研究', '5a5b', 7);
 
 async function device(browser: Browser, studies: Study[], size = { width: 390, height: 844 }): Promise<Page> {
-  const context = await browser.newContext({ viewport: size, hasTouch: true, acceptDownloads: true, serviceWorkers: 'allow' });
+  const context = await browser.newContext({ viewport: size, hasTouch: true, acceptDownloads: true, serviceWorkers: 'allow', storageState: NO_SAMPLE });
   const page = await context.newPage();
   await page.goto('./');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });

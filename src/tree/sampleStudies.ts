@@ -1,6 +1,7 @@
 // 初めて使う人のためのサンプルの研究手順（持ち主の依頼 2026-12-06）。
 // 同梱の変化付き KIF（src/data/samples/）を、KIF の取り込みと同じ決まりで研究手順にする（計算だけ。画面は src/app/HomeScreen.tsx）。
-//   - 戦型は「角換わり後手右玉」（自分の側は後手、出発点は角交換の後の 12手目 △2二銀）。同じ手順の戦型がすでにあれば、それを使う
+//   - 戦型は「角換わり後手右玉（サンプル）」（先手番の研究。自分の側は先手、出発点は角交換の後の 11手目 ▲同銀）。同じ手順の戦型がすでにあれば、それを使う
+//   - 研究手順が 1 本も無い端末には、初めて開いたときに 1 回だけ自動で入れる（持ち主の依頼 2026-12-06。画面は src/app/SampleStudies.tsx）
 //   - 入れた後はふつうの研究手順と戦型（直す・消す・稽古）。消すのは定跡帳の ⋯「この定跡帳を消す」
 
 import type { Side } from '../shogi/position';
@@ -9,11 +10,11 @@ import { buildCandidates, candidatesToStudies, readKif } from './kifImport';
 import { findSameMoves, type OpeningTemplate } from './templates';
 import type { Study } from './types';
 
-/** サンプルの戦型の名前（グループの名前も同じ。定跡帳のタブの行は「角換わり後手右玉（後手番）」） */
-export const SAMPLE_NAME = '角換わり後手右玉';
-const SAMPLE_SIDE: Side = 'white';
-/** 戦型の出発点：▲2六歩 △8四歩 ▲2五歩 △8五歩 ▲7六歩 △3二金 ▲7七角 △3四歩 ▲8八銀 △7七角成 ▲同銀 △2二銀 */
-const SAMPLE_START = ['2g2f', '8c8d', '2f2e', '8d8e', '7g7f', '4a3b', '8h7g', '3c3d', '7i8h', '2b7g+', '8h7g', '3a2b'];
+/** サンプルの戦型の名前（グループの名前も同じ。定跡帳のタブの行は「角換わり後手右玉（サンプル）（先手番）」）。名前は戦型の ⋯ で直せる */
+export const SAMPLE_NAME = '角換わり後手右玉（サンプル）';
+const SAMPLE_SIDE: Side = 'black';
+/** 戦型の出発点：▲2六歩 △8四歩 ▲2五歩 △8五歩 ▲7六歩 △3二金 ▲7七角 △3四歩 ▲8八銀 △7七角成 ▲同銀（出発点で手番でない側＝先手） */
+const SAMPLE_START = ['2g2f', '8c8d', '2f2e', '8d8e', '7g7f', '4a3b', '8h7g', '3c3d', '7i8h', '2b7g+', '8h7g'];
 /** 同期で 2 つの端末から入れても同じ戦型になるよう、id は決めておく */
 export const SAMPLE_TEMPLATE_ID = 'my-sample-kakugawari-migigyoku';
 
