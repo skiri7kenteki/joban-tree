@@ -138,7 +138,7 @@ test.describe('8-1 登録（エンジンを使わない）', () => {
     await page.getByRole('button', { name: '‹ 一覧' }).click();
     await page.getByTestId('tab-studies').click();
     await expect(page.getByTestId('study-count')).toHaveText('研究手順 1 本');
-    await expect(page.getByTestId('book-group')).toHaveText([/その他（先手番）\s*研究 1本/]);
+    await expect(page.getByTestId('book-group')).toHaveText([/その他先手番・研究 1本/]);
     const item = (await openStudyList(page)).getByTestId('study-item');
     await expect(item).toHaveCount(1);
     await expect(item).toContainText('▲７六歩 △３四歩 ▲２六歩');
@@ -474,7 +474,7 @@ test.describe('8-2 変化付き KIF からまとめて取り込む', () => {
     await expect(page.getByTestId('home-message')).toHaveText('研究手順 2 本を KIF から取り込みました（1 本は取り込みませんでした）');
     await expect(page.getByTestId('tab-studies')).toHaveAttribute('aria-current', 'page');
     // 「その他」は自分の側で分かれる（後手番 → 先手番。段階10-1）
-    await expect(page.getByTestId('book-group')).toHaveText([/その他（後手番）\s*研究 1本/, /その他（先手番）\s*研究 2本/]);
+    await expect(page.getByTestId('book-group')).toHaveText([/その他後手番・研究 1本/, /その他先手番・研究 2本/]);
     await expect((await openStudyList(page, '後手番')).getByTestId('study-item')).toHaveText([/前から登録した本譜/]);
     await expect((await openStudyList(page, '先手番')).getByTestId('study-item')).toHaveText([/3手目 ▲６六歩/, /4手目 △６二銀/]);
 

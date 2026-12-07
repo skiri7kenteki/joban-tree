@@ -58,10 +58,10 @@ test('取り込みで新しい戦型を作ると、定跡帳のタブに新し�
   await page.getByTestId('kif-bulk-import').click();
   await expect(page.getByTestId('home-message')).toContainText('研究手順 3 本を KIF から取り込みました');
   await expect(page.getByTestId('book-group')).toHaveCount(1);
-  await expect(page.getByTestId('book-group')).toContainText('角換わり（先手番）');
+  await expect(page.getByTestId('book-group')).toContainText('角換わり先手番');
   // 開き直しても同じグループ（戦型は端末に保存されている）
   await page.reload();
-  await expect(page.getByTestId('book-group')).toContainText('角換わり（先手番）');
+  await expect(page.getByTestId('book-group')).toContainText('角換わり先手番');
 });
 
 test('取り込まずに画面を離れたら、戦型は登録しない', async ({ page }) => {
@@ -82,7 +82,7 @@ test('取り込まずに画面を離れたら、戦型は登録しない', async
 test('定跡帳の ⋯ から戦型を登録すると、「その他」の研究手順が移り、移るか聞く', async ({ page }) => {
   await readKif(page);
   await page.getByTestId('kif-bulk-import').click();
-  await expect(page.getByTestId('book-group')).toContainText('その他（先手番）');
+  await expect(page.getByTestId('book-group')).toContainText('その他先手番');
   await page.getByTestId('book-group-open').click();
   await page.getByTestId('book-menu').click();
   // 平手の初期局面では登録できない
@@ -99,7 +99,7 @@ test('定跡帳の ⋯ から戦型を登録すると、「その他」の研究
   await expect(page.getByRole('heading', { name: '角換わり（先手番）' })).toBeVisible();
   await page.goto('./#/');
   await expect(page.getByTestId('book-group')).toHaveCount(1);
-  await expect(page.getByTestId('book-group')).toContainText('角換わり（先手番）');
+  await expect(page.getByTestId('book-group')).toContainText('角換わり先手番');
 });
 
 /** 本譜だけ（上の 3 本のうちの 1 本と同じ手順） */
@@ -141,7 +141,7 @@ test('取り込みの直後に取り消すと、その取り込みで足した�
   await expect(page.getByTestId('import-undo')).toHaveCount(0);
   // 戦型も消えたので「その他」に戻る
   await expect(page.getByTestId('book-group')).toHaveCount(1);
-  await expect(page.getByTestId('book-group')).toContainText('その他（先手番）');
+  await expect(page.getByTestId('book-group')).toContainText('その他先手番');
   const records = await deletedRecords(page);
   expect(records.filter((r) => r.kind === 'study').map((r) => r.onlyId)).toEqual([true, true]);
   expect(records.filter((r) => r.kind === 'template')).toHaveLength(1);

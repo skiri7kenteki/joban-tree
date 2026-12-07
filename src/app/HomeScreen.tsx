@@ -8,7 +8,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Dialog } from '../components/Dialog';
 import { takeMigrationNote } from '../storage/migrate';
-import { groupStudies, hirateBookKey, type TreeGroup } from '../tree/organize';
+import { groupStudies, hirateBookKey, splitBookLabel, type TreeGroup } from '../tree/organize';
 import type { Side } from '../shogi/position';
 import { listName, type OpeningTemplate } from '../tree/templates';
 import { summarizePractice, type PracticeSummary } from '../practice/practice';
@@ -339,7 +339,11 @@ function StudySummary({ summary }: { summary: PracticeSummary | null }) {
   );
 }
 
-/** 定跡帳の 1 行の中身（名前・研究の本数・覚えた割合の輪・次の稽古の日）。タップで定跡帳。右端に並び替えのつまみ（≡） */
+/**
+ * 定跡帳の 1 行の中身。タップで定跡帳。右端に並び替えのつまみ（≡）
+ * 2 段：上は戦型の名前、下は「先手番・研究 n本・稽古 明日」。右に覚えた割合の輪
+ * （名前が 1 行に収まるように、側は下の段へ。持ち主の判断 2026-12-07「案bで」）
+ */
 function BookRow({
   group,
   learned,
@@ -353,19 +357,22 @@ function BookRow({
   due: string | null;
   handle: ComponentChildren;
 }) {
+  const { name, side } = splitBookLabel(group.label);
   return (
     <>
-      <button type="button" class="tree-item study-row-item" data-testid="book-group-open" onClick={() => go(bookPath(group.key))}>
+      <button type="button" class="tree-item study-row-item book-row-item" data-testid="book-group-open" onClick={() => go(bookPath(group.key))}>
         <span class="study-row-text">
           <span class="tree-item-title">
-            <span class="tree-item-name">
-              <Words text={group.label} />
+            <span class="tree-item-name book-row-name">
+              <Words text={name} />
             </span>
           </span>
-          <span class="tree-item-meta num" data-testid="book-group-count">
-            研究 {group.items.length}本
+          <span class="tree-item-meta book-row-meta num">
+            {side && <span data-testid="book-group-side">{side}・</span>}
+            <span data-testid="book-group-count">研究 {group.items.length}本</span>
+            {due && '・'}
+            <DueText due={due} />
           </span>
-          <DueText due={due} />
         </span>
         <LearnRing learned={learned} total={total} testId="book-group-ring" />
       </button>
