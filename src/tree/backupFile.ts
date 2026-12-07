@@ -32,6 +32,7 @@ export const PREF_KEYS = [
   'joban-tree.hints-seen',
   'joban-tree.recent',
   'joban-tree.wars-name',
+  'joban-tree.book-order',
 ] as const;
 
 /** 自分で登録した戦型（保存場所の形：登録日・更新日つき） */
