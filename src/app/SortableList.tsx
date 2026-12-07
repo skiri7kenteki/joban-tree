@@ -6,16 +6,29 @@
 // ライブラリは使わず、Pointer Events（マウス・指・ペンをまとめて扱うブラウザの仕組み）で書く。
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { dropIndex, moveItem } from '../tree/rowOrder';
 
-/** ドラッグ中の様子 */
+/** ドラッグ中の様子（画面を描き直すのは、行き先（to）が変わったときだけ） */
 interface Drag {
   from: number;
-  /** 指が動いた量（スクロールした分も足す） */
-  dy: number;
+  to: number;
+  /** 持っている行の高さ（間の行をずらす量） */
+  height: number;
+}
+
+/** ドラッグの途中の値。指が動くたびに描き直すと重い（カクカクする）ので、ここに置いて 1 コマに 1 回だけ使う */
+interface Live {
+  from: number;
+  to: number;
+  startY: number;
+  startScroll: number;
+  clientY: number;
+  box: HTMLElement;
+  row: HTMLElement;
   tops: number[];
   heights: number[];
+  raf: number;
 }
 
 /** 端からこの距離（px）に指が入ったらスクロールする */
@@ -60,39 +73,35 @@ export function SortableList<T extends { key: string }>({
 }) {
   const listRef = useRef<HTMLUListElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
-  // ドラッグの途中の値（イベントの中で最新を読むため）
-  const live = useRef<{ startY: number; startScroll: number; clientY: number; box: HTMLElement; drag: Drag; raf: number } | null>(null);
+  const live = useRef<Live | null>(null);
 
-  // 画面を離れるときは自動のスクロールを止める
-  useEffect(() => () => stopAuto(), []);
+  // 画面を離れるときは 1 コマごとの動きを止める
+  useEffect(() => () => stopFrames(), []);
 
-  function stopAuto() {
+  function stopFrames() {
     if (live.current?.raf) cancelAnimationFrame(live.current.raf);
   }
 
-  /** 指の位置とスクロールの量から、ドラッグ中の行の動いた量を出し直す */
-  function update() {
-    const l = live.current;
-    if (!l) return;
-    const next = { ...l.drag, dy: l.clientY - l.startY + (l.box.scrollTop - l.startScroll) };
-    l.drag = next;
-    setDrag(next);
-  }
-
-  /** 指が端にあれば少しずつスクロールする（指を止めていても続ける） */
-  function autoScroll() {
+  /**
+   * 1 コマに 1 回：端ならスクロールし、持っている行を指の位置へ動かす（画面の描き直しをせず、行の style を直接変える）。
+   * 行き先が変わったときだけ描き直して、間の行をずらす
+   */
+  function frame() {
     const l = live.current;
     if (!l) return;
     const v = viewRect(l.box);
     let step = 0;
     if (l.clientY < v.top + EDGE) step = -Math.ceil(((v.top + EDGE - l.clientY) / EDGE) * SCROLL_STEP);
     else if (l.clientY > v.bottom - EDGE) step = Math.ceil(((l.clientY - (v.bottom - EDGE)) / EDGE) * SCROLL_STEP);
-    if (step !== 0) {
-      const before = l.box.scrollTop;
-      l.box.scrollTop = before + step;
-      if (l.box.scrollTop !== before) update();
+    if (step !== 0) l.box.scrollTop += step;
+    const dy = l.clientY - l.startY + (l.box.scrollTop - l.startScroll);
+    l.row.style.transform = `translate3d(0, ${dy}px, 0)`;
+    const to = dropIndex(l.tops, l.heights, l.from, dy);
+    if (to !== l.to) {
+      l.to = to;
+      setDrag({ from: l.from, to, height: l.heights[l.from] });
     }
-    l.raf = requestAnimationFrame(autoScroll);
+    l.raf = requestAnimationFrame(frame);
   }
 
   function onDown(e: PointerEvent, index: number) {
@@ -103,29 +112,39 @@ export function SortableList<T extends { key: string }>({
     const tops = rows.map((r) => r.offsetTop);
     const heights = rows.map((r) => r.offsetHeight);
     const box = scrollParent(listRef.current);
-    const d: Drag = { from: index, dy: 0, tops, heights };
-    live.current = { startY: e.clientY, startScroll: box.scrollTop, clientY: e.clientY, box, drag: d, raf: 0 };
-    setDrag(d);
-    live.current.raf = requestAnimationFrame(autoScroll);
+    live.current = {
+      from: index,
+      to: index,
+      startY: e.clientY,
+      startScroll: box.scrollTop,
+      clientY: e.clientY,
+      box,
+      row: rows[index],
+      tops,
+      heights,
+      raf: 0,
+    };
+    setDrag({ from: index, to: index, height: heights[index] });
+    live.current.raf = requestAnimationFrame(frame);
   }
 
+  /** 指が動いた：位置を覚えるだけ（動かすのは次のコマ） */
   function onMovePointer(e: PointerEvent) {
-    const l = live.current;
-    if (!l) return;
-    l.clientY = e.clientY;
-    update();
+    if (live.current) live.current.clientY = e.clientY;
   }
 
   /** 指を離した：離した所に入れる。cancel（電話が来た・ブラウザが指を奪ったなど）のときは元のまま */
   function onUp(cancel = false) {
     const l = live.current;
     if (!l) return;
-    stopAuto();
+    stopFrames();
     live.current = null;
+    l.row.style.transform = '';
     setDrag(null);
     if (cancel) return;
-    const to = dropIndex(l.drag.tops, l.drag.heights, l.drag.from, l.drag.dy);
-    if (to !== l.drag.from) onMove(moveItem(items, l.drag.from, to).map((x) => x.key));
+    const dy = l.clientY - l.startY + (l.box.scrollTop - l.startScroll);
+    const to = dropIndex(l.tops, l.heights, l.from, dy);
+    if (to !== l.from) onMove(moveItem(items, l.from, to).map((x) => x.key));
   }
 
   function onKey(e: KeyboardEvent, index: number) {
@@ -140,37 +159,42 @@ export function SortableList<T extends { key: string }>({
     });
   }
 
-  /** 行のずらし方：ドラッグ中の行は指に付いていき、間の行は 1 行ぶん詰める */
+  /** 間の行のずらし方：持っている行の行き先までの行を 1 行ぶん詰める（持っている行は frame で直接動かす） */
   function shift(i: number): string | undefined {
-    if (!drag) return undefined;
-    if (i === drag.from) return `translateY(${drag.dy}px)`;
-    const to = dropIndex(drag.tops, drag.heights, drag.from, drag.dy);
-    const h = drag.heights[drag.from];
-    if (drag.from < to && i > drag.from && i <= to) return `translateY(${-h}px)`;
-    if (to < drag.from && i >= to && i < drag.from) return `translateY(${h}px)`;
+    if (!drag || i === drag.from) return undefined;
+    const { from, to, height } = drag;
+    if (from < to && i > from && i <= to) return `translate3d(0, ${-height}px, 0)`;
+    if (to < from && i >= to && i < from) return `translate3d(0, ${height}px, 0)`;
     return undefined;
   }
+
+  /** 行の右端の ≡（つまみ） */
+  function handleOf(item: T, i: number) {
+    return (
+      <button
+        type="button"
+        class="sort-handle"
+        aria-label={`${label(item)} を並び替える（↑↓で動かす）`}
+        data-testid="sort-handle"
+        onPointerDown={(e) => onDown(e, i)}
+        onPointerMove={onMovePointer}
+        onPointerUp={() => onUp()}
+        onPointerCancel={() => onUp(true)}
+        onKeyDown={(e) => onKey(e, i)}
+      >
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+          <path d="M4 6h12M4 10h12M4 14h12" />
+        </svg>
+      </button>
+    );
+  }
+
+  // 行の中身はドラッグ中に作り直さない（行ごとの集計が重いため）。items が変わったときだけ作る
+  const contents = useMemo(() => items.map((item, i) => renderItem(item, handleOf(item, i))), [items]);
 
   return (
     <ul ref={listRef} class={`tree-list sortable-list${drag ? ' is-sorting' : ''}`} data-testid={testId}>
       {items.map((item, i) => {
-        const handle = (
-          <button
-            type="button"
-            class="sort-handle"
-            aria-label={`${label(item)} を並び替える（↑↓で動かす）`}
-            data-testid="sort-handle"
-            onPointerDown={(e) => onDown(e, i)}
-            onPointerMove={onMovePointer}
-            onPointerUp={() => onUp()}
-            onPointerCancel={() => onUp(true)}
-            onKeyDown={(e) => onKey(e, i)}
-          >
-            <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
-              <path d="M4 6h12M4 10h12M4 14h12" />
-            </svg>
-          </button>
-        );
         const t = shift(i);
         return (
           <li
@@ -180,7 +204,7 @@ export function SortableList<T extends { key: string }>({
             data-testid={rowTestId}
             data-key={item.key}
           >
-            {renderItem(item, handle)}
+            {contents[i]}
           </li>
         );
       })}
