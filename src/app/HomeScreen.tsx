@@ -4,6 +4,7 @@
 //   - いちばん上に稽古の集計（今日の稽古・身についた・前回まちがい）。1 本ずつの一覧は定跡帳の ⋯「研究手順の一覧」（src/app/StudyList.tsx）
 //   - 端末の保存場所を新しい版にしたときの移し替えの結果を、一度だけ知らせる
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Dialog } from '../components/Dialog';
 import { takeMigrationNote } from '../storage/migrate';
@@ -28,6 +29,9 @@ import { Words } from '../components/Words';
 import { BackupNudge } from './DataSection';
 import { SyncNudge } from './DriveSection';
 import { ConflictNotice } from './ConflictNotice';
+import { SortableList } from './SortableList';
+import { bookRowOrder, saveBookRowOrder } from './recent';
+import { applyRowOrder, mergeRowOrder } from '../tree/rowOrder';
 
 export function HomeScreen({ isolationMessage }: { isolationMessage: string | null }) {
   const [error, setError] = useState('');
@@ -79,7 +83,8 @@ export function HomeScreen({ isolationMessage }: { isolationMessage: string | nu
   }, []);
 
   const templates = allTemplates();
-  const studyGroups = studies ? groupStudies(studies, templates) : [];
+  // 並びは持ち主がドラッグで決めた順。覚えていない定跡帳（新しくできたもの）はいちばん下
+  const studyGroups = studies ? applyRowOrder(groupStudies(studies, templates), bookRowOrder.value) : [];
   const studyCount = studies?.length ?? 0;
   /** 段階19：稽古の集計（稽古のタブと同じ数え方。記録は読むだけ） */
   const { records, plan, dueOfAll } = useStudyDue(studies ?? []);
@@ -171,12 +176,17 @@ export function HomeScreen({ isolationMessage }: { isolationMessage: string | nu
       {studies && studyCount === 0 && <SampleButton onDone={setMessage} />}
       {studyGroups.length > 0 && (
         <section class="tree-group" data-testid="book-groups">
-          <ul class="tree-list">
-            {studyGroups.map((g) => {
+          {/* 行は ≡ をつかんで並び替えられる（持ち主の判断 2026-12-07）。並びは端末に覚える */}
+          <SortableList
+            items={studyGroups}
+            label={(g) => g.label}
+            rowTestId="book-group"
+            onMove={(keys) => saveBookRowOrder(mergeRowOrder(keys, bookRowOrder.value))}
+            renderItem={(g, handle) => {
               const s = records ? summarizePractice(g.items, records, 0, templates) : null;
-              return <BookRow key={g.key} group={g} learned={s?.learned ?? 0} total={s?.total ?? 0} due={dueOfAll(g.items)} />;
-            })}
-          </ul>
+              return <BookRow group={g} learned={s?.learned ?? 0} total={s?.total ?? 0} due={dueOfAll(g.items)} handle={handle} />;
+            }}
+          />
         </section>
       )}
       <input ref={studyFileRef} type="file" accept=".json,application/json" hidden data-testid="study-import-file" onChange={(e) => void onStudyFile(e)} />
@@ -328,10 +338,22 @@ function StudySummary({ summary }: { summary: PracticeSummary | null }) {
   );
 }
 
-/** 定跡帳の 1 行（名前・研究の本数・覚えた割合の輪・次の稽古の日）。タップで定跡帳 */
-function BookRow({ group, learned, total, due }: { group: TreeGroup<Study>; learned: number; total: number; due: string | null }) {
+/** 定跡帳の 1 行の中身（名前・研究の本数・覚えた割合の輪・次の稽古の日）。タップで定跡帳。右端に並び替えのつまみ（≡） */
+function BookRow({
+  group,
+  learned,
+  total,
+  due,
+  handle,
+}: {
+  group: TreeGroup<Study>;
+  learned: number;
+  total: number;
+  due: string | null;
+  handle: ComponentChildren;
+}) {
   return (
-    <li class="tree-row" data-testid="book-group" data-key={group.key}>
+    <>
       <button type="button" class="tree-item study-row-item" data-testid="book-group-open" onClick={() => go(bookPath(group.key))}>
         <span class="study-row-text">
           <span class="tree-item-title">
@@ -346,7 +368,8 @@ function BookRow({ group, learned, total, due }: { group: TreeGroup<Study>; lear
         </span>
         <LearnRing learned={learned} total={total} testId="book-group-ring" />
       </button>
-    </li>
+      {handle}
+    </>
   );
 }
 

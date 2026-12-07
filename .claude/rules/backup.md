@@ -27,7 +27,7 @@ paths:
   - まとめてのバックアップ：設定の［バックアップを保存］で、研究手順・前の版のツリーと復習の記録（画面は無いが読んだまま持って運ぶ）・自分で登録した戦型・設定を 1 つの JSON
     （`{ app: 'joban-tree', kind: 'backup', version: 1, createdAt, appVersion, data: { studies, trees, reviews, templates, prefs } }`。後から games・practice・positions・deleted を足した、ファイル名 `将棋ラボ-バックアップ-2026-11-23-1305.json`）。
     共有の画面（使えなければダウンロード）。iPhone/iPad は押した直後でないと共有を断るので、ファイルの中身はデータ管理の下の画面を開いたとき（と設定を変えたとき）に作っておく
-  - 設定（`prefs`）に入れるのは localStorage の `joban-tree.settings`・`joban-tree:book-write`・`joban-tree.home-collapsed`・`joban-tree.hints-seen`・`joban-tree.recent`（`PREF_KEYS`）。アプリの中だけの記録は入れない
+  - 設定（`prefs`）に入れるのは localStorage の `joban-tree.settings`・`joban-tree:book-write`・`joban-tree.home-collapsed`・`joban-tree.hints-seen`・`joban-tree.recent`・`joban-tree.wars-name`・`joban-tree.book-order`（定跡帳のタブの行の並び。v0.78.0）（`PREF_KEYS`）。アプリの中だけの記録は入れない
   - **あとから種類を足せる**：段階18 の実戦の棋譜などは `data` に種類を足すだけ（`version` は 1 のまま。`KNOWN_KINDS` に足し、読み書きを足す）。この版が知らない種類のあるファイルは、戻せるが「それは入りません」と知らせる。
     形の違う新しい `version` のファイルは「新しい版のアプリで作ったバックアップです」と断る
   - 戻す（置きかえるだけ。足すはしない）：ファイルを選ぶ → 形を確かめる（ツリー・研究手順・戦型は今の取り込みと同じ確かめ方、復習の記録・設定は `backupFile.ts`。1 つでもおかしければ全体を読まない）→

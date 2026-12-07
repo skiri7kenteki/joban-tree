@@ -32,6 +32,15 @@ const hasStorage = typeof localStorage !== 'undefined';
 /** 初めの形から変えた見出しの key。ふつうは「閉じている」（初めは開いている）。稽古の「これから」（practice-later:）だけは「開いている」（初めは閉じている。段階26-1） */
 export const collapsedGroups = signal<string[]>(hasStorage ? read(COLLAPSED_KEY, [], isStrings) : []);
 
+/** 定跡帳のタブの行の並び（ドラッグで決めた順。定跡帳の key の並び。持ち主の判断 2026-12-07） */
+const BOOK_ORDER_KEY = 'joban-tree.book-order';
+export const bookRowOrder = signal<string[]>(hasStorage ? read(BOOK_ORDER_KEY, [], isStrings) : []);
+
+export function saveBookRowOrder(order: string[]): void {
+  bookRowOrder.value = order;
+  write(BOOK_ORDER_KEY, order);
+}
+
 export function toggleGroup(key: string): void {
   const now = collapsedGroups.value;
   collapsedGroups.value = now.includes(key) ? now.filter((k) => k !== key) : [...now, key];

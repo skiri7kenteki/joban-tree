@@ -4027,3 +4027,60 @@ div.nm-cmp-row {
 .nm-history-last .nm-chip.new {
   width: auto;
 }
+
+/* ---- 定跡帳のタブの行の並び替え（持ち主の判断 2026-12-07。src/app/SortableList.tsx） ---- */
+/* 右端の ≡（つまみ）：押せる幅 44px。つまみの上ではスクロールせず、ドラッグになる */
+.sort-handle {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--row-min);
+  min-height: var(--row-min);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-muted);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.sort-handle svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.sortable-list {
+  position: relative;
+}
+
+/* 間の行は滑らかに詰める。持っている行は指に付いていくので動きを付けない */
+.sortable-list.is-sorting .sortable-item {
+  transition: transform 150ms ease;
+}
+
+.sortable-list.is-sorting .sortable-item.is-dragging {
+  position: relative;
+  z-index: 1;
+  transition: none;
+  background: var(--color-mark-soft);
+  outline: 1px solid var(--color-border);
+  outline-offset: -1px;
+}
+
+.sortable-list.is-sorting .sortable-item.is-dragging .sort-handle {
+  cursor: grabbing;
+  color: var(--color-mark-text);
+}
+
+.sortable-list.is-sorting {
+  -webkit-user-select: none;
+  user-select: none;
+}
