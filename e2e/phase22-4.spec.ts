@@ -40,10 +40,10 @@ const play = async (page: Page, from: string, to: string) => {
 test('一覧は定跡帳ごとに 1 行。「その他」の行は平手からの盤で、一覧とまとめて稽古はその他の分だけ', async ({ page }) => {
   await setup(page, [A, B, W, YOKOFU]);
   await expect(page.getByTestId('study-item')).toHaveCount(0);
-  await expect(page.getByTestId('book-group')).toHaveText([/横歩取り（先手番）\s*研究 1本/, /その他（後手番）\s*研究 1本/, /その他（先手番）\s*研究 2本/]);
+  await expect(page.getByTestId('book-group')).toHaveText([/横歩取り先手番・研究 1本/, /その他後手番・研究 1本/, /その他先手番・研究 2本/]);
   await noSideScroll(page);
 
-  await page.getByTestId('book-group').filter({ hasText: 'その他（先手番）' }).getByTestId('book-group-open').click();
+  await page.getByTestId('book-group').filter({ hasText: 'その他先手番' }).getByTestId('book-group-open').click();
   await expect(page.getByTestId('book-title')).toHaveText('定跡帳平手から（先手番）');
   await page.getByTestId('book-menu').click();
   await expect(page.getByTestId('book-study-list')).toHaveText('研究手順の一覧（2本）');

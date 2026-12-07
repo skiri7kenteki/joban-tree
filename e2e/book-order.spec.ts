@@ -43,7 +43,7 @@ async function dragTo(page: Page, fromName: string, toName: string) {
   await page.mouse.up();
 }
 
-const ORDER = [/横歩取り（先手番）/, /その他（後手番）/, /その他（先手番）/];
+const ORDER = [/横歩取り先手番/, /その他後手番/, /その他先手番/];
 
 test('≡ をドラッグして並べ替えると、開き直しても同じ順。キーボードでも動かせる', async ({ page }) => {
   await page.goto('./');
@@ -53,20 +53,20 @@ test('≡ をドラッグして並べ替えると、開き直しても同じ順�
   await expect(rows).toHaveText(ORDER);
 
   // いちばん下の「その他（先手番）」をいちばん上へ
-  await dragTo(page, 'その他（先手番）', '横歩取り（先手番）');
-  await expect(rows).toHaveText([/その他（先手番）/, /横歩取り（先手番）/, /その他（後手番）/]);
+  await dragTo(page, 'その他先手番', '横歩取り先手番');
+  await expect(rows).toHaveText([/その他先手番/, /横歩取り先手番/, /その他後手番/]);
 
   // 開き直しても同じ順
   await page.reload();
-  await expect(rows).toHaveText([/その他（先手番）/, /横歩取り（先手番）/, /その他（後手番）/]);
+  await expect(rows).toHaveText([/その他先手番/, /横歩取り先手番/, /その他後手番/]);
 
   // キーボード：つまみで ↓ を押すと 1 つ下へ
-  await rows.filter({ hasText: '横歩取り（先手番）' }).getByTestId('sort-handle').focus();
+  await rows.filter({ hasText: '横歩取り先手番' }).getByTestId('sort-handle').focus();
   await page.keyboard.press('ArrowDown');
-  await expect(rows).toHaveText([/その他（先手番）/, /その他（後手番）/, /横歩取り（先手番）/]);
+  await expect(rows).toHaveText([/その他先手番/, /その他後手番/, /横歩取り先手番/]);
 
   // 行を押すと今まで通り定跡帳が開く
-  await rows.filter({ hasText: '横歩取り（先手番）' }).getByTestId('book-group-open').click();
+  await rows.filter({ hasText: '横歩取り先手番' }).getByTestId('book-group-open').click();
   await expect(page.getByTestId('book-title')).toContainText('横歩取り');
 });
 
@@ -75,9 +75,9 @@ test('新しくできた定跡帳はいちばん下に出る', async ({ page }) 
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await addStudies(page, [A, YOKOFU], 2);
   const rows = page.getByTestId('book-group');
-  await dragTo(page, 'その他（先手番）', '横歩取り（先手番）');
-  await expect(rows).toHaveText([/その他（先手番）/, /横歩取り（先手番）/]);
+  await dragTo(page, 'その他先手番', '横歩取り先手番');
+  await expect(rows).toHaveText([/その他先手番/, /横歩取り先手番/]);
   // 「その他（後手番）」が新しくできる。並びにまだ無いので、いちばん下
   await addStudies(page, [W, NEW], 4);
-  await expect(rows).toHaveText([/その他（先手番）/, /横歩取り（先手番）/, /その他（後手番）/]);
+  await expect(rows).toHaveText([/その他先手番/, /横歩取り先手番/, /その他後手番/]);
 });

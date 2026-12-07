@@ -4,6 +4,7 @@ import { STARTPOS_SFEN } from '../../src/shogi/position';
 import {
   OTHER_GROUP,
   groupTrees,
+  splitBookLabel,
   templateOf,
   type OrganizeItem,
 } from '../../src/tree/organize';
@@ -94,5 +95,16 @@ describe('グループ分けと並び順（groupTrees）', () => {
     expect(groups).toHaveLength(1);
     expect(groups[0].items.map((t) => t.name)).toEqual(['新しい', '中くらい', '古い']);
     expect(groupTrees([], TEMPLATES)).toEqual([]);
+  });
+});
+
+describe('splitBookLabel（定跡帳のタブの行：名前と側を 2 段に分ける）', () => {
+  it('「（先手番）」「（後手番）」を外して側にする', () => {
+    expect(splitBookLabel('居飛車VSゴキゲン中飛車（先手番）')).toEqual({ name: '居飛車VSゴキゲン中飛車', side: '先手番' });
+    expect(splitBookLabel('横歩取り（後手番）')).toEqual({ name: '横歩取り', side: '後手番' });
+  });
+  it('側が無い名前はそのまま', () => {
+    expect(splitBookLabel('その他')).toEqual({ name: 'その他', side: null });
+    expect(splitBookLabel('相掛かり（研究中）')).toEqual({ name: '相掛かり（研究中）', side: null });
   });
 });

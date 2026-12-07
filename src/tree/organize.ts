@@ -173,6 +173,12 @@ export function bookLabel(key: string): string {
   return groupLabel(group === OTHER_GROUP ? 'その他' : group, side);
 }
 
+/** 定跡帳の名前を、戦型の名前と側に分ける（「横歩取り（後手番）」→「横歩取り」と「後手番」。側が無ければ side は null） */
+export function splitBookLabel(label: string): { name: string; side: string | null } {
+  const m = /^(.*)（(先手番|後手番)）$/.exec(label);
+  return m ? { name: m[1], side: m[2] } : { name: label, side: null };
+}
+
 /** 定跡帳の研究手順（グループの研究手順。平手からの定跡帳はその側の研究手順すべて。並びは直した日の新しい順） */
 export function bookPool<S extends StudyItem>(key: string, studies: readonly S[], templates: readonly OpeningTemplate[]): S[] {
   if (isHirateBook(key)) {

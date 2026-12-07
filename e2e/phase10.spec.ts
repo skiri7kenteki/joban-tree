@@ -93,7 +93,7 @@ test.describe('10-1 定跡帳で直接指して研究を足す', () => {
 
     await backHome(page);
     await expect(page.getByTestId('study-count')).toHaveText(`研究手順 ${1} 本`);
-    await expect(page.getByTestId('book-group')).toHaveText([/横歩取り（先手番）\s*研究 1本/]);
+    await expect(page.getByTestId('book-group')).toHaveText([/横歩取り先手番・研究 1本/]);
     const list = await openStudyList(page);
     await expect(list.getByTestId('study-item')).toContainText('△３三角 ▲３六飛 △８四飛 ▲２六飛');
     await expect(list.getByTestId('study-item')).toContainText('19 手');
@@ -111,7 +111,7 @@ test.describe('10-1 定跡帳で直接指して研究を足す', () => {
     await play(page, '27', '26'); // ▲2六歩
     await expect(page.locator('[data-current="true"] .book-names')).toHaveText('▲２六歩');
     await backHome(page);
-    await expect(page.getByTestId('book-group')).toHaveText([/その他（先手番）\s*研究 1本/]);
+    await expect(page.getByTestId('book-group')).toHaveText([/その他先手番・研究 1本/]);
     // 一覧の研究手順を押すと、その終わりの局面で定跡帳（平手から）が開く
     await (await openStudyList(page)).getByTestId('study-item').click();
     await expect(page.getByTestId('book-title')).toHaveText('定跡帳平手から（先手番）');

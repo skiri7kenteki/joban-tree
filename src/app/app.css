@@ -2127,6 +2127,22 @@ button.move-bar-center.move-bar-action {
   font-weight: 600;
 }
 
+/* 定跡帳のタブの行（持ち主の判断 2026-12-07「案bで」）：2 段で低く。上は戦型の名前、下は「先手番・研究 n本・稽古 明日」 */
+.tree-group .tree-item.book-row-item {
+  min-height: 56px;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+}
+
+/* 下の段は「・」の所でだけ折り返す（「研究 12本」「稽古 あと 2日」の途中で切らない） */
+.book-row-meta > span {
+  white-space: nowrap;
+}
+
+/* 輪の中の「100%」が輪からはみ出さないように少し小さく */
+.book-row-item .learn-ring-text {
+  font-size: 9px;
+}
+
 /* ---- 段階18：実戦（src/app/GamesScreen.tsx・GameScreen.tsx） ---- */
 .list-section-title {
   margin: var(--space-3) 0 var(--space-2);

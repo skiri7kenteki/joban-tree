@@ -12,7 +12,7 @@ test('研究手順の無い端末にはサンプルが自動で入り、定跡�
   await expect(page.getByTestId('study-count')).toHaveText('研究手順 4 本');
   await expect(page.getByTestId('home-message')).toContainText(`サンプルの研究手順 4 本を「${NAME}」に入れました`);
   await expect(page.getByTestId('book-group')).toHaveCount(1);
-  await expect(page.getByTestId('book-group')).toContainText(`${NAME}（先手番）`);
+  await expect(page.getByTestId('book-group')).toContainText(`${NAME}先手番`);
   // 先手番の研究なので、後手の変化は食い違いにならない
   await expect(page.getByTestId('conflict-notice')).toHaveCount(0);
 
