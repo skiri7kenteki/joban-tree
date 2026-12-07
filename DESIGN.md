@@ -130,10 +130,11 @@
 - 盤の画面：見出しは 1 行（‹・定跡帳の名前・⋯・白い地に縁の［稽古］）。研究手順の名前は一覧の選んでいる行に出る（デザインの見直し 2。持ち主の判断 2026-12-05）。一覧の行の形は上の「定跡帳の一覧の行」（段階23）
 - 研究手順の名前は**手と手の間（空白）で折り返す**（`src/components/Words.tsx`。「△５二／玉」「▲／５八玉」のように手の途中で折れない。入りきらないほど長い語だけ途中で）
 
-## アイコン（v0.12.5〜）
-- クリーム色 `#f6f1e6` の地に、土（`#8a6a33`）から伸びる芽と二枚の葉（`#2e7d4f`）、先端にオレンジのつぼみ（`#e0661b`）。文字は使わない。元データは `public/icon.svg`
-- PNG は `node scripts/make-icons.mjs` で作る（背景色は `#f6f1e6`。maskable 版は周りに 12% の余白）
-- manifest の `background_color`（Android の起動画面の地）はアイコンの背景と同じ `#f6f1e6`。`theme_color`（manifest と `index.html` の `theme-color`。Android などの上の帯の色）は `--color-bg` と同じ値 `#f7f5f1`。CSS 変数が使えないので直に書く。地の色を変えたらここも直す
+## アイコン（v0.79.0〜）
+- 将棋ラボのロゴ（持ち主が用意した絵。持ち主の判断 2026-12-07）：生成りの紙に筆の「将棋／ラボ」（白い縁取り）、まわりに墨の筆の輪と手書きの研究のメモ、下に奥へ広がる朱の盤の目。元データは `scripts/icon/icon-source.webp`（1600×1600）
+- PNG とタブの `public/icon.svg`（96px の PNG を包んだもの）は `node scripts/make-icons.mjs` で作る。元の絵の角の外の白は紙の色 `#f8ecd4` で塗る（端末が自分で角を丸めるため）。maskable 版は周りに 4% の余白
+- v0.12.5〜v0.78 はクリーム色 `#f6f1e6` の地に芽の絵だった
+- manifest の `background_color`（Android の起動画面の地）はアイコンの紙の色と同じ `#f8ecd4`。`theme_color`（manifest と `index.html` の `theme-color`。Android などの上の帯の色）は `--color-bg` と同じ値 `#f7f5f1`。CSS 変数が使えないので直に書く。地の色を変えたらここも直す
 
 ## 将棋盤と駒
 今のアプリの値（`src/components/Board.tsx`・`board.css`・`tokens.css`）。前の版の見た目と経緯は `docs/claude/history.md`。

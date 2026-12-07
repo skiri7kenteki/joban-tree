@@ -1,11 +1,11 @@
-// ホーム画面用のアイコン（public/*.png、scripts/make-icons.mjs で icon.svg から作る）を確かめる（v0.12.5）。
-// PNG の大きさと、四隅の色（背景色 #f6f1e6。maskable 版の外側に前のアイコンの青い縁が残っていないか）を見る。
+// ホーム画面用のアイコン（public/*.png、scripts/make-icons.mjs で scripts/icon/icon-source.webp から作る）を確かめる。
+// PNG の大きさと、四隅の色（紙の色 #f8ecd4。v0.79.0 のロゴ。元の絵の角の外の白が残っていないか）を見る。
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
 
 const publicDir = new URL('../../public/', import.meta.url);
-const BACKGROUND = [0xf6, 0xf1, 0xe6];
+const BACKGROUND = [0xf8, 0xec, 0xd4];
 
 /** PNG の幅・高さと、画素の並び（フィルタを戻したもの）を読む（8 ビットの RGB か RGBA だけ） */
 function readPng(name: string) {
@@ -58,7 +58,7 @@ describe('ホーム画面用のアイコン', () => {
     ['apple-touch-icon.png', 180],
     ['maskable-512.png', 512],
   ] as const) {
-    test(`${name}：${size}×${size}、四隅は背景色（青い縁が無い）`, () => {
+    test(`${name}：${size}×${size}、四隅は紙の色（白い角が無い）`, () => {
       const png = readPng(name);
       expect([png.width, png.height]).toEqual([size, size]);
       for (const [x, y] of [
@@ -81,6 +81,6 @@ describe('ホーム画面用のアイコン', () => {
       const png = readPng(icon.src);
       expect(icon.sizes).toBe(`${png.width}x${png.height}`);
     }
-    expect(manifest.background_color).toBe('#f6f1e6');
+    expect(manifest.background_color).toBe('#f8ecd4');
   });
 });
