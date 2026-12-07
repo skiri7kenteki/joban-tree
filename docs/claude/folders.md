@@ -43,7 +43,7 @@ src/styles/                 CSS（tokens.css に色などの変数・明朝体�
 src/assets/fonts/           見出しの明朝体（Noto Serif JP の太さ 600、JIS 第 1 水準までに削る。scripts/make-font.py で作る）・駒の文字の字体（同じく太さ 900＝Black、駒に書く 17 字だけで約 5KB。scripts/make-koma-font.py で作る）。ライセンスはどちらも SIL OFL 1.1（public/fonts/OFL-NotoSerifJP.txt）
 src/assets/board/           盤の地・駒の面の素材（段階15。駒の面は scripts/make-board-assets.py で docs/design/stage15-sheet.png から、盤の地は v0.39.1 から scripts/make-board-options.py の C_shinkaya。段階16 から駒台も盤の地）
 docs/design/                見た目の見本（段階12 の C 案、段階15 の素材を当てた案と素材シート、段階16 の明るい対局室）
-public/manifest.webmanifest ホーム画面用の設定（アイコンは public/*.png。scripts/make-icons.mjs で icon.svg から作る）
+public/manifest.webmanifest ホーム画面用の設定（アイコンは public/*.png と icon.svg。scripts/make-icons.mjs で scripts/icon/icon-source.webp から作る）
 public/eval/                評価関数（nn.bin・progress.bin・ライセンス。リポジトリに含める）
 engine/                     やねうら王のビルド（コミット固定・パッチ・build.sh・smoke.mjs、PC 用は build-windows.sh・pc-manifest.mjs）
 private/                    GitHub に出さないもの（.gitignore。次の一手の作り方と入れかえの道具。写しはプロジェクトのファイル private/next-move/）

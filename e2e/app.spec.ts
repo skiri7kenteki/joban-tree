@@ -11,13 +11,13 @@ test('ホーム画面に追加するための manifest とアイコンがある'
     const res = await request.get(`/joban-tree/${icon.src}`);
     expect(res.ok()).toBe(true);
   }
-  // v0.12.5：新しいアイコン（クリーム色の地に芽）。ブラウザのタブのアイコンも同じ icon.svg
-  expect(manifest.background_color).toBe('#f6f1e6');
+  // v0.79.0：将棋ラボのロゴ（紙の色の地）。ブラウザのタブのアイコンも同じロゴ（icon.svg の中に小さい PNG）
+  expect(manifest.background_color).toBe('#f8ecd4');
   const tabIcon = await page.locator('link[rel="icon"]').getAttribute('href');
   expect(tabIcon).toBe('/joban-tree/icon.svg');
   const svg = await (await request.get(tabIcon!)).text();
-  expect(svg).toContain('fill="#f6f1e6"');
-  expect(svg).not.toContain('#2f5d8a');
+  expect(svg).toContain('data:image/png;base64,');
+  expect(svg).not.toContain('fill="#f6f1e6"');
   // v0.77.0：表示名は「将棋ラボ」（v0.29.0〜v0.76 は「将棋定跡帳」）（URL・保存場所・ファイルの app は joban-tree のまま）
   expect(manifest.name).toBe('将棋ラボ');
   expect(manifest.short_name).toBe('将棋ラボ');
