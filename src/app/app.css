@@ -4070,6 +4070,7 @@ div.nm-cmp-row {
   position: relative;
   z-index: 1;
   transition: none;
+  will-change: transform;
   background: var(--color-mark-soft);
   outline: 1px solid var(--color-border);
   outline-offset: -1px;
