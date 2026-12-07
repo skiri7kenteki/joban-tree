@@ -31,7 +31,7 @@ import { SyncNudge } from './DriveSection';
 import { ConflictNotice } from './ConflictNotice';
 import { SortableList } from './SortableList';
 import { bookRowOrder, saveBookRowOrder } from './recent';
-import { applyRowOrder, mergeRowOrder } from '../tree/rowOrder';
+import { mergeRowOrder } from '../tree/rowOrder';
 
 export function HomeScreen({ isolationMessage }: { isolationMessage: string | null }) {
   const [error, setError] = useState('');
@@ -83,8 +83,8 @@ export function HomeScreen({ isolationMessage }: { isolationMessage: string | nu
   }, []);
 
   const templates = allTemplates();
-  // 並びは持ち主がドラッグで決めた順。覚えていない定跡帳（新しくできたもの）はいちばん下
-  const studyGroups = studies ? applyRowOrder(groupStudies(studies, templates), bookRowOrder.value) : [];
+  // 並びは持ち主がドラッグで決めた順（覚えていない定跡帳はいちばん下）。並べるのは SortableList（並べ替えで画面全体を描き直さないため）
+  const studyGroups = studies ? groupStudies(studies, templates) : [];
   const studyCount = studies?.length ?? 0;
   /** 段階19：稽古の集計（稽古のタブと同じ数え方。記録は読むだけ） */
   const { records, plan, dueOfAll } = useStudyDue(studies ?? []);
@@ -179,6 +179,7 @@ export function HomeScreen({ isolationMessage }: { isolationMessage: string | nu
           {/* 行は ≡ をつかんで並び替えられる（持ち主の判断 2026-12-07）。並びは端末に覚える */}
           <SortableList
             items={studyGroups}
+            order={bookRowOrder}
             label={(g) => g.label}
             rowTestId="book-group"
             onMove={(keys) => saveBookRowOrder(mergeRowOrder(keys, bookRowOrder.value))}
