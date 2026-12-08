@@ -5,6 +5,10 @@ name: ビルド・テスト・公開
 on:
   push:
     branches: [main]
+    # 記録（.md）と Claude Code の設定だけの push では公開を動かさない（記録はすぐ push してよい）
+    paths-ignore:
+      - '**.md'
+      - '.claude/**'
   workflow_dispatch:
 
 permissions:

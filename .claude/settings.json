@@ -31,6 +31,12 @@
     ]
   },
   "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/sync-start.mjs\"" }]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash|PowerShell",
