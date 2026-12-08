@@ -17,7 +17,7 @@ const A: Study = { id: 's-a', name: '青野流 △6二玉型', note: '△6二玉
 const B: Study = { id: 's-b', name: '青野流 △5二玉', note: '', moves: [...G1, '5i5h', '5a5b', '3g3f'], mySide: 'white', createdAt: 1, updatedAt: 1 };
 
 async function setup(page: Page, studies: Study[]) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await page.getByTestId('study-import-file').setInputFiles({
     name: 's.json',
@@ -38,10 +38,10 @@ async function waitAsk(page: Page, ply: number) {
   await expect(page.getByTestId('practice-position')).toContainText(`${ply}手目`);
 }
 
-test('タブは 定跡帳／稽古／実戦／設定。#/reviews は稽古へ', async ({ page }) => {
-  await page.goto('./');
+test('タブは ホーム／次の一手／定跡帳／稽古／設定。#/reviews は稽古へ', async ({ page }) => {
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
-  await expect(page.locator('.tabbar-label')).toHaveText(['定跡帳', '稽古', '次の一手', '実戦', '設定']);
+  await expect(page.locator('.tabbar-label')).toHaveText(['ホーム', '次の一手', '定跡帳', '稽古', '設定']);
   await page.getByTestId('tab-practice').click();
   await expect(page.getByTestId('practice-empty')).toBeVisible();
   await page.goto('./#/reviews');
@@ -168,7 +168,7 @@ test('定跡帳：集計・★ の行の［稽古］・グループの ⋯ の�
   await expect(page.getByTestId('practice-title')).toContainText('稽古 1／1本');
   await page.getByTestId('practice-back').click();
   // グループの ⋯ の［稽古］：グループの研究手順を続けて
-  await page.goto('./');
+  await page.goto('./#/');
   await page.getByTestId('book-group-open').first().click();
   await page.getByTestId('book-menu').click();
   await page.getByTestId('book-review').click();

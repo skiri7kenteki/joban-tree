@@ -1,7 +1,8 @@
-// 画面の下のタブ（段階11-1。v0.62.0 から 定跡帳／稽古／次の一手／実戦／設定）。一覧の画面にだけ出す（盤のある画面では出さない）。
+// 画面の下のタブ（段階11-1。v0.81.0 から ホーム／次の一手／定跡帳／稽古／設定。実戦は隠している＝hidden.ts の SHOW.games）。一覧の画面にだけ出す（盤のある画面では出さない）。
 // タブを押すと URL が変わる（履歴に積まれるので、戻るボタンで前のタブに戻れる）。アイコンは手書きの簡単な図形（SVG）。
 
 import { go, route, TAB_PATHS, type TabName } from '../app/router';
+import { SHOW } from '../app/hidden';
 
 interface TabDef {
   name: TabName;
@@ -10,8 +11,34 @@ interface TabDef {
   icon: preact.JSX.Element;
 }
 
-/** 下のタブ。設定の行のアイコンにも同じ絵を使う */
+/** 下のタブ（並びは画面の並び）。設定の行のアイコンにも同じ絵を使う */
 export const TABS: TabDef[] = [
+  {
+    name: 'top',
+    label: 'ホーム',
+    testId: 'tab-top',
+    // 家（v0.81.0）
+    icon: (
+      <>
+        <path d="M3.5 11 12 4l8.5 7" />
+        <path d="M6 9.5V20h12V9.5" />
+        <path d="M10 20v-5h4v5" />
+      </>
+    ),
+  },
+  {
+    name: 'next-move',
+    label: '次の一手',
+    testId: 'tab-next-move',
+    // 駒の形に「?」（v0.62.0。実戦の駒より小さめ）
+    icon: (
+      <>
+        <path d="M12 2.5l6 3 1.5 15h-15L6 5.5z" />
+        <path d="M10 10.2a2.1 2.1 0 1 1 3 1.9c-.7.4-1 .9-1 1.6v.4" />
+        <path d="M12 17.2v.1" />
+      </>
+    ),
+  },
   {
     name: 'home',
     label: '定跡帳',
@@ -33,19 +60,6 @@ export const TABS: TabDef[] = [
       <>
         <rect x="3.5" y="4" width="17" height="16" rx="2.5" />
         <path d="M8 12.5l3 3 5-6" />
-      </>
-    ),
-  },
-  {
-    name: 'next-move',
-    label: '次の一手',
-    testId: 'tab-next-move',
-    // 駒の形に「?」（v0.62.0。実戦の駒より小さめ）
-    icon: (
-      <>
-        <path d="M12 2.5l6 3 1.5 15h-15L6 5.5z" />
-        <path d="M10 10.2a2.1 2.1 0 1 1 3 1.9c-.7.4-1 .9-1 1.6v.4" />
-        <path d="M12 17.2v.1" />
       </>
     ),
   },
@@ -75,7 +89,7 @@ export function TabBar({ current }: { current: TabName }) {
   return (
     <nav class="tabbar" aria-label="画面の切り替え" data-testid="tabbar">
       <div class="tabbar-inner">
-        {TABS.map((t) => (
+        {TABS.filter((t) => t.name !== 'games' || SHOW.games).map((t) => (
           <button
             type="button"
             key={t.name}

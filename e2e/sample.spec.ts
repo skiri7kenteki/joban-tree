@@ -7,7 +7,7 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, storageState: 
 const NAME = '角換わり後手右玉（サンプル）';
 
 test('研究手順の無い端末にはサンプルが自動で入り、定跡帳の ⋯ から定跡帳ごと消すと、もう自動では入らない', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await expect(page.getByTestId('study-count')).toHaveText('研究手順 4 本');
   await expect(page.getByTestId('home-message')).toContainText(`サンプルの研究手順 4 本を「${NAME}」に入れました`);

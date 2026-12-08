@@ -22,6 +22,7 @@
 //   ⋯「研究手順の一覧（n本）」（StudyList.tsx）。定跡帳のタブの「その他」の行からは、盤は平手から（同じ側の全部）、一覧とまとめて稽古はその他の分だけ
 // 研究手順の画面（StudyScreen）と編集モードは段階10-2 で片付けた（古い URL は src/app/LegacyRedirect.tsx でここへ移す）。
 
+import { rememberBook } from './lastBook';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Board } from '../components/Board';
 import { Dialog } from '../components/Dialog';
@@ -292,6 +293,8 @@ function BookViewScreen({
   useEffect(() => {
     const url = `#${current ? bookPath(urlKey, current.id, index) : bookPath(urlKey)}`;
     if (current && location.hash !== url) history.replaceState(history.state, '', url);
+    // ホームの「続きから」のために覚える（v0.81.0）
+    if (current) rememberBook(urlKey, current.id, index);
   }, [urlKey, current?.id, index]);
 
 

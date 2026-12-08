@@ -98,7 +98,7 @@ class FakeGoogle {
 }
 
 async function openApp(page: Page, studies: Study[] = []) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   if (studies.length > 0) {
     await page.getByTestId('study-import-file').setInputFiles({

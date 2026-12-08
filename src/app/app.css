@@ -4109,3 +4109,287 @@ div.nm-cmp-row {
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* ホーム（v0.81.0。持ち主の判断 2026-12-08「見本4」・iPad 横は「案B」）：上にロゴ、下にカード。
+   スマホ縦：次の一手（幅いっぱい）→ 今日の稽古｜身についた研究・定跡帳 → 続きから（幅いっぱい）。
+   iPad 横：3 列（次の一手・続きから｜今日の稽古（今日の研究手順の名前も）｜身についた研究・定跡帳） */
+.top-logo {
+  margin: 0 calc(-1 * var(--space-2)) var(--space-1);
+  text-align: center;
+}
+
+.top-logo img {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  max-height: 16vh;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.top-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas:
+    'nm nm'
+    'pr learned'
+    'pr books'
+    'cont cont';
+  gap: var(--space-2);
+}
+
+.top-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.top-nm {
+  grid-area: nm;
+}
+
+.top-practice {
+  grid-area: pr;
+}
+
+.top-learned {
+  grid-area: learned;
+}
+
+.top-books {
+  grid-area: books;
+  align-items: stretch;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.top-continue {
+  grid-area: cont;
+}
+
+.top-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+}
+
+/* 見に行くだけのリンクは押せる 44px のまま、見出しの行の高さは変えない */
+.top-card-head .text-link {
+  margin: -8px 0;
+}
+
+.top-card-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--font-size-body);
+  font-weight: 600;
+}
+
+.top-big {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-serif);
+  font-size: var(--font-size-hero);
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.top-big small,
+.top-mid small {
+  margin-left: 2px;
+  font-size: var(--font-size-body);
+  font-weight: 400;
+}
+
+.top-mid {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.top-nm-numbers {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.top-nm-note {
+  display: flex;
+  flex-direction: column;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-small);
+  line-height: 1.4;
+}
+
+.top-marks {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--space-2) var(--space-1) var(--space-3);
+}
+
+.top-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+
+.top-marks-empty {
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: var(--font-size-small);
+}
+
+.top-start {
+  width: 100%;
+  min-height: 48px;
+}
+
+.top-reasons {
+  display: flex;
+  flex-direction: column;
+  margin: var(--space-2) 0;
+  font-size: var(--font-size-small);
+  line-height: 1.6;
+}
+
+.top-reason-danger {
+  color: var(--color-danger);
+}
+
+/* 今日の研究手順の名前は iPad 横だけ（スマホ縦は 1 画面に収めるため出さない） */
+.top-practice-list {
+  display: none;
+}
+
+.top-go {
+  margin-top: auto;
+}
+
+.top-learned-bar {
+  height: 8px;
+  margin: var(--space-2) 0 var(--space-1);
+}
+
+.top-learned-bar span {
+  display: block;
+  height: 100%;
+  background: var(--color-progress);
+}
+
+.top-learned-left {
+  font-size: var(--font-size-small);
+}
+
+.top-books-text {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-small);
+}
+
+.top-tag {
+  align-self: flex-start;
+  margin-top: var(--space-1);
+  padding: 1px 8px;
+  border: 1px solid var(--color-mark);
+  border-radius: var(--radius-chip);
+  color: var(--color-mark-text);
+  font-size: var(--font-size-tag);
+  white-space: nowrap;
+}
+
+.top-tag-danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.top-continue-body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mini-board.top-board {
+  width: 88px;
+}
+
+/* 続きからの小さな盤は、1 画面に収めるため駒台を出さない */
+.top-board .hand {
+  display: none;
+}
+
+.top-nudges {
+  margin-top: var(--space-3);
+}
+
+.top-continue-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.top-continue-name {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.top-continue-text .muted {
+  font-size: var(--font-size-small);
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+  .top-logo img {
+    max-width: 560px;
+    max-height: 26vh;
+  }
+
+  .top-cards {
+    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-areas:
+      'nm pr learned'
+      'cont pr books';
+    gap: var(--space-4);
+  }
+
+  .top-practice-list {
+    display: block;
+    margin: 0 0 var(--space-2);
+    padding: 0;
+    border-top: 1px solid var(--color-border);
+    list-style: none;
+  }
+
+  .top-practice-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: 44px;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .top-practice-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .top-practice-list .top-tag {
+    align-self: center;
+    margin-top: 0;
+  }
+}

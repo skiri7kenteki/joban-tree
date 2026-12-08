@@ -46,7 +46,7 @@ async function dragTo(page: Page, fromName: string, toName: string) {
 const ORDER = [/横歩取り先手番/, /その他後手番/, /その他先手番/];
 
 test('≡ をドラッグして並べ替えると、開き直しても同じ順。キーボードでも動かせる', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await addStudies(page, [A, W, YOKOFU], 3);
   const rows = page.getByTestId('book-group');
@@ -71,7 +71,7 @@ test('≡ をドラッグして並べ替えると、開き直しても同じ順�
 });
 
 test('新しくできた定跡帳はいちばん下に出る', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await addStudies(page, [A, YOKOFU], 2);
   const rows = page.getByTestId('book-group');

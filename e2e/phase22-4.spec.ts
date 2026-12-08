@@ -23,7 +23,7 @@ const W = study('s-w', '後手の研究', '7g7f 3c3d', { mySide: 'white' });
 const YOKOFU = study('s-y', '横歩の研究', '7g7f 3c3d 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 2e2d 2c2d 2h2d 8e8f 8g8f 8b8f 2d3d 2b3c 3d3f');
 
 async function setup(page: Page, studies: Study[]) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await page.getByTestId('study-import-file').setInputFiles({
     name: 's.json',

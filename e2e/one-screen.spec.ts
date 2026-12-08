@@ -27,7 +27,7 @@ const STUDIES: Study[] = [
 ];
 
 async function setup(page: Page) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await page.getByTestId('study-import-file').setInputFiles({
     name: 's.json',
@@ -79,7 +79,7 @@ for (const [w, h] of [
     await setup(page);
 
     // 定跡帳の盤：研究候補は枠の中。盤の下に［取り消す］［まとめて復習］・メモは出さない（⋯ から）
-    await page.goto('./');
+    await page.goto('./#/');
     await (await openStudyList(page)).getByTestId('study-item').first().click();
     await page.getByTestId('study-prev').click();
     await page.getByTestId('study-prev').click();

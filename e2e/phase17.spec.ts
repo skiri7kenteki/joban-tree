@@ -32,7 +32,7 @@ function tree(): TreeData {
 }
 
 async function openHome(page: Page) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
 }
 
@@ -174,7 +174,7 @@ test.describe('段階17 データを守る', () => {
 
     // 全部消す
     await wipe(page);
-    await page.goto('./');
+    await page.goto('./#/');
     await page.reload();
     await expect(page.getByTestId('study-count')).toHaveText(`研究手順 ${0} 本`);
 
@@ -198,7 +198,7 @@ test.describe('段階17 データを守る', () => {
     const [again] = await Promise.all([page.waitForEvent('download'), page.getByTestId('backup-save').click()]);
     const file2 = JSON.parse(readFileSync((await again.path())!, 'utf8'));
     expect(file2.data).toEqual(file.data);
-    await page.goto('./');
+    await page.goto('./#/');
     await expect(page.getByTestId('study-count')).toHaveText(`研究手順 ${2} 本`);
 
     // 戻す前のデータ（全部消した状態）に戻せる。戻したら今のデータが、また戻す前のデータになる
@@ -206,7 +206,7 @@ test.describe('段階17 データを守る', () => {
     await page.getByTestId('snapshot-restore').click();
     await expect(page.getByTestId('backup-restore-summary')).toContainText('研究手順 0 本');
     await Promise.all([page.waitForEvent('load'), page.getByTestId('backup-restore-confirm').click()]);
-    await page.goto('./');
+    await page.goto('./#/');
     await expect(page.getByTestId('study-count')).toHaveText(`研究手順 ${0} 本`);
     await openSettings(page, 'data');
     await page.getByTestId('snapshot-restore').click();
@@ -252,7 +252,7 @@ test.describe('段階17 データを守る', () => {
     await page.getByTestId('backup-nudge-open').click();
     await expect(page).toHaveURL(/#\/settings\/data$/);
     await expect(page.getByTestId('backup-save')).toBeEnabled();
-    await page.goto('./');
+    await page.goto('./#/');
     await page.getByTestId('backup-nudge-close').click();
     await expect(nudge).toHaveCount(0);
     await page.reload();

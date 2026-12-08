@@ -15,7 +15,7 @@ async function closeDialog(page: Page) {
 test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
 
 async function openHome(page: Page) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
 }
 
@@ -49,17 +49,16 @@ const LINE: Study = {
 };
 
 test.describe('11-1 画面の下のタブ', () => {
-  test('開くと定跡帳。タブで切り替え、戻るボタンで前のタブ。盤の画面にはタブを出さない。設定のタブにバージョン', async ({ page }) => {
+  test('定跡帳のタブ。タブで切り替え、戻るボタンで前のタブ。盤の画面にはタブを出さない。設定のタブにバージョン', async ({ page }) => {
     await openHome(page);
     await expect(page.getByRole('heading', { name: '定跡帳' })).toBeVisible();
     await expect(page.getByTestId('tab-studies')).toHaveAttribute('aria-current', 'page');
     await expect(page.getByTestId('study-register')).toBeVisible();
 
-    // 段階18：ツリーのタブは実戦のタブに置きかわった（ツリーは設定から。e2e/phase18.spec.ts）
-    await page.getByTestId('tab-games').click();
-    await expect(page).toHaveURL(/#\/games$/);
-    await expect(page.getByRole('heading', { name: '実戦' })).toBeVisible();
-    await expect(page.getByTestId('games-paste')).toBeVisible();
+    // v0.81.0：実戦のタブは隠した。ホームのタブ（e2e/home.spec.ts）
+    await page.getByTestId('tab-top').click();
+    await expect(page).toHaveURL(/#\/home$/);
+    await expect(page.getByTestId('top-screen')).toBeVisible();
     await expect(page.getByTestId('study-register')).toHaveCount(0);
 
     // 段階19：復習のタブは稽古のタブに置きかわった（e2e/phase19.spec.ts）
@@ -80,7 +79,7 @@ test.describe('11-1 画面の下のタブ', () => {
     await page.goBack();
     await expect(page.getByTestId('tab-practice')).toHaveAttribute('aria-current', 'page');
     await page.goBack();
-    await expect(page.getByTestId('tab-games')).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('tab-top')).toHaveAttribute('aria-current', 'page');
     await page.goBack();
     await expect(page.getByTestId('tab-studies')).toHaveAttribute('aria-current', 'page');
 

@@ -24,7 +24,7 @@ const TABLE: Candidate[] = [
 ];
 
 async function setup(page: Page, studies: Study[]) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await page.getByTestId('study-import-file').setInputFiles({
     name: 's.json',

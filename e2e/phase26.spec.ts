@@ -26,7 +26,7 @@ const C = study('s-c', '△8二歩の形', [...BASE, '5i5h', '5a6b', '3g3f', 'P*
 const O = study('s-o', '▲７六歩 … ▲６八飛', ['7g7f', '3c3d', '6g6f', '8c8d', '2h6h'], 5, 'black');
 
 async function setup(page: Page, studies: Study[]) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await page.getByTestId('study-import-file').setInputFiles({
     name: 's.json',
