@@ -3290,15 +3290,23 @@ button.settings-row {
   font-weight: 400;
 }
 
+/* 最近の結果のカードは縦を詰める（タブを 1 画面に収めるため。持ち主の依頼 2026-12-08）：
+   上下の余白 12px、見出しの行は「成績 ›」の押せる高さ 44px を上下にはみ出させて低くする */
+.nm-results {
+  padding-block: var(--space-3);
+}
+
+.nm-results .nm-card-head .text-link {
+  margin-block: -10px;
+}
+
 /* 最近の結果：8 問ずつの 1 枚を横にめくる（scroll-snap）。下に通し番号、その下にページの点 */
 .nm-pages {
   display: flex;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  margin-top: var(--space-3);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--color-border);
+  margin-top: var(--space-2);
 }
 
 .nm-pages::-webkit-scrollbar {
@@ -3330,7 +3338,7 @@ button.settings-row {
   display: flex;
   justify-content: center;
   gap: var(--space-2);
-  margin-top: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 .nm-dots span {

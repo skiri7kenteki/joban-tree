@@ -62,7 +62,7 @@ export function NextMoveScreen() {
           {stats.solved > 0 && (
             <>
               <NumbersCard stats={stats} />
-              <section class="card nm-tab-card" data-testid="nm-results">
+              <section class="card nm-tab-card nm-results" data-testid="nm-results">
                 <div class="nm-card-head">
                   <h2 class="nm-card-title">最近の結果</h2>
                   <button type="button" class="text-link" data-testid="nm-stats-link" onClick={() => go('/next-move/stats')}>
