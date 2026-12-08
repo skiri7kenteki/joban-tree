@@ -14,7 +14,7 @@ const A: Study = { id: 's-a', name: '青野流 △6二玉型', note: '', moves: 
 const B: Study = { id: 's-b', name: '青野流 △5二玉', note: '', moves: [...G1, '5i5h', '5a5b', '3g3f'], mySide: 'white', createdAt: 1, updatedAt: 1 };
 
 async function setup(page: Page, studies: Study[]) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await page.getByTestId('study-import-file').setInputFiles({
     name: 's.json',
@@ -53,7 +53,7 @@ test('食い違い：行に印 → 定跡帳のタブに知らせ → 見るで�
   await page.locator('[data-testid="conflict-main"][data-move="5a6b"]').click();
   await expect(page.getByTestId('book-table')).toHaveText('候補');
 
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('study-count')).toHaveText(`研究手順 ${2} 本`);
   await expect(page.getByTestId('conflict-notice')).toHaveCount(0);
 });

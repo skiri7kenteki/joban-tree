@@ -25,7 +25,7 @@ const KIF = [
 ].join('\n');
 
 async function readKif(page: Page) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await page.goto('./#/study-import');
   await page.getByTestId('kif-bulk-input').fill(KIF);
@@ -116,7 +116,7 @@ const deletedRecords = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('joban-tree.deleted') ?? '[]') as { kind: string; onlyId?: boolean }[]);
 
 test('取り込みの直後に取り消すと、その取り込みで足した分と作った戦型だけが消える', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await importText(page, MAIN_ONLY);
   await page.getByTestId('kif-bulk-import').click();
@@ -148,7 +148,7 @@ test('取り込みの直後に取り消すと、その取り込みで足した�
 });
 
 test('定跡帳の一覧を離れると、取り消すボタンは消える', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await importText(page, KIF);
   await page.getByTestId('kif-bulk-import').click();
@@ -161,7 +161,7 @@ test('定跡帳の一覧を離れると、取り消すボタンは消える', as
 });
 
 test('研究手順の一覧で 3 本選んで消す', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   // 4 本：角換わりの 3 本と、短い別の 1 本
   await importText(page, [...HEAD, line(1, '７六歩(77)'), line(2, '３四歩(33)'), line(3, '２六歩(27)')].join('\n'));
@@ -203,7 +203,7 @@ test('研究手順の一覧で 3 本選んで消す', async ({ page }) => {
 });
 
 test('本数が多くても「n 本を消す」は窓の下に出たまま。まとめて全部消せる', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   // 初手と 2 手目の歩の突き方を変えた 40 本
   const studies = Array.from({ length: 40 }, (_, i) => {

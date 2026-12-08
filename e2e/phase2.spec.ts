@@ -3,7 +3,7 @@ import { openSettings } from './settings';
 import { expect, test, type Page } from '@playwright/test';
 
 async function openHome(page: Page) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
 }
 

@@ -1,4 +1,4 @@
-// アプリ本体の入口。画面の切り替え（router.ts）に合わせて、定跡帳・稽古・次の一手・実戦・設定の画面を出す。
+// アプリ本体の入口。画面の切り替え（router.ts）に合わせて、ホーム・次の一手・定跡帳・稽古・設定（と隠している実戦）の画面を出す。
 // 一覧の画面（5 つのタブ）だけ、画面の下にタブを出す。
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
@@ -10,6 +10,7 @@ import { isInAppBrowser, openInExternalBrowserIfNeeded } from './inAppBrowser';
 import { pruneOldBigFiles } from './engine/config';
 import { route, tabOf } from './app/router';
 import { HomeScreen } from './app/HomeScreen';
+import { TopScreen } from './app/TopScreen';
 import { SettingsScreen } from './app/SettingsScreen';
 import { PracticeScreen } from './app/PracticeScreen';
 import { PracticePlayScreen } from './app/PracticePlayScreen';
@@ -43,6 +44,7 @@ function App() {
       {/* 同期している間は、キーボードでも操作できないようにする */}
       {/* KIF の取り込みはタブが無いが、一覧の画面と同じ左右の余白にする */}
       <main class={r.name === 'study-import' ? 'main main-gutter' : 'main'} inert={syncing.value}>
+        {r.name === 'top' && <TopScreen isolationMessage={isolationMessage(isolation)} />}
         {r.name === 'home' && <HomeScreen isolationMessage={isolationMessage(isolation)} />}
         {r.name === 'practice' && <PracticeScreen />}
         {r.name === 'practice-play' && (

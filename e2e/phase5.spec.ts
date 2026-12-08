@@ -12,7 +12,7 @@ async function closeDialog(page: Page) {
 }
 
 async function openHome(page: Page) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
 }
 

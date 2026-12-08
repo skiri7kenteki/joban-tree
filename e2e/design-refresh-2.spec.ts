@@ -11,7 +11,7 @@ const STUDY: Study = { id: 's-a', name: '青野流 △6二玉型', note: '', mov
 const KEY = encodeURIComponent('study:横歩取り|white');
 
 async function openBook(page: Page) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await page.getByTestId('study-import-file').setInputFiles({
     name: 's.json',
@@ -87,7 +87,7 @@ for (const [w, h] of [
 for (const w of [360, 375, 390]) {
   test(`${w} 幅：バックアップの知らせは 36px の 1 行で、押せる範囲は 44px`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: 740 });
-    await page.goto('./');
+    await page.goto('./#/');
     await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
     const old = Date.now() - 90 * 24 * 60 * 60 * 1000;
     await page.getByTestId('study-import-file').setInputFiles({

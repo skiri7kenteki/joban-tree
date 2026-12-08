@@ -11,7 +11,7 @@ const A: Study = { id: 's-a', name: '青野流 △6二玉型', note: '', moves: 
 const KEY = encodeURIComponent('study:横歩取り|white');
 
 async function setup(page: Page) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await page.getByTestId('study-import-file').setInputFiles({
     name: 's.json',

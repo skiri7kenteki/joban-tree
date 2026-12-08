@@ -150,7 +150,7 @@ async function fitsOneScreen(page: Page) {
 
 test('タブ → 解く（正解・惜しい手・答えを見る）→ 翌日の復習 → 成績 → 外した問題を戻す', async ({ page }) => {
   await page.goto('./#/next-move');
-  await expect(page.locator('.tabbar-label')).toHaveText(['定跡帳', '稽古', '次の一手', '実戦', '設定']);
+  await expect(page.locator('.tabbar-label')).toHaveText(['ホーム', '次の一手', '定跡帳', '稽古', '設定']);
   await expect(page.getByTestId('tab-next-move')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByTestId('nm-sample')).toHaveCount(0);
   // 1 問も解いていないとき：次の問題のカードと「まだ解いていません」だけ

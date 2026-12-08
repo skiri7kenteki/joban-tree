@@ -61,7 +61,7 @@ for (const size of SIZES) {
 
     test(`${size.name}：定跡帳・稽古・実戦・設定`, async ({ page }) => {
       // 研究手順を入れる
-      await page.goto('./');
+      await page.goto('./#/');
       await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
       await page.getByTestId('study-import-file').setInputFiles({
         name: 's.json',
@@ -249,7 +249,7 @@ for (const size of SIZES) {
     });
 
     test(`${size.name}：戦型を選ぶ・作る（段階25-1）`, async ({ page }) => {
-      await page.goto('./');
+      await page.goto('./#/');
       await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
       await page.goto('./#/study-import');
       // 角換わりの形。13 手目で分かれる 2 本

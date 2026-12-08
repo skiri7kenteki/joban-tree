@@ -2,7 +2,7 @@
 // false は画面から隠しているだけで、データとデータを扱うコードは残っている。true にすれば、また画面に出る。
 // 隠していても、データはバックアップ・Google ドライブの同期に入り、KIF の書き出しのコメントにも今まで通り入る
 
-export const SHOW: Readonly<Record<'comments' | 'mergeFile' | 'basicStudies' | 'studyJson', boolean>> = {
+export const SHOW: Readonly<Record<'comments' | 'mergeFile' | 'basicStudies' | 'studyJson' | 'games', boolean>> = {
   /** 手のコメントの類：研究手順のメモ（名前は直せる）・局面メモ・候補の理由の、書く欄と表示 */
   comments: false,
   /** 設定の「データ管理」の［ほかの端末のバックアップを合わせる］（合わせる計算は Google ドライブの同期が使う） */
@@ -11,4 +11,7 @@ export const SHOW: Readonly<Record<'comments' | 'mergeFile' | 'basicStudies' | '
   basicStudies: false,
   /** 研究手順の JSON：「＋ 研究手順を登録」の［JSONを取り込む］と、書き出しの窓の［JSONで渡す］ */
   studyJson: false,
+  /** 実戦：下のタブの［実戦］と、設定の「実戦」（将棋ウォーズの名前）。#/games・#/game/<id> の画面と照らし合わせの計算（稽古の並び）は残す
+      （ホームを作ったとき、持ち主の判断 2026-12-08「ほとんど使っていない」） */
+  games: false,
 };

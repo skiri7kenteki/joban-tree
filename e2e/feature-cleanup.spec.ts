@@ -9,7 +9,7 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 test('ツリー・古い URL を開くと定跡帳のタブ。#/reviews は稽古のタブ', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   for (const path of ['trees', 'new', 'new/study', 'tree/abc', 'tree/abc/study/s-1/3', 'review/abc', 'review/abc/study', 'study/s-1', 'study/s-1/edit', 'study-review/s-1', 'study-review/group/x', 'settings-none']) {
     await page.goto('./#/practice');
@@ -48,7 +48,7 @@ const POSITION = {
 
 /** 研究手順を入れる（JSON の取り込みのボタンは隠したが、ファイルを選ぶ欄と処理は残っている） */
 async function setup(page: Page) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await page.getByTestId('study-import-file').setInputFiles({
     name: 's.json',

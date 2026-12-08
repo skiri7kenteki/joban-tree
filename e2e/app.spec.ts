@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 
 test('ホーム画面に追加するための manifest とアイコンがある', async ({ page, request }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   const href = await page.locator('link[rel="manifest"]').getAttribute('href');
   expect(href).toBe('/joban-tree/manifest.webmanifest');
   const manifest = await (await request.get(href!)).json();

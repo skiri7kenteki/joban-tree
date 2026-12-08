@@ -8,7 +8,7 @@ import { openStudyList } from './study-list';
 test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
 
 async function openHome(page: Page) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
 }
 
@@ -230,6 +230,11 @@ test.describe('12-1 色・文字・部品の土台（段階16 で明るい対局
     await page.goto('./#/games');
     await expect(page.getByTestId('games-empty')).toBeVisible();
     await check('実戦のタブ');
+    // v0.81.0：ホーム
+    await page.goto('./#/home');
+    await expect(page.getByTestId('top-practice-count')).not.toHaveText('–本');
+    await check('ホーム');
+    expect(await oldColors(page)).toEqual([]);
     // v0.62.0：次の一手のタブ・解く画面・答えの画面（答えを見た＝まちがい）・成績
     await page.goto('./#/next-move');
     await expect(page.getByTestId('nm-summary')).toBeVisible();

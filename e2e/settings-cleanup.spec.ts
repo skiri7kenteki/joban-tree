@@ -6,14 +6,13 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
 const PAGES = [
   ['practice', '稽古'],
-  ['games', '実戦'],
   ['data', 'データ管理'],
   ['sync', 'Google ドライブで同期'],
   ['engine', 'エンジン'],
 ] as const;
 
 async function open(page: Page) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
 }
 
@@ -28,7 +27,9 @@ test('設定のタブは 390×844 で 1 画面に収まり、行は 48px 以上'
   await onTop(page);
   expect(await page.evaluate(() => document.scrollingElement!.scrollHeight)).toBeLessThanOrEqual(844);
   const rows = page.locator('.settings-row');
-  await expect(rows).toHaveCount(7);
+  // 実戦の行は隠している（v0.81.0）
+  await expect(rows).toHaveCount(6);
+  await expect(page.getByTestId('settings-row-games')).toHaveCount(0);
   // 機能の整理：ツリー（以前の機能）と気づきを送るは無い
   await expect(page.getByTestId('settings-row-trees')).toHaveCount(0);
   await expect(page.getByTestId('feedback-open')).toHaveCount(0);
@@ -39,7 +40,6 @@ test('設定のタブは 390×844 で 1 画面に収まり、行は 48px 以上'
     expect(box.y + box.height).toBeLessThanOrEqual(tabTop);
   }
   await expect(page.getByTestId('settings-value-practice')).toHaveText('早送りする');
-  await expect(page.getByTestId('settings-value-games')).toHaveText('未設定');
   await expect(page.getByTestId('settings-value-data')).toHaveText('未バックアップ');
   await expect(page.getByTestId('settings-value-sync')).toHaveText('未同期');
   await expect(page.getByTestId('settings-value-engine')).toHaveText('つようら王11micro');
@@ -93,7 +93,8 @@ test('下の画面で変えた設定は、戻って開き直しても残り、�
   await page.getByTestId('settings-row-practice').click();
   await page.getByTestId('skip-same-off').click();
   await page.getByTestId('settings-back').click();
-  await page.getByTestId('settings-row-games').click();
+  // 実戦の行は隠しているので、ウォーズの名前は URL で開いて入れる
+  await openSettings(page, 'games');
   await page.getByTestId('wars-name').fill('sample_user');
   await page.getByTestId('wars-name').press('Tab');
   await page.getByTestId('settings-back').click();
@@ -102,7 +103,6 @@ test('下の画面で変えた設定は、戻って開き直しても残り、�
   await page.getByTestId('settings-back').click();
   await page.reload();
   await expect(page.getByTestId('settings-value-practice')).toHaveText('早送りしない');
-  await expect(page.getByTestId('settings-value-games')).toHaveText('sample_user');
   await expect(page.getByTestId('settings-value-engine')).toHaveText('つようら王11mini');
 
   // 初期値に戻す：やめると何も変わらない
@@ -118,7 +118,8 @@ test('下の画面で変えた設定は、戻って開き直しても残り、�
   await page.getByTestId('reset-confirm').click();
   await expect(page.getByTestId('settings-value-practice')).toHaveText('早送りする');
   await expect(page.getByTestId('settings-value-engine')).toHaveText('つようら王11micro');
-  await expect(page.getByTestId('settings-value-games')).toHaveText('sample_user');
+  await openSettings(page, 'games');
+  await expect(page.getByTestId('wars-name')).toHaveValue('sample_user');
 });
 
 test('版が行に出る。エンジンの画面に速度測定は無い', async ({ page }) => {

@@ -45,7 +45,7 @@ const RESEARCH: Study = {
 };
 
 async function setup(page: Page, studies: Study[] = [RESEARCH]) {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
   await page.getByTestId('study-import-file').setInputFiles({
     name: 's.json',
@@ -68,11 +68,12 @@ async function paste(page: Page, text: string) {
   await page.getByTestId('games-paste-text').fill(text);
 }
 
-test('タブは 定跡帳／稽古／実戦／設定（段階19 で復習→稽古）', async ({ page }) => {
-  await page.goto('./');
+test('実戦のタブは隠している（v0.81.0）が、#/games の画面は開ける', async ({ page }) => {
+  await page.goto('./#/');
   await expect(page.getByTestId('isolation')).toHaveAttribute('data-state', 'isolated', { timeout: 30_000 });
-  await expect(page.locator('.tabbar-label')).toHaveText(['定跡帳', '稽古', '次の一手', '実戦', '設定']);
-  await page.getByTestId('tab-games').click();
+  await expect(page.locator('.tabbar-label')).toHaveText(['ホーム', '次の一手', '定跡帳', '稽古', '設定']);
+  await expect(page.getByTestId('tab-games')).toHaveCount(0);
+  await page.goto('./#/games');
   await expect(page.getByTestId('games-empty')).toBeVisible();
 });
 

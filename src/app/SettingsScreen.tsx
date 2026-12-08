@@ -7,6 +7,7 @@ import { TABS } from '../components/TabBar';
 import { lastSyncAt } from '../drive/state';
 import { lastBackupAt } from '../storage/backup';
 import { warsName } from './games';
+import { SHOW } from './hidden';
 import { backTo, go, type SettingsPage } from './router';
 import { resetSettings, settings } from './settings';
 import { APP_VERSION } from './version';
@@ -131,7 +132,8 @@ function SettingsTop() {
       </div>
       <Group title="学習">
         <PageRow page="practice" name="稽古" value={skipSameSummary(s.skipSameStart)} />
-        <PageRow page="games" name="実戦" value={warsNameSummary(warsName.value)} />
+        {/* 実戦は隠している（v0.81.0。hidden.ts の SHOW.games） */}
+        {SHOW.games && <PageRow page="games" name="実戦" value={warsNameSummary(warsName.value)} />}
       </Group>
       <Group title="データ">
         <PageRow page="data" name="データ管理" value={lastBackupSummary(lastBackupAt())} />

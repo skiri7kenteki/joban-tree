@@ -1,11 +1,12 @@
 // 画面の切り替え。URL の「#」より後ろで、どの画面かを表す（スマホの戻るボタンがそのまま効く）。
-//   #/           … 定跡帳のタブ（研究手順の一覧。アプリを開くといつもここ。段階11-1）
+//   （# なし）・#/home … ホーム（v0.81.0。アプリを開くといつもここ。今日やることの入口）
+//   #/           … 定跡帳のタブ（研究手順の一覧。段階11-1）
 //   #/practice   … 稽古のタブ（段階19。前の「復習」のタブ #/reviews もここへ）
 //   #/practice/play[/<研究手順の id>] … 稽古（今日の稽古を続けて／その 1 本）。#/practice/group/<定跡帳の key> … そのグループの稽古
 //   #/next-move  … 次の一手のタブ（v0.62.0）。#/next-move/play〔まだ解いていない問題を続けて〕・#/next-move/review〔今日の復習を続けて〕・#/next-move/ahead〔先に復習〕・#/next-move/stats〔成績〕
 //     #/next-move/history〔解いた履歴。v0.64.0〕・#/next-move/problem/<問題の id>〔その 1 問だけ解く〕
 //     #/next-move/search〔問題を探す。v0.75.0〕・#/next-move/search/play〔絞り込んだ問題を続けて〕・#/next-move/search/problem/<問題の id>〔探した 1 問〕
-//   #/games      … 実戦のタブ（実戦の一覧。段階18）
+//   #/games      … 実戦の一覧（段階18。v0.81.0 からタブは隠している。hidden.ts の SHOW.games）
 //   #/game/<id>  … 実戦 1 局の照らし合わせの結果（段階18）
 //   #/book/<グループの key>[/<研究手順の id>/<手数>] … 定跡帳として見る（そのグループの研究手順をつないだツリー。段階9-2）。
 //     段階10-1 から、定跡帳の盤で指すとその場で研究手順に足す。key が study:hirate|<側> なら平手からの定跡帳（その側の研究手順すべて）
@@ -18,12 +19,14 @@
 
 import { signal } from '@preact/signals';
 import { takeLoginReturn } from '../drive/session';
+import { rememberBook } from './lastBook';
 
 /** 設定の下の画面の名前 */
 export const SETTINGS_PAGES = ['practice', 'games', 'data', 'sync', 'engine'] as const;
 export type SettingsPage = (typeof SETTINGS_PAGES)[number];
 
 export type Route =
+  | { name: 'top' }
   | { name: 'home' }
   | { name: 'practice' }
   | { name: 'practice-play'; study?: string; group?: string }
@@ -40,6 +43,8 @@ export type Route =
 
 function parse(hash: string): Route {
   const path = hash.replace(/^#/, '');
+  // アプリを開いたとき（# なし）はホーム
+  if (path === '' || path === '/home') return { name: 'top' };
   if (path === '/settings') return { name: 'settings' };
   if (path.startsWith('/settings/')) {
     const page = SETTINGS_PAGES.find((p) => path === `/settings/${p}`);
@@ -93,6 +98,12 @@ function safeDecode(text: string): string {
 takeLoginReturn();
 
 export const route = signal<Route>(parse(location.hash));
+rememberIfBook(route.value);
+
+/** 定跡帳の盤で研究手順の局面を見ていたら、ホームの「続きから」のために覚える */
+function rememberIfBook(r: Route): void {
+  if (r.name === 'book' && r.study !== undefined && r.ply !== undefined) rememberBook(r.key, r.study, r.ply);
+}
 
 /** この履歴の 1 件が、どの画面から来たか（history.state に覚える。読み込み直しても残る） */
 const cameFrom = (): unknown => (history.state as { from?: unknown } | null)?.from;
@@ -111,6 +122,7 @@ window.addEventListener('hashchange', (event) => {
   // 新しく進んだ 1 件にだけ覚える（戻る・進むで来た 1 件は、前に覚えたまま）
   if (cameFrom() === undefined) markCameFrom(new URL(event.oldURL).hash.replace(/^#/, ''));
   route.value = parse(location.hash);
+  rememberIfBook(route.value);
 });
 
 /** 画面を移る（例：go('/games')） */
@@ -148,15 +160,16 @@ export function bookLinePath(key: string, line: readonly string[]): string {
   return `/book/${encodeURIComponent(key)}/m/${line.join('.')}`;
 }
 
-/** 画面の下のタブ（段階11-1。v0.62.0 から 定跡帳／稽古／次の一手／実戦／設定）。一覧の画面にだけ出す */
-export type TabName = 'home' | 'practice' | 'next-move' | 'games' | 'settings';
-export const TAB_PATHS: Record<TabName, string> = { home: '/', practice: '/practice', 'next-move': '/next-move', games: '/games', settings: '/settings' };
+/** 画面の下のタブ（段階11-1。v0.81.0 から ホーム／次の一手／定跡帳／稽古／設定。実戦は隠している）。一覧の画面にだけ出す。
+ *  名前の home は定跡帳のタブ（前からの名前のまま）、top がホーム */
+export type TabName = 'top' | 'home' | 'practice' | 'next-move' | 'games' | 'settings';
+export const TAB_PATHS: Record<TabName, string> = { top: '/home', home: '/', practice: '/practice', 'next-move': '/next-move', games: '/games', settings: '/settings' };
 
 /** その画面がタブの画面なら、そのタブ（盤のある画面は null） */
 export function tabOf(r: Route): TabName | null {
   // 次の一手は、タブ・成績・解いた履歴・問題を探すの画面に出す（解く画面には出さない）
   if (r.name === 'next-move' || r.name === 'next-move-stats' || r.name === 'next-move-history' || r.name === 'next-move-search') return 'next-move';
-  return r.name === 'home' || r.name === 'practice' || r.name === 'games' || r.name === 'settings' ? r.name : null;
+  return r.name === 'top' || r.name === 'home' || r.name === 'practice' || r.name === 'games' || r.name === 'settings' ? r.name : null;
 }
 
 /** 今の画面を、履歴を増やさずに別の画面にする（戻るボタンで前の画面に戻れるように） */
