@@ -668,6 +668,22 @@ test.describe('タブと成績の図（390×844）', () => {
   });
 });
 
+test.describe('タブは 1 画面に収まる（360×740）', () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+  // 持ち主の依頼 2026-12-08：最近の結果のカードを詰めて、5 枚のカードがページのスクロール無しに収まる
+  test('解いた記録と復習があっても、ページ全体がスクロールしない', async ({ page }) => {
+    await page.goto('./#/next-move');
+    await expect(page.getByTestId('nm-summary')).toBeVisible();
+    await seed(page, PROBLEMS.slice(0, 20).map((p, i) => ({ problemId: p.id, daysAgo: 3, ok: i % 3 !== 0 })));
+    await expect(page.getByTestId('nm-review')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - document.scrollingElement!.clientHeight)).toBeLessThanOrEqual(0);
+    const tabbar = (await page.getByTestId('tabbar').boundingBox())!;
+    const search = (await page.getByTestId('nm-search').boundingBox())!;
+    expect(search.y + search.height).toBeLessThanOrEqual(tabbar.y);
+  });
+});
+
 test('解いた履歴：50問を超えたら直近だけを出し、後手番の小さな盤は後手が手前', async ({ page }) => {
   await page.goto('./#/next-move');
   await expect(page.getByTestId('nm-summary')).toBeVisible();
