@@ -15,6 +15,10 @@ PC の強いソフトで作った研究を定跡帳にまとめ、スマホで�
 - ダウンロードやビルドがうまくいかないときは、回避策を勝手に重ねず、状況と選択肢を報告する
 - 作業の区切りごとに git commit し、PROGRESS.md を更新する
 - **push の前に必ず `git pull --rebase`**
+- **記録の正本は GitHub の main だけ**。PC の Claude Code と claude.ai のプロジェクトのスレッドの両方が main を進める（スレッドは `claude/…` の枝から PR）。
+  会話の始めにフック（`.claude/hooks/sync-start.mjs`）が main を最新にするか、すれ違いを知らせる。知らせが出たら、作業の前に持ち主に伝えて合わせる。
+  記録（PROGRESS.md など）の commit は手元に溜めずにすぐ push する（`.md` と `.claude/` だけの push は公開を動かさない）。
+  プロジェクトの共有フォルダの資料（依頼書・案の画像・非公開の作り方）は PC から見えない。決まったことは PROGRESS.md か rules に書いて main に入れる
 - 公開する変更のたびに `package.json` の `version` を上げる（画面下に表示され、スマホに更新が届いたか確認できる）
 - 見た目は DESIGN.md のいちばん上の「画面の決まり」に従う
 - 仕様を変えたら、その機能の `.claude/rules/*.md` を直す（下の「機能ごとの仕様の場所」）。CLAUDE.md には、どの作業でも守る決まりだけを書く。
