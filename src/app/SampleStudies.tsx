@@ -1,5 +1,6 @@
 // サンプルの研究手順を入れる（持ち主の依頼 2026-12-06。中身は src/tree/sampleStudies.ts）。
-//   - 研究手順が 1 本も無い端末には、定跡帳のタブを初めて開いたときに 1 回だけ自動で入れる（autoPutSample）。
+//   - 研究手順が 1 本も無い端末には、ホームか定跡帳のタブを初めて開いたときに 1 回だけ自動で入れる（autoPutSample）。
+//     ホームで入れたときの一言は取っておき、次に定跡帳のタブを開いたときに出す（takeSampleNote。持ち主の依頼 2026-12-13）
 //     入れたか・もともと研究手順があったかを localStorage に覚え、次からは自動では入れない（消した後に何度も戻らないように）
 //   - 研究手順が 0 本のときは、案内の下に［サンプルを入れる］も出す（消した後にもう一度入れたいとき）
 
@@ -30,6 +31,16 @@ async function putSample(): Promise<string> {
 
 let running: Promise<string | null> | null = null;
 
+/** 自動で入れたときの、まだ定跡帳のタブに出していない一言（ホームで入れたときは、定跡帳のタブを開くまで残る） */
+let pendingNote: string | null = null;
+
+/** 自動で入れたときの一言を受け取る（1 回だけ。無ければ null） */
+export function takeSampleNote(): string | null {
+  const note = pendingNote;
+  pendingNote = null;
+  return note;
+}
+
 /** 決め終えたか（localStorage を読めない端末では「決め終えた」として、自動では入れない） */
 function decided(): boolean {
   try {
@@ -48,7 +59,7 @@ function markDecided(): void {
 }
 
 /**
- * 研究手順が 1 本も無く、まだ決めていない端末なら、サンプルを入れて一言を返す（入れなければ null）。
+ * 研究手順が 1 本も無く、まだ決めていない端末なら、サンプルを入れて一言を返す（入れなければ null）。一言は takeSampleNote でも受け取れる。
  * 研究手順があれば、入れずに「決めた」とだけ覚える。失敗したら覚えない（次に開いたときにやり直す）
  */
 export function autoPutSample(studies: readonly Study[]): Promise<string | null> {
@@ -60,6 +71,7 @@ export function autoPutSample(studies: readonly Study[]): Promise<string | null>
   running ??= putSample()
     .then((message) => {
       markDecided();
+      pendingNote = message;
       return message;
     })
     .catch(() => null)

@@ -24,7 +24,7 @@ import { fixStoredStudies } from './studyFix';
 import { BasicStudiesDialog } from './BasicStudiesDialog';
 import { ensureStudies, homeNotice, importUndo, library, saveStudies } from './studies';
 import { ImportUndoButton } from './ImportUndo';
-import { SampleButton, autoPutSample } from './SampleStudies';
+import { SampleButton, autoPutSample, takeSampleNote } from './SampleStudies';
 import { Words } from '../components/Words';
 import { BackupNudge } from './DataSection';
 import { SyncNudge } from './DriveSection';
@@ -72,8 +72,10 @@ export function HomeScreen({ isolationMessage }: { isolationMessage: string | nu
     if (!myTemplates.value) void refreshMyTemplates().catch(() => undefined);
     ensureStudies()
       .then(async (list) => {
-        // 研究手順が 1 本も無い端末には、初めて開いたときに 1 回だけサンプルを入れる（持ち主の依頼 2026-12-06）
-        const sample = await autoPutSample(list);
+        // 研究手順が 1 本も無い端末には、初めて開いたときに 1 回だけサンプルを入れる（持ち主の依頼 2026-12-06。ホームで先に入ることもある）
+        // 一言は takeSampleNote で受け取る（ホームで先に入れていたときも、ここで 1 回だけ出す）
+        await autoPutSample(list);
+        const sample = takeSampleNote();
         if (sample) setMessage(sample);
         // 端末の保存場所を新しい版にしたときの、研究手順の移し替えの結果（一度だけ。保存場所を開いた後で読む）
         const note = takeMigrationNote();
