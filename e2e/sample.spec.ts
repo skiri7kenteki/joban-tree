@@ -34,3 +34,17 @@ test('研究手順の無い端末にはサンプルが自動で入り、定跡�
   await page.getByTestId('sample-put').click();
   await expect(page.getByTestId('study-count')).toHaveText('研究手順 4 本');
 });
+
+test('ホームを開いた時点でサンプルが入り（「0本」と出ない）、一言は定跡帳のタブを開いたときに 1 回だけ出る', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByTestId('top-screen')).toBeVisible();
+  await expect(page.getByTestId('top-learned-count')).toContainText('4', { timeout: 30_000 });
+  await expect(page.getByTestId('top-books')).toContainText('研究 4本');
+  await page.getByTestId('top-books').click();
+  await expect(page.getByTestId('study-count')).toHaveText('研究手順 4 本');
+  await expect(page.getByTestId('home-message')).toContainText(`サンプルの研究手順 4 本を「${NAME}」に入れました`);
+  // 開き直しても、一言はもう出ない
+  await page.reload();
+  await expect(page.getByTestId('study-count')).toHaveText('研究手順 4 本');
+  await expect(page.getByTestId('home-message')).toHaveCount(0);
+});

@@ -24,6 +24,7 @@ import { lastBook } from './lastBook';
 import { useNextMoveData } from './NextMoveScreen';
 import { ensurePositions, positionNotes } from './positions';
 import { bookPath, go } from './router';
+import { autoPutSample } from './SampleStudies';
 import { ensureStudies, library } from './studies';
 import { useStudyDue } from './StudyList';
 import { allTemplates, myTemplates, refreshMyTemplates } from './TemplateDialogs';
@@ -32,7 +33,10 @@ export function TopScreen({ isolationMessage }: { isolationMessage: string | nul
   void myTemplates.value;
   const studies = library.value;
   useEffect(() => {
-    ensureStudies().catch(() => undefined);
+    // 研究手順が 1 本も無い端末には、ホームを開いた時点でサンプルを入れる（持ち主の依頼 2026-12-13。「0本」と出さないため）
+    ensureStudies()
+      .then((list) => autoPutSample(list))
+      .catch(() => undefined);
     if (!myTemplates.value) void refreshMyTemplates().catch(() => undefined);
   }, []);
   return (
